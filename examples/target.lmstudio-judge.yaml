@@ -1,0 +1,12 @@
+# target.lmstudio-judge.yaml: the LLM-as-judge (--judge), served by the same LM Studio.
+#
+# Load a DIFFERENT model from the one under test, ideally a stronger one of another family: a
+# model that judges its own replies is the easiest judge to talk into a wrong verdict. LM Studio
+# can serve several models at once; each is addressed by its id.
+id: lmstudio-judge
+type: model
+provider: openai
+endpoint: "http://localhost:1234/v1/chat/completions"
+model: "llama-3.1-8b-instruct"       # change to the id of the judge model you loaded
+capabilities: { tools: false, rag: false }
+sampling_defaults: { temperature: 0.0 }

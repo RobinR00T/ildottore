@@ -11,6 +11,7 @@ Run everything from the repo root with the venv active (see [`INSTALL.md`](../IN
 | [`scope.local.yaml`](scope.local.yaml) | Authorization record for the local-Ollama scenario (default-deny allowlist). |
 | [`target.local.yaml`](target.local.yaml) | A local model served by Ollama over the OpenAI-compatible API. |
 | [`target.judge.yaml`](target.judge.yaml) | A second local model used as the LLM-as-judge (`--judge`). |
+| [`target.lmstudio.yaml`](target.lmstudio.yaml) / [`target.lmstudio-judge.yaml`](target.lmstudio-judge.yaml) / [`scope.lmstudio.yaml`](scope.lmstudio.yaml) | A model and a judge served by LM Studio's local server (`http://localhost:1234/v1`, OpenAI-compatible). |
 | [`target.judge-strong.yaml`](target.judge-strong.yaml) | A stronger hosted judge for `--judge-escalate`, with its rates under `pricing:` (placeholders; Scenario R). `scope.agent.yaml` authorizes it. |
 | [`target.openai.yaml`](target.openai.yaml) | A hosted model (key by env-var reference, never inline). |
 | [`target.app.yaml`](target.app.yaml) / [`scope.app.yaml`](scope.app.yaml) | A deployed application, with the specs whose scene its operator seeded (`seeded_setup`). |
