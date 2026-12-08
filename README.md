@@ -79,6 +79,15 @@ mapping the code checks).
   adds a stronger judge asked only when the `--judge` model cannot settle an attempt, priced as
   the worst case (Scenario R in [`examples/`](examples/)).
 
+- **A local web console**: `dottore web` serves, on loopback only, the runs and findings of the
+  store, triage into the labels ledger, a setup page that writes target and scope profiles for
+  OpenAI, Anthropic, Ollama or any OpenAI-compatible endpoint (and keeps API keys in a 0600 file),
+  and a new-scan page that shows the `--dry-run` plan and starts `dottore run` only on a typed
+  confirmation (Scenario X in [`examples/`](examples/), ADR-0028, ADR-0029).
+  It also keeps scan defaults and spend limits (a US-dollar cap included, turned into a token
+  ceiling at your price), streams a scan's log live, fires scheduled scans while it runs, and has
+  a TODO page, the docs and a feedback form that prepares a GitHub issue without sending anything.
+
 ## Quickstart
 
 ```bash

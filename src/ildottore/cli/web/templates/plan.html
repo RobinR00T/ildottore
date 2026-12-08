@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t("plan.title") }}: {{ plan.choice.target_name }} / {{ plan.choice.scope.stem }} ({{ plan.choice.mode.value }})</h1>
+{% set opts = plan.choice.limits.options() %}
+<p class="muted">{{ t("plan.limits") }}: {% if opts %}<code>{{ opts|join(" ") }}</code>{% else %}{{ t("plan.engine_defaults") }}{% endif %}{% if plan.choice.usd_cap is not none %} · {{ t("limits.usd_cap") }} {{ plan.choice.usd_cap }}{% endif %}{% if plan.choice.verbose %} · <code>-{{ "v" * plan.choice.verbose }}</code>{% endif %}</p>
+<pre class="log">{{ plan.output }}</pre>
+{% if plan.exit_code != 0 %}
+<p class="warn">{{ t("plan.failed") }}</p>
+{% elif not plan.confirmable %}
+<p>{{ t("plan.dry") }}</p>
+{% else %}
+<form method="post" action="/scan/start" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="hidden" name="plan_id" value="{{ plan.plan_id }}">
+  <label>{{ t("plan.confirm") }} <code>{{ plan.choice.target_name }}</code>
+    <input name="confirm" required autocomplete="off" spellcheck="false"></label>
+  <button type="submit" class="danger">{{ t("plan.start") }}</button>
+</form>
+{% endif %}
+{% endblock %}

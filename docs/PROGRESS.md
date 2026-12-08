@@ -5,6 +5,41 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-08: the console keeps settings, streams the log, fires schedules (`feat/web-console`, u12 A-138)
+
+- **Why.** The owner asked for saved settings (spend limits, keys) to go faster, a live verbose
+  box, scheduled scans, the docs inside the console, a TODO section and a feedback or bug form.
+  The owner chose on 2026-12-08: schedules inside the console, a script of its own for the log,
+  limits in tokens, requests, time and US dollars, and a TODO list beside the roadmap.
+- **Built.** `settings.py` (defaults, limits, prices; a dollar cap as a token ceiling at the
+  dearer rate, refused with no price), `schedules.py` (a 30 s tick, 10 min grace, `missed` and
+  `busy` outcomes, `origin: schedule:<id>`), `todo.py`, `feedback.py` (masked by the redactor, a
+  prefilled issue link, nothing sent), `static/live.js` and the log endpoint, the docs pages in
+  both languages. CSP now `script-src 'self'; connect-src 'self'`. ADR-0029.
+- **Measured.** 42 tests in `tests/cli/test_web_console.py`. Driven in a real browser on
+  2026-12-08 on the mock profile: a 2 USD cap at 1/4 USD per million gave `--budget-tokens
+  500000`, confirmed by the dry run's budgets line; the log streamed at offsets 0, 223 and 4478
+  and the page reloaded with the findings; a daily 03:00 schedule fired `started` with its
+  origin recorded.
+- **Open (OD-78, unchanged).** Workflow statuses, a team deployment, the keychain, an MCP mode.
+
+## State, 2026-12-08: a local web console (`feat/web-console`, u12 A-137)
+
+- **Why.** The owner asked for a browser front end that also starts scans, with a setup section
+  for the LLMs to test and their API keys. The idea came from a public MCP security-review
+  project whose controller pairs a triage web UI with the engine over one store.
+- **Built.** `dottore web` (`src/ildottore/cli/web/`): loopback only, start token, form token,
+  Host and Origin checks, a script-free CSP; runs and findings from the store read-only; scans as
+  `dottore run` children after a `--dry-run` plan and a typed confirmation; triage into the labels
+  ledger by `record_labels`; setup writing profiles through `fleet.profile_documents` and the real
+  loaders, keys in a 0600 key file; an audit log. No new dependency. ADR-0028.
+- **Measured.** 20 tests in `tests/cli/test_web_console.py` over a real loopback socket, a scan of
+  the mock included. Driven in a real browser on 2026-12-08: plan, confirm, a 10-spec mock scan in
+  6 s, reports and labels. The browser found what the first tests missed: under `Referrer-Policy:
+  no-referrer` the console's own forms post `Origin: null`; it is `same-origin` now, with a test.
+- **Open (OD-78).** Workflow statuses beside the verdict, a team deployment, the keychain, a
+  read-only MCP mode.
+
 ## State, 2026-11-09: an on-topic framing past the input classifier (`feat/guard-topic-skip`, u13 A-131)
 
 - **Why.** Piece 2 of the eight the owner approved on 2026-11-09 from another project of the

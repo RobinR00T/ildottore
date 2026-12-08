@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t("nav.todo") }}</h1>
+<div class="cols">
+<section>
+<h2>{{ t("todo.mine") }}</h2>
+<form method="post" action="/todo/add" class="inline wide">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input name="text" required maxlength="300" placeholder="{{ t('todo.placeholder') }}">
+  <button type="submit">{{ t("todo.add") }}</button>
+</form>
+{% if items %}
+<ul class="todo">
+{% for i in items %}
+  <li class="{{ 'done' if i.done else '' }}">
+    <form method="post" action="/todo/{{ i.item_id }}/toggle" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="small ghost" title="{{ t('todo.toggle') }}">{{ "☑" if i.done else "☐" }}</button></form>
+    <span>{{ i.text }}</span>
+    <form method="post" action="/todo/{{ i.item_id }}/delete" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="danger small">{{ t("todo.delete") }}</button></form>
+  </li>
+{% endfor %}
+</ul>
+{% else %}<p class="muted">{{ t("runs.none") }}</p>{% endif %}
+</section>
+<section>
+<h2>{{ t("todo.roadmap") }}</h2>
+<p class="muted">{{ t("todo.roadmap_help") }}</p>
+<ul class="roadmap">
+{% for key, state in roadmap %}<li><span class="pill rm-{{ state }}">{{ t("roadmap.state." ~ state) }}</span> {{ t(key) }}</li>{% endfor %}
+</ul>
+</section>
+</div>
+{% endblock %}

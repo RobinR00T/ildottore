@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t("nav.scan") }}</h1>
+<p>{{ t("scan.intro") }}</p>
+{% if not targets %}<p class="warn">{{ t("scan.no_profiles") }} {{ targets_dir }}. <a href="/setup">{{ t("nav.setup") }}</a></p>{% endif %}
+{% if not scopes %}<p class="warn">{{ t("scan.no_profiles") }} {{ scopes_dir }}. <a href="/setup">{{ t("nav.setup") }}</a></p>{% endif %}
+<p class="muted">{{ t("scan.defaults_from") }} <a href="/setup#defaults">{{ t("nav.setup") }}</a>.</p>
+<form method="post" action="/scan/plan" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {% include "_scanform.html" %}
+  <button type="submit">{{ t("scan.plan") }}</button>
+</form>
+{% endblock %}

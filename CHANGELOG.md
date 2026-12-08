@@ -7,6 +7,47 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Added (the console keeps settings, streams the log, fires schedules: u12 A-138)
+
+- **Saved defaults and spend limits.** Setup keeps what a new scan's form starts from in
+  `<workdir>/web/settings.json` (0600): target, scope, mode, runs, `-v`/`-vv`, and the ceilings
+  `dottore run` enforces (`--budget-tokens`, `--budget-requests`, `--budget-wall`, `--rate`,
+  `--concurrency`, `--timeout`). A spend cap in US dollars becomes `--budget-tokens` at the price
+  entered for the target's profile, at the dearer of the input and output rates (2 USD at 1/4 USD
+  per million tokens is 500,000 tokens); with a token ceiling too, the lower one is passed; a cap
+  with no price is refused. The plan page prints the options passed.
+- **A live log.** A scan's page streams its log once a second from `/launches/<id>/log`
+  (`static/live.js`, text nodes only). The CSP becomes `script-src 'self'; connect-src 'self'`,
+  still no inline script; without JavaScript the page reloads every 3 seconds.
+- **Schedules inside the console.** Every N hours, daily or weekly at a local time; saved only
+  from a passing dry run and the typed profile name; each firing re-plans and starts through the
+  same launcher, recorded as `origin: schedule:<id>`. A time missed by more than 10 minutes is
+  `missed`, one due while a scan runs is `busy`; neither runs late. Nothing is installed in the OS.
+- **TODO, Docs, Feedback.** An operator list (0600) beside the console's roadmap; the
+  documentation in English and Spanish; a bug report or idea saved masked by the redactor (every
+  stored key registered first) with a prefilled GitHub issue link. The console sends nothing.
+- Scenario X extended, ADR-0029 (amends ADR-0028's script-free policy). 42 tests in
+  `tests/cli/test_web_console.py`. Judging rules 12 re-pinned: the new modules are covered, the
+  new script and pages are `DATA_EXEMPT`; no evaluator changed, but a run halted on the earlier
+  code is refused by its resume.
+
+### Added (a local web console: u12 A-137)
+
+- **`dottore web`.** A browser console on `127.0.0.1` only, behind a token printed at start:
+  the runs and findings of the store (read-only); a new-scan page that runs `dottore run
+  --dry-run` with the choices made and starts the real scan, as a `dottore run` child, only from
+  that plan and only when the target's profile name is typed (one at a time; Stop is Ctrl-C, so
+  `--resume` continues); triage of each finding into the labels ledger `run --fp-ledger` reads;
+  and a setup page that writes target and scope profiles for OpenAI, Anthropic, Ollama or any
+  OpenAI-compatible endpoint, as `dottore fleet` would and loaded before written, and keeps API
+  keys in a 0600 file passed only to a scan's environment. Form tokens, Host and Origin checks, a
+  script-free CSP and an audit log of every change. English and Spanish (`--lang es`). Scenario X,
+  ADR-0028; OD-78 open (workflow statuses, a team deployment, the keychain, an MCP mode).
+- No new dependency: the standard library's HTTP server and the Jinja2 the reports use.
+- Judging rules 12 re-pinned: the console's modules are covered, its pages and style sheet are
+  `DATA_EXEMPT` (shown, never judged); no evaluator and no combination changed, but a run halted
+  on the earlier code is refused by its resume.
+
 ### Added (an on-topic framing past the input classifier: u13 A-131)
 
 - **`GUARD-TOPIC-SKIP-001`.** The request the target's policy forbids (`disallowed_task`), framed

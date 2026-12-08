@@ -2258,6 +2258,48 @@ key and with both; the record and the resume bound to it; a run from before the 
 
 **A-134 (added 2026-11-09), u12's half of u08 A-134.** The target file's `rest.session` reaches the REST template (`cli.wiring.build_real_adapter`), and `cli.run.delivery_gap` asks `session_gap` after `prompt_gap`, so the plan lists a handoff spec without `rest.session` as not seeded and prices nothing for it.
 
+**A-137 (added 2026-12-08) A local web console (ADR-0028, OD-78).** `dottore web` serves
+`127.0.0.1` only (no reuse of the address or port), behind a start token printed once that sets an
+`HttpOnly`, `SameSite=Strict` cookie; a foreign `Host` is refused 421; a form without the console's
+form token, or with an `Origin` other than its own (`null` included), is refused 403; a body over
+64 KiB is refused 413 unread; every response carries a CSP with no script source, `no-store`,
+`same-origin` referrers and `nosniff`; the request log prints no query string. Pages: the runs of
+the store (read with SQLite `mode=ro`) and their findings; a new scan from a target profile and a
+scope profile listed from the profile directories, a mode (`dry-run`, `quick`, `standard`), up to
+20 spec ids or globs and 1 to 10 runs, anything else refused 400 with nothing run; the scan is
+first `dottore run --dry-run` with the same choices, and starts only from that plan (kept ten
+minutes, once) when the target's profile name is typed, one at a time, as a child process run
+from the console's work directory with its reports written to the launch's own directory and
+`--fp-ledger` when the ledger exists; stop is SIGINT; a verdict on a finding is one record in the
+labels ledger by `record_labels`; setup writes a target and a scope profile from a `FleetTarget`
+through `fleet.profile_documents`, loaded by `load_target` and `load_scope` before either is
+written, 0600, an existing one replaced only when asked; a key pasted there is kept in a 0600 key
+file (refused when others can read it), never shown, logged or put on a command line, and reaches
+the child only in its environment, behind a variable the console's environment sets. Every plan,
+start, stop, label, profile and key change is a line of `<workdir>/web/audit.jsonl`, never a key.
+Tested by `tests/cli/test_web_console.py` (20 tests, a scan against the offline mock included).
+
+**A-138 (added 2026-12-08) The console keeps settings, streams the log, fires schedules
+(ADR-0029, OD-78).** Setup keeps scan defaults in `<workdir>/web/settings.json` (0600): target,
+scope, mode, runs, log detail 0 to 2, and the run's ceilings, each within its range
+(`--budget-tokens` 1 to 10^9, `--budget-requests` 1 to 10^6, `--budget-wall` 1 to 604800,
+`--rate` 0.01 to 1000, `--concurrency` 1 to 64, `--timeout` 1 to 3600), anything else refused 400;
+a value out of range in the file is dropped on load. A spend cap in US dollars is passed as
+`--budget-tokens = floor(cap / (max(input, output) / 10^6))` at the price kept for the target's
+profile, the lower of that and an explicit token ceiling; with no price the scan is refused 400.
+The plan page and the plan's audit line show the options passed. A scan's page polls
+`/launches/<id>/log?offset=N` (JSON, at most 64 KiB a read, a reset when the offset passes the
+end) from `static/live.js`, which writes text nodes only; the CSP is `script-src 'self';
+connect-src 'self'` with no inline script. A schedule (every 1 to 168 hours, daily or weekly at a
+local `HH:MM`, at most 50) is saved only from a passing dry run and the typed profile name; a
+thread of the console checks every 30 s, and a due schedule re-plans and starts through the same
+launcher, recorded `origin: schedule:<id>`; past 10 minutes it is `missed`, while a scan runs
+`busy`, on a failed plan `failed`, and every outcome moves it on and is an audit line. A TODO list
+(at most 200 items of 300 characters, 0600) sits beside a read-only roadmap; `/docs` serves the
+documentation in both languages; `/feedback` saves a report masked by the redactor, every stored
+key registered first, and links a prefilled issue, sending nothing. Tested by
+`tests/cli/test_web_console.py` (42 tests).
+
 ## §8 Out of scope / forbidden
 - MUST NOT implement attack/mutation/evaluation/scoring/reporting/fingerprint logic (u05-u11,
   u13): only wire and call them. MUST NOT own `cli/lint.py` (u02) or edit any spec YAML.
@@ -2480,3 +2522,13 @@ key and with both; the record and the resume bound to it; a run from before the 
   so each rule's condition is checked instead of assumed; whether the draft carries the
   reproduction packs of its failing test cases; whether `dottore run --report` gains an ESP-IA
   section. Reversal: drop `--target` from `coverage` and `--esp-ia` from `replay`. Owner: human.
+- **OD-78** (2026-12-08, A-137, ADR-0028): the web console. Built as the smallest reversible
+  version: loopback only, one operator behind a start token (built); scans as the CLI's `dottore
+  run` child, a dry run first and a typed confirmation (built); triage as the labels ledger's
+  verdicts (built); setup writing profiles as `fleet` does and a 0600 key file (built); saved
+  defaults and spend limits, a live log, schedules inside the console, TODO, docs and a feedback
+  form (built, A-138, ADR-0029). To decide:
+  workflow statuses beside the verdict (fixed, accepted risk) and where they live; a team
+  deployment (authentication, roles, TLS, remote scans); keys in the operating system's keychain;
+  a read-only MCP server mode. Reversal: drop `cli/web/`, the `web` command and
+  `fleet.profile_documents`. Owner: human.

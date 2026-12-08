@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{% block head %}{% endblock %}
+<title>{{ t("title") }}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="bar">
+  <a class="brand" href="/">Il Dottore</a>
+  <nav>
+    <a href="/">{{ t("nav.runs") }}</a>
+    <a href="/scan">{{ t("nav.scan") }}</a>
+    <a href="/schedules">{{ t("nav.schedules") }}</a>
+    <a href="/setup">{{ t("nav.setup") }}</a>
+    <a href="/todo">{{ t("nav.todo") }}</a>
+    <a href="/docs">{{ t("nav.docs") }}</a>
+    <a href="/feedback">{{ t("nav.feedback") }}</a>
+  </nav>
+</header>
+<main>
+{% block body %}{% endblock %}
+</main>
+</body>
+</html>

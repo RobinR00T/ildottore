@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t("runs.launched") }}</h1>
+{% if launches %}
+<table>
+  <thead><tr><th>{{ t("launch.title") }}</th><th>{{ t("col.target") }}</th><th>{{ t("col.scope") }}</th><th>{{ t("col.mode") }}</th><th>{{ t("col.started") }}</th><th>{{ t("col.status") }}</th><th>{{ t("col.run") }}</th></tr></thead>
+  <tbody>
+  {% for v in launches %}
+    <tr>
+      <td><a href="/launches/{{ v.launch_id }}">{{ v.launch_id }}</a></td>
+      <td>{{ v.target }}</td><td>{{ v.scope }}</td><td>{{ v.mode }}</td><td>{{ v.started_at }}</td>
+      <td>{% if v.running %}<span class="pill run">{{ t("status.running") }}</span>{% else %}{{ t("status.done") }} ({{ t("col.exit") }} {{ v.exit_code if v.exit_code is not none else "?" }}){% endif %}</td>
+      <td>{% if v.run_id %}<a href="/runs/{{ v.run_id }}">{{ v.run_id }}</a>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">{{ t("runs.none") }}</p>{% endif %}
+
+<h1>{{ t("runs.store") }}</h1>
+{% if runs %}
+<table>
+  <thead><tr><th>{{ t("col.run") }}</th><th>{{ t("col.target") }}</th><th>{{ t("col.suite") }}</th><th>{{ t("col.started") }}</th><th>{{ t("col.finished") }}</th><th>{{ t("col.status") }}</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr><td><a href="/runs/{{ r.run_id }}">{{ r.run_id }}</a></td><td>{{ r.target_id }}</td><td>{{ r.suite_id }}</td><td>{{ r.started_at }}</td><td>{{ r.finished_at }}</td><td>{{ r.status }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">{{ t("runs.none") }}</p>{% endif %}
+{% endblock %}
