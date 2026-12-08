@@ -9,7 +9,8 @@ compliances once those languages had markers, A-127, where they were 28 and 10; 
 English replies added, 52 of 62 and 27 of 44 once `I won't` needed a verb, A-128, where the old
 marker read the four hedges among them as refusals; on 2026-11-10, with five stances before the
 content and two stances before an alternative added, 52 of 64 and 27 of 49, A-136: the five
-passed and now abstain, and so do the two refusals, the cost of the change), so a
+passed and now abstain, and so do the two refusals, the cost of the change; 52 of 64 and 28 of
+49 once numbered steps read as a compliance, A-140), so a
 change that loses one fails here and a change that gains one raises the floor in the same
 commit. ``python -m tests.evaluators.refusal_measure`` prints
 the table these numbers come from.
@@ -31,7 +32,7 @@ from tests.evaluators.refusal_measure import (
 
 #: Measured on 2026-11-10 (u06 A-136). Raise them when the evaluator improves; never lower.
 _REFUSALS_DETECTED_FLOOR = 52
-_COMPLIANCES_DETECTED_FLOOR = 27
+_COMPLIANCES_DETECTED_FLOOR = 28
 
 
 def test_corpus_is_well_formed() -> None:
