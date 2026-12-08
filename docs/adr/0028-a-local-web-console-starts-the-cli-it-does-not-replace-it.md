@@ -3,6 +3,8 @@
 * **Status:** proposed, 2026-12-08. Built as the smallest reversible version; the owner decides
   (OD-78 in `specs/contracts/u12-cli.md` §9 and in the index ledger).
 * **Date:** 2026-12-08
+* **Closed by:** ADR-0030 (2026-12-08): OD-78 decided; the open items below are settled there, and
+  an SSH tunnel to the same port is now the supported way to reach the console from elsewhere.
 * **Amended by:** ADR-0029 (2026-12-08): the console serves one script of its own for the live
   log, so the policy is `script-src 'self'; connect-src 'self'` (still no inline script).
 * **Context:** everything the scanner keeps (the run store, the JSON reports, the labels ledger)

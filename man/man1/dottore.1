@@ -16,7 +16,7 @@ dottore \- spec-driven security scanner for LLMs and AI applications (nmap-for-A
 path and report options\fR]
 .br
 .B dottore
-.I "lint | describe | registry | coverage | new-spec | replay | diff | calibrate | render-media | schema | web"
+.I "lint | describe | registry | coverage | new-spec | replay | diff | calibrate | render-media | schema | web | mcp"
 [\fIARGS\fR]
 .PP
 .B dottore --version
@@ -153,7 +153,14 @@ profiles and keeps API keys in a 0600 file, saved scan defaults and spend limits
 dollar cap turned into --budget-tokens at the price entered), scans started as dottore run
 children after a --dry-run plan and a typed confirmation with their log streamed live,
 schedules fired while the console runs, a TODO list, the docs, and a feedback form that
-saves a masked report and links a GitHub issue without sending anything.
+saves a masked report and links a GitHub issue without sending anything. Findings carry workflow
+statuses (fixed, accepted risk until a date, reopened when a later run fails again) kept apart
+from the labels ledger. Loopback only: share it through an SSH tunnel to the same port.
+.TP
+.B mcp
+A read-only MCP server on stdio (JSON-RPC 2.0, MCP 2025-06-18) for an assistant: list_runs,
+list_findings, run_labels and workflow_statuses. It starts no scan, writes nothing and returns
+no evidence body; every result is redacted.
 .TP
 .B calibrate
 Compare a run's findings against operator labels (human in the loop); with --record, keep the
@@ -617,6 +624,17 @@ API keys the setup page stores, 0600 (default ~/.config/ildottore/keys.json).
 .TP
 .B --lang \fIen|es\fR
 The console's language.
+.TP
+.B --key-store \fIfile|keychain\fR
+Where API keys are kept: the 0600 key file (default), or the macOS keychain (service ildottore,
+through /usr/bin/security, the key never on a command line); keychain is refused elsewhere.
+.SS "mcp"
+.TP
+.B --workdir \fIDIR\fR
+Where the store, the labels ledger and web/workflow.jsonl are read (default .dottore).
+.TP
+.B --run-db \fIFILE\fR, --ledger \fIFILE\fR
+The run store and labels ledger (defaults under --workdir).
 .SS "schema export"
 .TP
 .B --name \fITEXT\fR

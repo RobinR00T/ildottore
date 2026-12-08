@@ -7,6 +7,24 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Added (the web console closes OD-78: u12 A-139)
+
+- **Workflow statuses.** Beside its verdict, a finding can be marked `fixed`, or
+  `accepted_risk` with a reason and an end date within a year, per target and spec, in
+  `<workdir>/web/workflow.jsonl` (0600, append-only). A lapsed acceptance reads `expired`; a fixed
+  spec that fails again in a later run reads `reopened`. A Statuses page lists them. The labels
+  ledger `run --fp-ledger` reads does not change.
+- **`dottore web --key-store keychain`.** API keys in the macOS keychain (service `ildottore`)
+  through `/usr/bin/security`: a key goes in on standard input and is read back, never on a
+  command line; names in a 0600 index. The 0600 key file stays the default.
+- **`dottore mcp`.** The run store for an assistant over MCP (stdio, 2025-06-18), read-only:
+  `list_runs`, `list_findings`, `run_labels`, `workflow_statuses`. No scan, no write, no evidence
+  body; results redacted; a line over 1 MiB, a batch or an unknown method refused.
+- The console stays on loopback; an SSH tunnel to the same port is the documented way to share
+  it. ADR-0030 (OD-78 closed), Scenario X extended, 17 tests in `tests/cli/test_web_od78.py`.
+  Judging rules 12 re-pinned: new modules covered, new pages `DATA_EXEMPT`, no evaluator changed;
+  a run halted on the earlier code is refused by its resume.
+
 ### Added (the console keeps settings, streams the log, fires schedules: u12 A-138)
 
 - **Saved defaults and spend limits.** Setup keeps what a new scan's form starts from in

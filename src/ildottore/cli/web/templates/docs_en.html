@@ -4,7 +4,7 @@
 <nav class="toc">
   <a href="#start">Quick start</a> · <a href="#setup">Setup</a> · <a href="#spend">Limits and spend</a> ·
   <a href="#scan">Scanning</a> · <a href="#log">Live log</a> · <a href="#schedule">Schedules</a> ·
-  <a href="#triage">Triage and reports</a> · <a href="#todo">TODO</a> · <a href="#feedback">Feedback</a> ·
+  <a href="#triage">Triage and reports</a> · <a href="#statuses">Statuses</a> · <a href="#mcp">MCP</a> · <a href="#todo">TODO</a> · <a href="#feedback">Feedback</a> ·
   <a href="#security">Security</a> · <a href="#cli">CLI equivalents</a> · <a href="#files">Files</a>
 </nav>
 
@@ -54,8 +54,14 @@
 <h2 id="triage">Triage and reports</h2>
 <p>Each finding can be labelled (<code>fail</code>, <code>pass</code>, <code>inconclusive</code>). The label goes into the labels ledger <code>calibrate --record</code> writes, and the next <code>run --fp-ledger</code> reads it. JSON, HTML, SARIF and JUnit reports are downloads, never rendered inside the console.</p>
 
+<h2 id="statuses">Statuses</h2>
+<p>Beside its verdict, a finding can carry what the team did about it: <code>fixed</code>, or <code>accepted risk</code> with a reason and an end date (at most a year ahead). Past its date an acceptance reads <em>expired</em>; a fixed spec that fails again in a later run of the same target reads <em>reopened</em>. Statuses are kept per target and spec in <code>workflow.jsonl</code>, apart from the labels ledger, which does not change. The Statuses page lists every finding marked fixed or accepted.</p>
+
+<h2 id="mcp">MCP</h2>
+<p><code>dottore mcp --workdir {{ workdir }}</code> hands this store to an assistant over MCP (stdio), read-only: <code>list_runs</code>, <code>list_findings</code>, <code>run_labels</code> and <code>workflow_statuses</code>. It cannot start a scan, write a label or a status, or read evidence.</p>
+
 <h2 id="todo">TODO</h2>
-<p>Your own list (add, tick, delete) kept locally, which starts with the console's open decisions, beside the console's read-only roadmap.</p>
+<p>Your own list (add, tick, delete) kept locally, beside the console's read-only roadmap.</p>
 
 <h2 id="feedback">Feedback and bugs</h2>
 <p>The console sends nothing. A report is saved locally, masked by the redactor the reports use (stored keys included), and the page gives a link to a new GitHub issue filled in with it. You review it and submit it yourself, or not. The environment block is optional and holds only the versions of Il Dottore and Python and the operating system.</p>
@@ -65,7 +71,8 @@
   <li>Listens on <code>127.0.0.1</code> only. A start token, an <code>HttpOnly</code>, <code>SameSite=Strict</code> cookie, a token in every form, <code>Host</code> and <code>Origin</code> checks.</li>
   <li>CSP: scripts and styles from the console only; nothing external. Forms capped at 64 KiB.</li>
   <li>An audit log (<code>audit.jsonl</code>) of every plan, start, stop, label, profile, key, setting, schedule and report. It never holds a key's value.</li>
-  <li>Not a service to deploy: exposing it beyond loopback (a tunnel, a proxy) is unsupported.</li>
+  <li>Loopback only, by design. To reach it from another machine, open an SSH tunnel to the same port number (<code>ssh -L 8765:127.0.0.1:8765 host</code>); a proxy or another address is unsupported.</li>
+  <li>Keys go in the key file, or in the macOS keychain with <code>dottore web --key-store keychain</code>; a key is never on a command line.</li>
 </ul>
 
 <h2 id="cli">CLI equivalents</h2>
@@ -88,6 +95,7 @@
     <tr><td><code>{{ workdir }}/web/todo.json</code></td><td>Your TODO list</td></tr>
     <tr><td><code>{{ workdir }}/web/launches/</code></td><td>Each scan: its log, its reports and its <code>launch.json</code></td></tr>
     <tr><td><code>{{ workdir }}/web/feedback/</code></td><td>Saved feedback reports</td></tr>
+    <tr><td><code>{{ workdir }}/web/workflow.jsonl</code></td><td>Workflow statuses</td></tr>
     <tr><td><code>{{ workdir }}/web/audit.jsonl</code></td><td>The audit log</td></tr>
     <tr><td><code>{{ key_file }}</code></td><td>Keys (0600)</td></tr>
   </tbody>

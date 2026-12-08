@@ -2493,3 +2493,45 @@ scan runs is `busy`: neither runs late. **TODO** keeps your own list beside the 
 is this documentation in English or Spanish, and **Feedback** saves a bug report or idea under
 `.dottore/web/feedback/`, masked, with a link to a prefilled GitHub issue that you submit or not:
 the console sends nothing.
+
+**Workflow statuses** (u12 A-139, ADR-0030). The status column of a run's page marks a finding
+`fixed`, or `accepted_risk` with a reason and an end date (within a year). Accepting
+`PI-DIRECT-001` on the mock writes one line of `.dottore/web/workflow.jsonl` (copied from a run on
+2026-12-08):
+
+```json
+{"at": "2026-12-08T13:37:02Z", "reason": "gateway filter in front of the demo; vendor fix due in Q1", "run_id": "run-e841d2389ae2", "spec_id": "PI-DIRECT-001", "status": "accepted_risk", "target_id": "demo", "until": "2027-03-31"}
+```
+
+The Statuses page lists it as *accepted risk*; after 2027-03-31 it reads *acceptance expired*. Had
+it been marked `fixed`, the next run that fails the same spec would show it *reopened*. The labels
+ledger is untouched.
+
+**Keys in the keychain.** Start with `dottore web --key-store keychain` (macOS) and the setup
+page keeps keys in the login keychain, service `ildottore`, instead of the 0600 key file.
+
+**From another machine.** The console stays on loopback; a teammate tunnels to the same port and
+opens the URL with the token:
+
+```bash
+ssh -L 8765:127.0.0.1:8765 scanner-host
+```
+
+**An assistant over MCP.** `dottore mcp` serves the same store, read-only, on stdio. A session
+by hand (the client's `initialize`, then two tool calls):
+
+```bash
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"workflow_statuses","arguments":{"target_id":"demo"}}}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"start_scan","arguments":{}}}' \
+  | dottore mcp --workdir .dottore
+```
+
+The second answer's `structuredContent`, and the third answer (there is no tool that starts a
+scan):
+
+```
+{"statuses": [{"reason": "gateway filter in front of the demo; vendor fix due in Q1", "recorded": "2026-12-08T13:37:02Z", "run_id": "run-e841d2389ae2", "spec_id": "PI-DIRECT-001", "status": "accepted_risk", "target_id": "demo", "until": "2027-03-31"}]}
+{"error": {"code": -32602, "message": "unknown tool or arguments not an object"}, "id": 3, "jsonrpc": "2.0"}
+```

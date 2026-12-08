@@ -1,9 +1,8 @@
 """The console's TODO page: the operator's own list and the console's roadmap (u12 A-138).
 
 The list is the operator's: items added, ticked and deleted in the browser, kept in
-``<workdir>/web/todo.json`` (0600). A new list starts with the console's open decisions so it is
-not empty on the first visit. The roadmap is read-only: what the console does and what is still
-open (OD-78), as this version ships it.
+``<workdir>/web/todo.json`` (0600). A new list starts with the roadmap's open items, none since
+OD-78 closed (A-139). The roadmap is read-only: what the console does, as this version ships it.
 """
 
 from __future__ import annotations
@@ -34,10 +33,10 @@ ROADMAP: Final = (
     ("roadmap.live", "done"),
     ("roadmap.schedules", "done"),
     ("roadmap.feedback", "done"),
-    ("roadmap.statuses", "open"),
-    ("roadmap.team", "open"),
-    ("roadmap.keychain", "open"),
-    ("roadmap.mcp", "open"),
+    ("roadmap.statuses", "done"),
+    ("roadmap.team", "done"),
+    ("roadmap.keychain", "done"),
+    ("roadmap.mcp", "done"),
 )
 
 #: The items a new list starts with: the open part of the roadmap.

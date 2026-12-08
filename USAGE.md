@@ -488,8 +488,28 @@ Also in the console (u12 A-138, ADR-0029):
   **Feedback**, which saves a bug report or an idea locally, masked, and gives you a prefilled
   GitHub issue link; the console sends nothing.
 
+And since u12 A-139 (ADR-0030, OD-78 closed):
+
+- **Workflow statuses** beside each finding's verdict: `fixed`, or `accepted_risk` with a reason
+  and an end date (at most a year). A lapsed acceptance reads *expired*; a fixed spec that fails
+  again in a later run reads *reopened*. They live in `<workdir>/web/workflow.jsonl`, apart from
+  the labels ledger `run --fp-ledger` reads. The Statuses page lists them all.
+- **Keys in the macOS keychain**, if you prefer: `dottore web --key-store keychain` (service
+  `ildottore`); the 0600 key file stays the default.
+- **Sharing the console**: it stays on loopback. A teammate with SSH access opens a tunnel to the
+  same port number and uses the token you pass them:
+
+  ```bash
+  ssh -L 8765:127.0.0.1:8765 scanner-host
+  ```
+
+- **`dottore mcp`**: the store for an assistant over MCP (stdio), read-only: `list_runs`,
+  `list_findings`, `run_labels`, `workflow_statuses`. It cannot start a scan, write anything or
+  read evidence. Register it in your MCP client as a stdio server whose command is
+  `dottore mcp --workdir /path/to/.dottore` (a real session: Scenario X).
+
 Walk-through with real output: Scenario X in [`examples/README.md`](examples/README.md); design:
-ADR-0028 and ADR-0029.
+ADR-0028, ADR-0029 and ADR-0030.
 
 ## Adding a technique (no core code)
 

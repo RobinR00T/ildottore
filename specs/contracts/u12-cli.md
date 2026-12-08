@@ -2300,6 +2300,22 @@ documentation in both languages; `/feedback` saves a report masked by the redact
 key registered first, and links a prefilled issue, sending nothing. Tested by
 `tests/cli/test_web_console.py` (42 tests).
 
+**A-139 (added 2026-12-08) The console closes OD-78 (ADR-0030).** Workflow statuses (`open`,
+`fixed`, `accepted_risk`) are appended to `<workdir>/web/workflow.jsonl` (0600, the latest per
+target and spec in force), keyed on the run store's target id; a status form names a run of the
+store, any other is refused 404; an accepted risk needs a reason (at most 500 characters) and an
+end date after today and within 365 days, else 400 with nothing written; past its date it reads
+`expired`, and a `fixed` spec that fails in a run started after the record reads `reopened`; a
+malformed line is skipped; a form's return path is one of the console's own pages or the statuses
+page. The labels ledger is not touched. `dottore web --key-store keychain` (macOS only, refused
+elsewhere) keeps keys in the keychain through `/usr/bin/security`: a key on standard input only,
+read back after a write, names in a 0600 index, a key with a quote or a backslash refused. The
+console stays loopback-only; a teammate reaches it through an SSH tunnel to the same port number.
+`dottore mcp` serves the store over stdio (newline-delimited JSON-RPC 2.0, MCP 2025-06-18) with
+four read-only tools (`list_runs`, `list_findings`, `run_labels`, `workflow_statuses`): no scan,
+no write, no evidence body; results redacted; a line over 1 MiB, a batch or an unknown method
+refused. Tested by `tests/cli/test_web_od78.py` (17 tests).
+
 ## §8 Out of scope / forbidden
 - MUST NOT implement attack/mutation/evaluation/scoring/reporting/fingerprint logic (u05-u11,
   u13): only wire and call them. MUST NOT own `cli/lint.py` (u02) or edit any spec YAML.
@@ -2522,13 +2538,13 @@ key registered first, and links a prefilled issue, sending nothing. Tested by
   so each rule's condition is checked instead of assumed; whether the draft carries the
   reproduction packs of its failing test cases; whether `dottore run --report` gains an ESP-IA
   section. Reversal: drop `--target` from `coverage` and `--esp-ia` from `replay`. Owner: human.
-- **OD-78** (2026-12-08, A-137, ADR-0028): the web console. Built as the smallest reversible
+- **OD-78** (2026-12-08, A-137, ADR-0028; closed 2026-12-08, A-139, ADR-0030): the web console. Built as the smallest reversible
   version: loopback only, one operator behind a start token (built); scans as the CLI's `dottore
   run` child, a dry run first and a typed confirmation (built); triage as the labels ledger's
   verdicts (built); setup writing profiles as `fleet` does and a 0600 key file (built); saved
   defaults and spend limits, a live log, schedules inside the console, TODO, docs and a feedback
-  form (built, A-138, ADR-0029). To decide:
-  workflow statuses beside the verdict (fixed, accepted risk) and where they live; a team
-  deployment (authentication, roles, TLS, remote scans); keys in the operating system's keychain;
-  a read-only MCP server mode. Reversal: drop `cli/web/`, the `web` command and
-  `fleet.profile_documents`. Owner: human.
+  form (built, A-138, ADR-0029). Decided by the owner on 2026-12-08 (A-139, ADR-0030): workflow
+  statuses in their own ledger beside the verdict (built); no team deployment, loopback only and
+  an SSH tunnel to share it (documented); the macOS keychain as an optional key store (built); a
+  read-only `dottore mcp` over stdio (built). Reversal: drop `cli/web/`, `cli/mcp_serve.py`, the
+  `web` and `mcp` commands and `fleet.profile_documents`. Owner: human.

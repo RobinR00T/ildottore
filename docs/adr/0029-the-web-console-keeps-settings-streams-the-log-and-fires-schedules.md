@@ -3,6 +3,7 @@
 * **Status:** proposed, 2026-12-08. The owner chose each fork below on 2026-12-08; built as the
   smallest reversible version (OD-78 in `specs/contracts/u12-cli.md` §9 and the index ledger).
 * **Date:** 2026-12-08
+* **Followed by:** ADR-0030 (2026-12-08), which closes OD-78.
 * **Context:** the first console (ADR-0028) asked for every limit on every scan, showed a scan's
   log by reloading the page, and could start a scan only by hand. The owner asked for saved
   settings (spend limits and keys, to go faster), a live verbose box, scheduled scans, the docs
@@ -46,9 +47,10 @@
   saved, and its checks are the scan's: the scope, the allowlist, the guard, the budgets.
 * A dollar cap is as right as the price the operator entered.
 
-## Open (OD-78, unchanged)
+## Open (OD-78, unchanged here)
 
-Workflow statuses beside the verdict, a team deployment, the keychain, an MCP mode.
+Workflow statuses beside the verdict, a team deployment, the keychain, an MCP mode: decided in
+ADR-0030.
 
 ## Reversal
 

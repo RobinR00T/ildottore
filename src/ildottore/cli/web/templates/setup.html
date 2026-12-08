@@ -41,7 +41,7 @@
 </form>
 
 <h2 id="keys">{{ t("setup.keys") }}</h2>
-<p class="muted">{{ t("setup.keys_help") }}</p>
+<p class="muted">{{ t("setup.keys_help") }} {{ t("setup.key_store_" ~ key_store) }}</p>
 {% if key_problem %}<p class="warn">{{ key_problem }}</p>{% endif %}
 <form method="post" action="/setup/key" class="card" autocomplete="off">
   <input type="hidden" name="csrf" value="{{ csrf }}">

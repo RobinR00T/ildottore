@@ -156,6 +156,7 @@ DATA_EXEMPT: Final = {
             "static/app.css",
             "static/live.js",
             "templates/_limits.html",
+            "templates/_wfcell.html",
             "templates/_scanform.html",
             "templates/base.html",
             "templates/docs_en.html",
@@ -170,6 +171,7 @@ DATA_EXEMPT: Final = {
             "templates/schedules.html",
             "templates/setup.html",
             "templates/todo.html",
+            "templates/workflow.html",
         )
     },
 }
