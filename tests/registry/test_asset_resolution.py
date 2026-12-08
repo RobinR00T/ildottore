@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import os
 from pathlib import Path
 
 import pytest
@@ -69,6 +70,10 @@ def test_inline_media_assets_noop_without_media(tmp_path: Path) -> None:
     assert "media" not in data["attack"]
 
 
+@pytest.mark.skipif(
+    hasattr(os, "geteuid") and os.geteuid() == 0,
+    reason="root reads a file with mode 000, so no permission error can be raised",
+)
 def test_resolve_asset_unreadable_becomes_asset_error_not_crash(tmp_path: Path) -> None:
     # A read-time OS error (permission denied) must surface as _AssetError, so the whole load pass
     # yields one lint finding instead of an unhandled traceback.
