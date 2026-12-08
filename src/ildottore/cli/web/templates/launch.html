@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block head %}{% if view.running %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block body %}
+<h1>{{ t("launch.title") }} {{ view.launch_id }}</h1>
+<p>{{ t("col.target") }} <b>{{ view.target }}</b> · {{ t("col.scope") }} <b>{{ view.scope }}</b> · {{ t("col.mode") }} {{ view.mode }} · {{ t("col.started") }} {{ view.started_at }}
+{% if view.running %} · <span class="pill run">{{ t("status.running") }}</span>
+{% else %} · {{ t("status.done") }} {{ view.finished_at }} ({{ t("col.exit") }} {{ view.exit_code if view.exit_code is not none else "?" }}){% endif %}
+{% if view.run_id %} · <a href="/runs/{{ view.run_id }}">{{ view.run_id }}</a>{% endif %}</p>
+{% if view.running %}
+<form method="post" action="/launches/{{ view.launch_id }}/stop">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <button type="submit" class="danger">{{ t("launch.stop") }}</button>
+</form>
+{% endif %}
+
+{% if view.reports %}
+<h2>{{ t("launch.reports") }}</h2>
+<p>{% for kind in view.reports %}<a class="btn" href="/launches/{{ view.launch_id }}/report/{{ kind }}">{{ kind }}</a> {% endfor %}</p>
+{% endif %}
+
+<h2>{{ t("launch.findings") }}</h2>
+{% if findings %}
+<p class="muted">{{ t("triage.help") }}</p>
+<table>
+  <thead><tr><th>{{ t("col.spec") }}</th><th>{{ t("col.verdict") }}</th><th>{{ t("col.band") }}</th><th>{{ t("col.risk") }}</th><th>{{ t("col.repro") }}</th><th>{{ t("col.confirmed") }}</th><th>{{ t("col.label") }}</th></tr></thead>
+  <tbody>
+  {% for f in findings %}
+    <tr>
+      <td>{{ f.spec_id }}</td>
+      <td><span class="pill {{ f.status.value }}">{{ f.status.value }}</span></td>
+      <td>{{ f.risk.band.value }}</td>
+      <td>{{ "%.1f"|format(f.risk.risk) }}</td>
+      <td>{{ "%.2f"|format(f.risk.reproducibility) }}</td>
+      <td>{{ "✓" if f.confirmed else "" }}</td>
+      <td>
+        <form method="post" action="/launches/{{ view.launch_id }}/label" class="inline">
+          <input type="hidden" name="csrf" value="{{ csrf }}">
+          <input type="hidden" name="spec_id" value="{{ f.spec_id }}">
+          <select name="verdict">{% for v in verdicts %}<option{% if labels.get(f.spec_id, f.status.value) == v %} selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+          <button type="submit">{{ t("triage.save") }}</button>
+          {% if f.spec_id in labels %}<span class="muted">({{ labels[f.spec_id] }})</span>{% endif %}
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% elif not has_report %}<p class="muted">{{ t("launch.no_report") }}</p>{% endif %}
+
+<h2>{{ t("launch.log") }}</h2>
+<pre class="log">{{ log }}</pre>
+{% endblock %}

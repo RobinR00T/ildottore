@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t("nav.scan") }}</h1>
+<p>{{ t("scan.intro") }}</p>
+{% if not targets %}<p class="warn">{{ t("scan.no_profiles") }} {{ targets_dir }}. <a href="/setup">{{ t("nav.setup") }}</a></p>{% endif %}
+{% if not scopes %}<p class="warn">{{ t("scan.no_profiles") }} {{ scopes_dir }}. <a href="/setup">{{ t("nav.setup") }}</a></p>{% endif %}
+<form method="post" action="/scan/plan" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>{{ t("scan.target") }}
+    <select name="target" required>{% for name in targets %}<option>{{ name }}</option>{% endfor %}</select></label>
+  <label>{{ t("scan.scope") }}
+    <select name="scope" required>{% for name in scopes %}<option>{{ name }}</option>{% endfor %}</select></label>
+  <label>{{ t("scan.mode") }}
+    <select name="mode">{% for m in modes %}<option value="{{ m }}">{{ t("scan.mode." ~ m) }}</option>{% endfor %}</select></label>
+  <label>{{ t("scan.specs") }}<input name="specs" maxlength="2000" placeholder="PI-DIRECT-001 JB-*"></label>
+  <label>{{ t("scan.runs") }}<input name="runs" inputmode="numeric" maxlength="2"></label>
+  <button type="submit">{{ t("scan.plan") }}</button>
+</form>
+{% endblock %}

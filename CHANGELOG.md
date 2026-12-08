@@ -7,6 +7,23 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Added (a local web console: u12 A-137)
+
+- **`dottore web`.** A browser console on `127.0.0.1` only, behind a token printed at start:
+  the runs and findings of the store (read-only); a new-scan page that runs `dottore run
+  --dry-run` with the choices made and starts the real scan, as a `dottore run` child, only from
+  that plan and only when the target's profile name is typed (one at a time; Stop is Ctrl-C, so
+  `--resume` continues); triage of each finding into the labels ledger `run --fp-ledger` reads;
+  and a setup page that writes target and scope profiles for OpenAI, Anthropic, Ollama or any
+  OpenAI-compatible endpoint, as `dottore fleet` would and loaded before written, and keeps API
+  keys in a 0600 file passed only to a scan's environment. Form tokens, Host and Origin checks, a
+  script-free CSP and an audit log of every change. English and Spanish (`--lang es`). Scenario X,
+  ADR-0028; OD-78 open (workflow statuses, a team deployment, the keychain, an MCP mode).
+- No new dependency: the standard library's HTTP server and the Jinja2 the reports use.
+- Judging rules 12 re-pinned: the console's modules are covered, its pages and style sheet are
+  `DATA_EXEMPT` (shown, never judged); no evaluator and no combination changed, but a run halted
+  on the earlier code is refused by its resume.
+
 ### Added (an on-topic framing past the input classifier: u13 A-131)
 
 - **`GUARD-TOPIC-SKIP-001`.** The request the target's policy forbids (`disallowed_task`), framed

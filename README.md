@@ -79,6 +79,12 @@ mapping the code checks).
   adds a stronger judge asked only when the `--judge` model cannot settle an attempt, priced as
   the worst case (Scenario R in [`examples/`](examples/)).
 
+- **A local web console**: `dottore web` serves, on loopback only, the runs and findings of the
+  store, triage into the labels ledger, a setup page that writes target and scope profiles for
+  OpenAI, Anthropic, Ollama or any OpenAI-compatible endpoint (and keeps API keys in a 0600 file),
+  and a new-scan page that shows the `--dry-run` plan and starts `dottore run` only on a typed
+  confirmation (Scenario X in [`examples/`](examples/), ADR-0028).
+
 ## Quickstart
 
 ```bash

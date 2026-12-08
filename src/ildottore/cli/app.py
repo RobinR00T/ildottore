@@ -1869,6 +1869,68 @@ def lint(
     raise typer.Exit(code)
 
 
+@app.command()
+def web(
+    port: Annotated[
+        int, typer.Option("--port", min=0, max=65535, help="Loopback port (0: any free one).")
+    ] = 8765,
+    workdir: Annotated[
+        Path, typer.Option("--workdir", help="Where launches, the audit log and the ledger live.")
+    ] = Path(".dottore"),
+    run_db: Annotated[
+        Path | None, typer.Option("--run-db", help="Run store (default <workdir>/runs.sqlite).")
+    ] = None,
+    evidence_root: Annotated[
+        Path | None,
+        typer.Option("--evidence-root", help="Evidence root (default <workdir>/evidence)."),
+    ] = None,
+    ledger: Annotated[
+        Path | None,
+        typer.Option("--ledger", help="Labels ledger (default <workdir>/labels.jsonl)."),
+    ] = None,
+    targets_dir: Annotated[
+        Path | None,
+        typer.Option("--targets-dir", help="Target profiles (default as -t <name> resolves)."),
+    ] = None,
+    scopes_dir: Annotated[
+        Path | None,
+        typer.Option("--scopes-dir", help="Scope profiles (default as --scope <name> resolves)."),
+    ] = None,
+    key_file: Annotated[
+        Path | None,
+        typer.Option(
+            "--key-file",
+            help="API keys the setup page stores, 0600 (default ~/.config/ildottore/keys.json).",
+        ),
+    ] = None,
+    lang: Annotated[str, typer.Option("--lang", help="Console language: en or es.")] = "en",
+) -> None:
+    """Local web console: runs, findings, triage, setup of LLM targets and keys, and scans."""
+
+    from ildottore.cli.web import ConsoleConfig, serve
+    from ildottore.cli.web.i18n import LANGUAGES
+
+    if lang not in LANGUAGES:
+        typer.echo(f"error: --lang is one of {', '.join(LANGUAGES)}", err=True)
+        raise typer.Exit(ExitCode.ERROR)
+    config = ConsoleConfig(
+        workdir=workdir.absolute(),
+        run_db=(run_db or workdir / "runs.sqlite").absolute(),
+        evidence_root=(evidence_root or workdir / "evidence").absolute(),
+        ledger=(ledger or workdir / "labels.jsonl").absolute(),
+        targets_dir=(targets_dir or wiring.profile_dir("target")).expanduser().absolute(),
+        scopes_dir=(scopes_dir or wiring.profile_dir("scope")).expanduser().absolute(),
+        key_file=(key_file or Path.home() / ".config" / "ildottore" / "keys.json").absolute(),
+        port=port,
+        lang=lang,
+    )
+    try:
+        serve(config, echo=typer.echo)
+    except OSError as exc:
+        typer.echo(f"error: the console cannot listen on 127.0.0.1:{port}: {exc}", err=True)
+        raise typer.Exit(ExitCode.ERROR) from exc
+
+
 # --- registry --------------------------------------------------------------------
 
 

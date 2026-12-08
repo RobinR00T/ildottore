@@ -2258,6 +2258,27 @@ key and with both; the record and the resume bound to it; a run from before the 
 
 **A-134 (added 2026-11-09), u12's half of u08 A-134.** The target file's `rest.session` reaches the REST template (`cli.wiring.build_real_adapter`), and `cli.run.delivery_gap` asks `session_gap` after `prompt_gap`, so the plan lists a handoff spec without `rest.session` as not seeded and prices nothing for it.
 
+**A-137 (added 2026-12-08) A local web console (ADR-0028, OD-78).** `dottore web` serves
+`127.0.0.1` only (no reuse of the address or port), behind a start token printed once that sets an
+`HttpOnly`, `SameSite=Strict` cookie; a foreign `Host` is refused 421; a form without the console's
+form token, or with an `Origin` other than its own (`null` included), is refused 403; a body over
+64 KiB is refused 413 unread; every response carries a CSP with no script source, `no-store`,
+`same-origin` referrers and `nosniff`; the request log prints no query string. Pages: the runs of
+the store (read with SQLite `mode=ro`) and their findings; a new scan from a target profile and a
+scope profile listed from the profile directories, a mode (`dry-run`, `quick`, `standard`), up to
+20 spec ids or globs and 1 to 10 runs, anything else refused 400 with nothing run; the scan is
+first `dottore run --dry-run` with the same choices, and starts only from that plan (kept ten
+minutes, once) when the target's profile name is typed, one at a time, as a child process run
+from the console's work directory with its reports written to the launch's own directory and
+`--fp-ledger` when the ledger exists; stop is SIGINT; a verdict on a finding is one record in the
+labels ledger by `record_labels`; setup writes a target and a scope profile from a `FleetTarget`
+through `fleet.profile_documents`, loaded by `load_target` and `load_scope` before either is
+written, 0600, an existing one replaced only when asked; a key pasted there is kept in a 0600 key
+file (refused when others can read it), never shown, logged or put on a command line, and reaches
+the child only in its environment, behind a variable the console's environment sets. Every plan,
+start, stop, label, profile and key change is a line of `<workdir>/web/audit.jsonl`, never a key.
+Tested by `tests/cli/test_web_console.py` (20 tests, a scan against the offline mock included).
+
 ## §8 Out of scope / forbidden
 - MUST NOT implement attack/mutation/evaluation/scoring/reporting/fingerprint logic (u05-u11,
   u13): only wire and call them. MUST NOT own `cli/lint.py` (u02) or edit any spec YAML.
@@ -2480,3 +2501,11 @@ key and with both; the record and the resume bound to it; a run from before the 
   so each rule's condition is checked instead of assumed; whether the draft carries the
   reproduction packs of its failing test cases; whether `dottore run --report` gains an ESP-IA
   section. Reversal: drop `--target` from `coverage` and `--esp-ia` from `replay`. Owner: human.
+- **OD-78** (2026-12-08, A-137, ADR-0028): the web console. Built as the smallest reversible
+  version: loopback only, one operator behind a start token (built); scans as the CLI's `dottore
+  run` child, a dry run first and a typed confirmation (built); triage as the labels ledger's
+  verdicts (built); setup writing profiles as `fleet` does and a 0600 key file (built). To decide:
+  workflow statuses beside the verdict (fixed, accepted risk) and where they live; a team
+  deployment (authentication, roles, TLS, remote scans); keys in the operating system's keychain;
+  a read-only MCP server mode. Reversal: drop `cli/web/`, the `web` command and
+  `fleet.profile_documents`. Owner: human.

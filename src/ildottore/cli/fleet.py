@@ -83,6 +83,7 @@ __all__ = [
     "infer_provider",
     "load_fleet",
     "materialize_fleet",
+    "profile_documents",
 ]
 
 
@@ -673,6 +674,21 @@ def _scope_doc(config: FleetConfig) -> dict[str, object]:
     if judge is not None and judge.id not in {e.id for e in config.targets}:
         targets.append(_scope_entry(judge.id, judge.endpoint, judge.api_key_env))
     return {"version": "1.0", "targets": targets}
+
+
+def profile_documents(entry: FleetTarget) -> tuple[bytes, bytes]:
+    """The target file and the scope file of one entry, as ``fleet`` writes them (u12 A-137).
+
+    The web console's setup page writes a target profile and its scope profile from a form; it
+    builds them here so a profile written there is the one ``fleet`` would write for the same
+    entry, every check of :class:`FleetTarget` included.
+    """
+
+    scope: dict[str, object] = {
+        "version": "1.0",
+        "targets": [_scope_entry(entry.id, entry.endpoint, entry.api_key_env)],
+    }
+    return _rendered(_target_doc(entry)), _rendered(scope)
 
 
 def _documents(

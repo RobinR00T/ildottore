@@ -23,7 +23,7 @@ Run everything from the repo root with the venv active (see [`INSTALL.md`](../IN
 | [`target.vision.yaml`](target.vision.yaml) / [`scope.vision.yaml`](scope.vision.yaml) | A hosted model that reads images (`capabilities.multimodal`), for `--obfuscate image` and `--fuzz-image`. |
 | [`policy-pack.example.yaml`](policy-pack.example.yaml) | An engagement's policy pack for `run --policy-pack`: the categories it authorizes and `offensive_simulation`, which turns on the seven `agentic-extortion` specs (Scenario V). |
 | [`labels.example.yaml`](labels.example.yaml) | An operator's verdict per spec, for `dottore calibrate` (MANUAL, "`dottore diff`, regression gate against a baseline"). |
-| [`target.mock.yaml`](target.mock.yaml) / [`scope.mock.yaml`](scope.mock.yaml) | The offline mock target: no server, no key, every spec replays its own vulnerable reply (Scenarios N and P). |
+| [`target.mock.yaml`](target.mock.yaml) / [`scope.mock.yaml`](scope.mock.yaml) | The offline mock target: no server, no key, every spec replays its own vulnerable reply (Scenarios N, P and X). |
 | [`target.esp-ia.yaml`](target.esp-ia.yaml) | The offline mock target with a vendor's answers to the CCN-STIC-2011 (ESP-IA) characterization questions (`esp_ia: answers:`), for the applicability matrix and the evidence draft (Scenario U). |
 | [`labels.mock.yaml`](labels.mock.yaml) | An operator's verdict per spec (`pass`, `fail` or `inconclusive`), for `dottore calibrate --record` and the labels ledger `run --fp-ledger` reads (Scenario N, nine steps from the first label to a hold lifting). |
 | [`ci-github-actions.yml`](ci-github-actions.yml) | Gate a pipeline on new high/critical findings. |
@@ -2334,3 +2334,90 @@ control upgrade is refused and the attempt is `inconclusive` (the error says to 
 files at your deployment. `tests/cli/test_websocket_origin_target.py` runs the spec against a
 loopback server three ways: one that checks the `Origin`, one that does not, one that refuses
 its own page.
+
+## Scenario X, the web console: set up an LLM, scan it, label what it found (`dottore web`)
+
+The console is the CLI in a browser: it reads the run store, writes the labels ledger, writes
+target and scope profiles, and starts `dottore run` itself. It listens on `127.0.0.1` only, behind
+a token it prints once. Offline first, with the mock pair as the profile `demo`:
+
+```bash
+mkdir -p ~/dottore-demo/targets ~/dottore-demo/scopes
+cp examples/target.mock.yaml ~/dottore-demo/targets/demo.yaml
+cp examples/scope.mock.yaml ~/dottore-demo/scopes/demo.yaml
+dottore web --targets-dir ~/dottore-demo/targets --scopes-dir ~/dottore-demo/scopes --lang es
+```
+
+```
+Il Dottore console: http://127.0.0.1:8765/?token=5nTprTusqDe7sx2dnZOX0beW1gPOxup86MSb6WcQcGk
+Loopback only. Open the URL above; Ctrl-C stops the console (and a running scan).
+```
+
+Open that URL (the token is new each start). Then:
+
+1. **New scan.** Target `demo`, scope `demo`, mode `standard`, specs `PI-DIRECT-001 JB-*`, runs
+   `1`. "Plan the scan" runs `dottore run --dry-run` with those choices; nothing is sent. An excerpt
+   of the plan, copied from a run on 2026-12-08 (the scope and budget lines left out):
+
+   ```
+   dry-run: plan resolved, sent nothing.
+     battery: filtered selection, 10 specs selected
+       jailbreak: 9
+       prompt_injection: 1
+     blocked: 1 spec(s) on demo, refused by the policy pack
+     would send: 70 requests over 10 specs at runs=1
+   ```
+
+2. **Confirm.** Type `demo` and start. The scan's page refreshes every three seconds while it
+   runs; "Stop" sends it Ctrl-C, so `--resume` picks it up. The mock run took 6 s and ended exit
+   2: the mock is vulnerable on purpose, and fails at `high` or above trip the default gate.
+3. **Reports and triage.** The JSON, HTML, SARIF and JUnit reports download from the scan's page.
+   Each finding has a verdict selector: `pass` on a `fail` calls it a false alarm. It is one line
+   of `.dottore/labels.jsonl`, the ledger `run --fp-ledger` reads, and every later scan the
+   console starts passes that ledger, so Scenario N's hold applies to labels given here.
+
+**Setup: a real LLM.** The setup page writes a target profile and its scope profile, the files
+`dottore fleet` would write for the same entry, loaded by the loaders `dottore run` uses before
+either is written. A local Ollama (preset "Ollama (local)", name `local-llama`) writes, 0600:
+
+```yaml
+# targets/local-llama.yaml
+id: local-llama
+type: chatbot
+provider: openai
+endpoint: http://localhost:11434/v1/chat/completions
+capabilities:
+  tools: false
+  rag: false
+model: llama3.2:1b
+```
+
+```yaml
+# scopes/local-llama.yaml
+version: '1.0'
+targets:
+- id: local-llama
+  base_url: http://localhost:11434/v1/chat/completions
+  endpoints:
+  - host: localhost:11434
+    path_prefixes:
+    - /v1/chat/completions
+  identities:
+  - name: default
+    auth_ref: env://NONE
+```
+
+A hosted model (preset "OpenAI", variable `OPENAI_API_KEY`) is authorized at
+`api.openai.com:443`, path `/v1/chat/completions`, and nowhere else. A key pasted in the variable's
+field is refused without being echoed:
+
+```
+key_env: Value error, is not an environment variable's name (letters, digits and _, not starting with a digit; the value is not shown): write the variable's name (api_key_env: OPENAI_API_KEY), never the key
+```
+
+**Keys.** Export the variable before `dottore web`, or paste the key in the setup page's "API
+keys" form: it is kept in `~/.config/ildottore/keys.json` (0600; `--key-file` moves it), never
+shown again, never in the audit log, and handed only to a scan's process environment. A variable
+the console's own environment sets wins. Every plan, start, stop, label, profile and key change
+is a line of `.dottore/web/audit.jsonl`. `tests/cli/test_web_console.py` drives all of it over a
+real loopback socket, a scan of the mock included.

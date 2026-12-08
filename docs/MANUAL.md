@@ -3823,6 +3823,41 @@ target's owner (§5, `dottore replay`).
   after the fact.
 - **Do not commit `.dottore/`** (evidence + runs are runtime artifacts).
 
+### The web console (`dottore web`)
+
+`dottore web` serves a console on `127.0.0.1` (port 8765, `--port 0` for any free one; there is
+no option to bind another address). It prints a URL with a start token; the first request with it
+sets a `SameSite=Strict`, `HttpOnly` cookie, and every other request needs that cookie. A
+request whose `Host` is not the console's is refused (421), a form without the console's form
+token or with another site's `Origin` is refused (403), a form over 64 KiB is refused unread (413).
+Pages carry a Content-Security-Policy with no script at all; reports are downloads.
+
+| Page | What it reads or writes |
+|---|---|
+| Runs | `--run-db` (default `<workdir>/runs.sqlite`), read-only: every run, the CLI's included, and its findings |
+| New scan | the target and scope profiles of `--targets-dir` / `--scopes-dir` (default: where `-t <name>` and `--scope <name>` look); a mode (`dry-run`, `quick`, `standard`), up to 20 spec ids or globs, 1 to 10 runs |
+| Scan | the child `dottore run`'s output, its reports in `<workdir>/web/launches/<id>/`, and a verdict per finding written to `--ledger` (default `<workdir>/labels.jsonl`) |
+| Setup | writes `<name>.yaml` into both profile directories (0600), and stores API keys in `--key-file` (default `~/.config/ildottore/keys.json`, 0600) |
+
+A scan is `dottore run` started as a child process from the console's work directory, with
+arguments built from the choices above only. It is always planned first (`--dry-run`, nothing
+sent); the plan is kept ten minutes and starts once, when the target's profile name is typed. One
+scan runs at a time; Stop sends SIGINT, as Ctrl-C does, so `--resume` continues it. Reports are
+written with `-oJ -oH -oS -oX`, and `--fp-ledger` is passed when the ledger exists, so a label
+given in the console holds a spec exactly as one given with `calibrate --record`.
+
+Setup builds a profile from the same model as a fleet entry (`dottore fleet`): an id of
+`[A-Za-z0-9._-]`, an endpoint with no credential in it, and the *name* of the variable holding the
+key. The scope it writes authorizes that endpoint's host, port and path only. Both files are loaded
+by the run's own loaders before either is written; an existing profile is replaced only when the
+form says so. A key pasted into the setup page is never shown again, never logged and never on a
+command line: a scan's child process receives it in its environment, unless the console's own
+environment already sets that variable. The key file is refused when others can read it.
+
+Every plan, start, stop, label, profile written and key stored or deleted is one JSON line of
+`<workdir>/web/audit.jsonl` (0600), never a key's value. `--lang es` switches the pages to Spanish.
+Decision record: ADR-0028 (OD-78 open: workflow statuses, a team deployment, the keychain).
+
 ## 11. CI integration
 
 Two patterns, often combined:

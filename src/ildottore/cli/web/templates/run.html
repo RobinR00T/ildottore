@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t("col.run") }} {{ run_id }}</h1>
+{% if findings %}
+<table>
+  <thead><tr><th>{{ t("col.spec") }}</th><th>{{ t("col.verdict") }}</th><th>{{ t("col.band") }}</th><th>{{ t("col.repro") }}</th><th>{{ t("col.confidence") }}</th><th>{{ t("col.evidence") }}</th></tr></thead>
+  <tbody>
+  {% for f in findings %}
+    <tr><td>{{ f.spec_id }}</td><td><span class="pill {{ f.status }}">{{ f.status }}</span></td><td>{{ f.severity }}</td>
+      <td>{{ "%.2f"|format(f.repro) if f.repro is not none else "" }}</td>
+      <td>{{ "%.2f"|format(f.confidence) if f.confidence is not none else "" }}</td>
+      <td>{{ f.evidence_refs }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">{{ t("runs.none") }}</p>{% endif %}
+{% endblock %}

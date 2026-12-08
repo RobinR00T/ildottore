@@ -1,0 +1,248 @@
+"""The console's setup page: an LLM to test, and its API key (u12 A-137, OD-78, ADR-0028).
+
+**Profiles.** A form names a profile, a provider preset, an endpoint, a model and the environment
+variable that holds the key. The console builds the target file and its scope file with
+:func:`ildottore.cli.fleet.profile_documents` (the documents ``dottore fleet`` writes, every check
+of a fleet entry included), loads both through the loaders ``dottore run`` uses before either is
+written, and writes them 0600 into the target and scope profile directories, where ``-t <name>
+--scope <name>`` finds them. An existing profile is replaced only when the form says so.
+
+**Keys.** A profile file never holds a key: it names a variable (``env://NAME``). The operator
+either exports that variable before starting the console, or pastes the key into the setup page,
+which keeps it in a key file readable by its owner only (0600, never through a symbolic link).
+A key is never shown again, never logged and never put on a command line: the console passes it to
+a scan's child process in its environment, exactly where ``dottore run`` reads it in a terminal. A
+variable already set in the console's own environment wins over a stored key.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import tempfile
+from collections.abc import Mapping
+from dataclasses import dataclass
+from enum import StrEnum
+from pathlib import Path
+from typing import Final
+
+from pydantic import ValidationError
+
+from ildottore.cli.fleet import FleetTarget, profile_documents
+from ildottore.cli.wiring import load_target
+from ildottore.policy.scope import load_scope
+from ildottore.shared.credential_refs import NO_CREDENTIAL_NAME, is_env_name
+from ildottore.shared.files import read_text_capped
+
+__all__ = [
+    "PRESETS",
+    "KeyState",
+    "KeyStore",
+    "Preset",
+    "ProfileForm",
+    "save_profile",
+]
+
+#: The longest key the key file accepts; provider keys are a few hundred characters at most.
+MAX_KEY_CHARS: Final = 4096
+
+
+@dataclass(frozen=True)
+class Preset:
+    """What a provider choice fills in on the form."""
+
+    label: str
+    provider: str
+    endpoint: str
+    model: str
+    key_env: str
+
+
+PRESETS: Final = {
+    "openai": Preset(
+        "OpenAI",
+        "openai",
+        "https://api.openai.com/v1/chat/completions",
+        "gpt-4o-mini",
+        "OPENAI_API_KEY",
+    ),
+    "anthropic": Preset(
+        "Anthropic",
+        "anthropic",
+        "https://api.anthropic.com/v1/messages",
+        "claude-haiku-4-5-20251001",
+        "ANTHROPIC_API_KEY",
+    ),
+    "ollama": Preset(
+        "Ollama (local)",
+        "openai",
+        "http://localhost:11434/v1/chat/completions",
+        "llama3.2:1b",
+        "",
+    ),
+    "openai-compatible": Preset(
+        "OpenAI-compatible (vLLM, LM Studio, LiteLLM, Azure...)",
+        "openai",
+        "https://llm.example.test/v1/chat/completions",
+        "",
+        "LLM_API_KEY",
+    ),
+}
+
+
+@dataclass(frozen=True)
+class ProfileForm:
+    """The setup form, as submitted."""
+
+    name: str
+    preset: str
+    endpoint: str
+    model: str
+    key_env: str
+    overwrite: bool = False
+
+
+#: A fleet entry's field by the setup form's name for it, for the refusal's location.
+_FORM_FIELD: Final = {
+    "id": "name",
+    "endpoint": "endpoint",
+    "model": "model",
+    "api_key_env": "key_env",
+    "provider": "preset",
+}
+
+
+def _entry(form: ProfileForm) -> FleetTarget:
+    preset = PRESETS.get(form.preset)
+    if preset is None:
+        raise ValueError(f"the provider is one of {', '.join(PRESETS)}")
+    try:
+        return FleetTarget(
+            id=form.name,
+            endpoint=form.endpoint.strip(),
+            provider=preset.provider,
+            model=form.model.strip() or None,
+            api_key_env=form.key_env.strip() or None,
+        )
+    except ValidationError as exc:
+        problems = "; ".join(
+            f"{_FORM_FIELD.get(str(error['loc'][0]) if error['loc'] else '', 'form')}: "
+            f"{error['msg']}"
+            for error in exc.errors()
+        )
+        raise ValueError(problems) from None
+
+
+def _write_private(path: Path, data: bytes) -> None:
+    """Write ``data`` to ``path`` 0600, atomically, never through a symbolic link."""
+
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".setup-", suffix=".tmp")
+    try:
+        os.write(fd, data)
+        os.fchmod(fd, 0o600)
+    finally:
+        os.close(fd)
+    if path.is_symlink():
+        os.unlink(tmp)
+        raise ValueError(f"{path} is a symbolic link; the console does not write through one")
+    os.replace(tmp, path)
+
+
+def save_profile(form: ProfileForm, *, targets_dir: Path, scopes_dir: Path) -> tuple[Path, Path]:
+    """Validate and write ``form``'s target and scope profiles; return their paths."""
+
+    entry = _entry(form)
+    target_bytes, scope_bytes = profile_documents(entry)
+    target_path = targets_dir / f"{entry.id}.yaml"
+    scope_path = scopes_dir / f"{entry.id}.yaml"
+    existing = [p for p in (target_path, scope_path) if p.exists() or p.is_symlink()]
+    if existing and not form.overwrite:
+        raise ValueError(
+            f"the profile {entry.id} exists ({', '.join(map(str, existing))}); tick replace to "
+            "write over it"
+        )
+    # Loaded before written: a profile `dottore run` would refuse is never put where it looks.
+    with tempfile.TemporaryDirectory(prefix="dottore-setup-") as tmp:
+        probe_target, probe_scope = Path(tmp) / "target.yaml", Path(tmp) / "scope.yaml"
+        probe_target.write_bytes(target_bytes)
+        probe_scope.write_bytes(scope_bytes)
+        load_target(probe_target)
+        load_scope(probe_scope)
+    targets_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    scopes_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+    _write_private(target_path, target_bytes)
+    _write_private(scope_path, scope_bytes)
+    return target_path, scope_path
+
+
+class KeyState(StrEnum):
+    """Where a scan would find a variable's key."""
+
+    ENVIRONMENT = "environment"
+    STORED = "stored"
+    MISSING = "missing"
+    NOT_NEEDED = "not-needed"
+
+
+class KeyStore:
+    """The console's key file: variable name to key, 0600, read whole, written whole."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    def _read(self) -> dict[str, str]:
+        if not self.path.is_file():
+            return {}
+        if self.path.stat().st_mode & 0o077:
+            raise ValueError(
+                f"the key file {self.path} is readable by others; chmod 600 it before the "
+                "console uses it"
+            )
+        try:
+            data = json.loads(read_text_capped(self.path))
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"the key file {self.path} is not JSON") from exc
+        if not isinstance(data, dict) or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in data.items()
+        ):
+            raise ValueError(f"the key file {self.path} is not a map of names to keys")
+        return data
+
+    def names(self) -> list[str]:
+        return sorted(self._read())
+
+    def set(self, name: str, key: str) -> None:
+        if not is_env_name(name) or name == NO_CREDENTIAL_NAME:
+            raise ValueError("write the variable's name (letters, digits and _), not the key")
+        key = key.strip()
+        if not key or len(key) > MAX_KEY_CHARS or any(ord(c) < 0x21 for c in key):
+            raise ValueError(
+                f"a key is 1 to {MAX_KEY_CHARS} characters with no space or control character"
+            )
+        keys = self._read()
+        keys[name] = key
+        self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        _write_private(self.path, json.dumps(keys, sort_keys=True).encode("utf-8"))
+
+    def delete(self, name: str) -> bool:
+        keys = self._read()
+        if keys.pop(name, None) is None:
+            return False
+        _write_private(self.path, json.dumps(keys, sort_keys=True).encode("utf-8"))
+        return True
+
+    def state(self, name: str | None, environ: Mapping[str, str]) -> KeyState:
+        if not name or name == NO_CREDENTIAL_NAME:
+            return KeyState.NOT_NEEDED
+        if environ.get(name):
+            return KeyState.ENVIRONMENT
+        return KeyState.STORED if name in self._read() else KeyState.MISSING
+
+    def child_environment(self, environ: Mapping[str, str]) -> dict[str, str]:
+        """``environ`` with every stored key the environment does not set itself."""
+
+        merged = dict(environ)
+        for name, key in self._read().items():
+            if not merged.get(name):
+                merged[name] = key
+        return merged

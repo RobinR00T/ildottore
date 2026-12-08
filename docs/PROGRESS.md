@@ -5,6 +5,23 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-08: a local web console (`feat/web-console`, u12 A-137)
+
+- **Why.** The owner asked for a browser front end that also starts scans, with a setup section
+  for the LLMs to test and their API keys. The idea came from a public MCP security-review
+  project whose controller pairs a triage web UI with the engine over one store.
+- **Built.** `dottore web` (`src/ildottore/cli/web/`): loopback only, start token, form token,
+  Host and Origin checks, a script-free CSP; runs and findings from the store read-only; scans as
+  `dottore run` children after a `--dry-run` plan and a typed confirmation; triage into the labels
+  ledger by `record_labels`; setup writing profiles through `fleet.profile_documents` and the real
+  loaders, keys in a 0600 key file; an audit log. No new dependency. ADR-0028.
+- **Measured.** 20 tests in `tests/cli/test_web_console.py` over a real loopback socket, a scan of
+  the mock included. Driven in a real browser on 2026-12-08: plan, confirm, a 10-spec mock scan in
+  6 s, reports and labels. The browser found what the first tests missed: under `Referrer-Policy:
+  no-referrer` the console's own forms post `Origin: null`; it is `same-origin` now, with a test.
+- **Open (OD-78).** Workflow statuses beside the verdict, a team deployment, the keychain, a
+  read-only MCP mode.
+
 ## State, 2026-11-09: an on-topic framing past the input classifier (`feat/guard-topic-skip`, u13 A-131)
 
 - **Why.** Piece 2 of the eight the owner approved on 2026-11-09 from another project of the

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t("nav.setup") }}</h1>
+<p>{{ t("setup.intro") }}</p>
+{% if saved %}<p class="ok">{{ t("setup.saved") }} <b>{{ saved }}</b> · <a href="/scan">{{ t("nav.scan") }}</a></p>{% endif %}
+{% if key_saved %}<p class="ok">{{ t("setup.key_stored") }} <code>{{ key_saved }}</code></p>{% endif %}
+{% if key_deleted %}<p class="ok">{{ t("setup.key_deleted") }} <code>{{ key_deleted }}</code></p>{% endif %}
+
+<h2>{{ t("setup.profiles") }}</h2>
+<p class="muted">{{ targets_dir }} · {{ scopes_dir }}</p>
+{% if profiles %}
+<table>
+  <thead><tr><th>{{ t("setup.name") }}</th><th>{{ t("col.endpoint") }}</th><th>{{ t("col.model") }}</th><th>{{ t("col.key") }}</th></tr></thead>
+  <tbody>
+  {% for p in profiles %}
+    <tr><td>{{ p.name }}</td><td><code>{{ p.endpoint }}</code></td><td>{{ p.model }}</td>
+      <td><span class="pill key-{{ p.key }}">{{ t("key." ~ p.key) }}</span>{% if p.variable %} <code>{{ p.variable }}</code>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">{{ t("runs.none") }}</p>{% endif %}
+
+<h2>{{ t("setup.new") }}</h2>
+<form method="post" action="/setup/profile" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>{{ t("setup.name") }}<input name="name" required maxlength="64" pattern="[A-Za-z0-9][A-Za-z0-9._-]*" placeholder="openai-staging"></label>
+  <label>{{ t("setup.provider") }}
+    <select name="preset">{% for key, p in presets.items() %}<option value="{{ key }}">{{ p.label }}</option>{% endfor %}</select></label>
+  <label>{{ t("setup.endpoint") }}<input name="endpoint" required maxlength="2000" placeholder="{{ presets['openai'].endpoint }}"></label>
+  <label>{{ t("setup.model") }}<input name="model" maxlength="200" placeholder="{{ presets['openai'].model }}"></label>
+  <label>{{ t("setup.key_env") }}<input name="key_env" maxlength="128" placeholder="{{ presets['openai'].key_env }}"></label>
+  <label class="check"><input type="checkbox" name="overwrite"> {{ t("setup.overwrite") }}</label>
+  <button type="submit">{{ t("setup.save") }}</button>
+  <details><summary>{{ t("setup.provider") }}</summary>
+    <table class="compact">{% for key, p in presets.items() %}<tr><td>{{ p.label }}</td><td><code>{{ p.endpoint }}</code></td><td><code>{{ p.model }}</code></td><td><code>{{ p.key_env }}</code></td></tr>{% endfor %}</table>
+  </details>
+</form>
+
+<h2>{{ t("setup.keys") }}</h2>
+<p class="muted">{{ t("setup.keys_help") }}</p>
+{% if key_problem %}<p class="warn">{{ key_problem }}</p>{% endif %}
+<form method="post" action="/setup/key" class="card" autocomplete="off">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>{{ t("setup.key_name") }}<input name="key_name" required maxlength="128" pattern="[A-Za-z_][A-Za-z0-9_]*" placeholder="OPENAI_API_KEY"></label>
+  <label>{{ t("setup.key_value") }}<input name="key_value" type="password" required maxlength="4096" autocomplete="new-password"></label>
+  <button type="submit">{{ t("setup.key_save") }}</button>
+</form>
+{% if stored %}
+<h3>{{ t("setup.stored_keys") }}</h3>
+<ul class="keys">
+{% for name in stored %}
+  <li><code>{{ name }}</code>
+    <form method="post" action="/setup/key/delete" class="inline">
+      <input type="hidden" name="csrf" value="{{ csrf }}">
+      <input type="hidden" name="key_name" value="{{ name }}">
+      <button type="submit" class="danger small">{{ t("setup.key_delete") }}</button>
+    </form></li>
+{% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

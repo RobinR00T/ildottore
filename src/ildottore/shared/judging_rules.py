@@ -147,6 +147,22 @@ DATA_SUFFIXES: Final = frozenset({".yaml", ".sql", ".json", ".j2", ".wav"})
 DATA_EXEMPT: Final = {
     "cli/banner.txt": "the logo the root help prints on a terminal: shown, never judged",
     "cli/banner_ansi.txt": "the same logo in 24-bit colour: shown, never judged",
+    # The web console's pages and style sheet (u12 A-137): rendered for a browser, never judged.
+    # The console's Python modules stay covered; a scan it starts is a `dottore run` child.
+    **{
+        f"cli/web/{name}": "a page or the style sheet of the web console: shown, never judged"
+        for name in (
+            "static/app.css",
+            "templates/base.html",
+            "templates/error.html",
+            "templates/index.html",
+            "templates/launch.html",
+            "templates/plan.html",
+            "templates/run.html",
+            "templates/scan.html",
+            "templates/setup.html",
+        )
+    },
 }
 
 #: Hex digits of a per-file digest, which a refusal uses to name the files that changed.

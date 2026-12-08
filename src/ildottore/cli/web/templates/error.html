@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t("error.title") }} ({{ status }})</h1>
+<p class="warn">{{ message }}</p>
+<p><a href="/">{{ t("error.back") }}</a></p>
+{% endblock %}

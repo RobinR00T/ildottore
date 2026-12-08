@@ -16,7 +16,7 @@ dottore \- spec-driven security scanner for LLMs and AI applications (nmap-for-A
 path and report options\fR]
 .br
 .B dottore
-.I "lint | describe | registry | coverage | new-spec | replay | diff | calibrate | render-media | schema"
+.I "lint | describe | registry | coverage | new-spec | replay | diff | calibrate | render-media | schema | web"
 [\fIARGS\fR]
 .PP
 .B dottore --version
@@ -145,6 +145,12 @@ declaration, OD-43).
 What the battery tests, per framework (OWASP LLM, MITRE ATLAS, Nova IoPC, OWASP AISVS by
 level), without sending anything; the gaps print in three groups (not covered yet, out of
 reach for a black-box scanner, deliberately not tested), each with its reason.
+.TP
+.B web
+A local web console on 127.0.0.1 only, behind a token it prints: the runs and findings
+of the store, triage into the labels ledger, a setup page that writes target and scope
+profiles and keeps API keys in a 0600 file, and scans started as dottore run children after
+a --dry-run plan and a typed confirmation.
 .TP
 .B calibrate
 Compare a run's findings against operator labels (human in the loop); with --record, keep the
@@ -588,6 +594,25 @@ sends nothing.
 .B -t, --target \fIFILE\fR
 With --esp-ia: the run's target file, whose esp_ia answers select the requirements that apply.
 Refused when its digest differs from the run's, or without --esp-ia (exit 3).
+.SS "web"
+.TP
+.B --port \fIN\fR
+Loopback port (default 8765; 0 picks a free one). There is no option to bind another address.
+.TP
+.B --workdir \fIDIR\fR
+Launches, reports, the audit log and the default store and ledger (default .dottore).
+.TP
+.B --run-db \fIFILE\fR, --evidence-root \fIDIR\fR, --ledger \fIFILE\fR
+The run store, evidence root and labels ledger (defaults under --workdir).
+.TP
+.B --targets-dir \fIDIR\fR, --scopes-dir \fIDIR\fR
+Where profiles are listed and written (default: where -t and --scope look up a name).
+.TP
+.B --key-file \fIFILE\fR
+API keys the setup page stores, 0600 (default ~/.config/ildottore/keys.json).
+.TP
+.B --lang \fIen|es\fR
+The console's language.
 .SS "schema export"
 .TP
 .B --name \fITEXT\fR
