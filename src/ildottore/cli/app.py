@@ -1904,14 +1904,31 @@ def web(
         ),
     ] = None,
     lang: Annotated[str, typer.Option("--lang", help="Console language: en or es.")] = "en",
+    key_store: Annotated[
+        str,
+        typer.Option(
+            "--key-store",
+            help="Where API keys are kept: file (the 0600 key file) or keychain (macOS).",
+        ),
+    ] = "file",
 ) -> None:
     """Local web console: runs, findings, triage, setup of LLM targets and keys, and scans."""
 
     from ildottore.cli.web import ConsoleConfig, serve
     from ildottore.cli.web.i18n import LANGUAGES
+    from ildottore.cli.web.keychain import keychain_available
 
     if lang not in LANGUAGES:
         typer.echo(f"error: --lang is one of {', '.join(LANGUAGES)}", err=True)
+        raise typer.Exit(ExitCode.ERROR)
+    if key_store not in {"file", "keychain"}:
+        typer.echo("error: --key-store is file or keychain", err=True)
+        raise typer.Exit(ExitCode.ERROR)
+    if key_store == "keychain" and not keychain_available():
+        typer.echo(
+            "error: --key-store keychain needs macOS's /usr/bin/security; use --key-store file",
+            err=True,
+        )
         raise typer.Exit(ExitCode.ERROR)
     config = ConsoleConfig(
         workdir=workdir.absolute(),
@@ -1923,12 +1940,40 @@ def web(
         key_file=(key_file or Path.home() / ".config" / "ildottore" / "keys.json").absolute(),
         port=port,
         lang=lang,
+        key_store=key_store,
     )
     try:
         serve(config, echo=typer.echo)
     except OSError as exc:
         typer.echo(f"error: the console cannot listen on 127.0.0.1:{port}: {exc}", err=True)
         raise typer.Exit(ExitCode.ERROR) from exc
+
+
+@app.command()
+def mcp(
+    workdir: Annotated[
+        Path, typer.Option("--workdir", help="Where the console keeps the store and ledger.")
+    ] = Path(".dottore"),
+    run_db: Annotated[
+        Path | None, typer.Option("--run-db", help="Run store (default <workdir>/runs.sqlite).")
+    ] = None,
+    ledger: Annotated[
+        Path | None,
+        typer.Option("--ledger", help="Labels ledger (default <workdir>/labels.jsonl)."),
+    ] = None,
+) -> None:
+    """Read-only MCP server on stdio: runs, findings, verdicts and statuses for an assistant."""
+
+    import sys
+
+    from ildottore.cli.mcp_serve import McpConfig, serve_stdio
+
+    config = McpConfig(
+        run_db=(run_db or workdir / "runs.sqlite").absolute(),
+        ledger=(ledger or workdir / "labels.jsonl").absolute(),
+        workflow=(workdir / "web" / "workflow.jsonl").absolute(),
+    )
+    serve_stdio(config, sys.stdin.buffer, sys.stdout.buffer)
 
 
 # --- registry --------------------------------------------------------------------

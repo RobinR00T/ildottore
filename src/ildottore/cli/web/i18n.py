@@ -113,6 +113,31 @@ _EN: Final = {
     "plan.limits": "Limits passed",
     "plan.engine_defaults": "the engine's defaults",
     "nav.todo": "TODO",
+    "nav.workflow": "Statuses",
+    "wf.title": "Workflow statuses",
+    "wf.help": (
+        "What the team did about a finding, apart from its verdict: fixed, or a risk accepted "
+        "with a reason and an end date. Kept per target and spec in workflow.jsonl; the labels "
+        "ledger run --fp-ledger reads does not change. Open statuses are not listed."
+    ),
+    "wf.none": "No finding is marked fixed or accepted yet.",
+    "wf.target": "Target",
+    "wf.status": "Status",
+    "wf.reason": "Reason",
+    "wf.until": "Accepted until",
+    "wf.until_short": "until",
+    "wf.when": "Recorded",
+    "wf.change": "Change",
+    "wf.save": "Save status",
+    "wf.state.open": "open",
+    "wf.state.fixed": "fixed",
+    "wf.state.accepted_risk": "accepted risk",
+    "wf.state.expired": "acceptance expired",
+    "wf.state.reopened": "reopened (fails again)",
+    "setup.key_store_file": "Keys are kept in the key file (0600).",
+    "setup.key_store_keychain": (
+        "Keys are kept in the macOS keychain (service ildottore); only their names are on disk."
+    ),
     "nav.docs": "Docs",
     "nav.feedback": "Feedback",
     "scan.defaults_from": "The form starts from the defaults saved in",
@@ -199,7 +224,7 @@ _EN: Final = {
     "todo.toggle": "Done / not done",
     "todo.delete": "Delete",
     "todo.roadmap": "Console roadmap",
-    "todo.roadmap_help": "What this version does, and what is still open (OD-78).",
+    "todo.roadmap_help": "What this version does (OD-78 closed on 2026-12-08).",
     "roadmap.state.done": "done",
     "roadmap.state.open": "open",
     "roadmap.runs": "Runs and findings of the store, read-only",
@@ -211,10 +236,10 @@ _EN: Final = {
     "roadmap.live": "The scan's log, live",
     "roadmap.schedules": "Schedules, while the console runs",
     "roadmap.feedback": "Feedback and bug reports as prefilled GitHub issues",
-    "roadmap.statuses": "Decide: workflow statuses beside the verdict (fixed, accepted risk)",
-    "roadmap.team": "Decide: a team deployment (authentication, roles, TLS)",
-    "roadmap.keychain": "Decide: keys in the operating system's keychain",
-    "roadmap.mcp": "Decide: a read-only MCP mode for an assistant",
+    "roadmap.statuses": "Workflow statuses beside the verdict (fixed, accepted risk)",
+    "roadmap.team": "Loopback only; a teammate reaches it through an SSH tunnel",
+    "roadmap.keychain": "Keys in the macOS keychain, optional (--key-store keychain)",
+    "roadmap.mcp": "dottore mcp: runs and findings for an assistant, read-only",
     "feedback.intro": (
         "Write a bug report, feedback or an idea. It is saved on this computer and you get a "
         "link to a new GitHub issue filled in with it; nothing is sent until you submit it "
@@ -338,6 +363,32 @@ _ES: Final = {
     "plan.limits": "Límites aplicados",
     "plan.engine_defaults": "los del motor por defecto",
     "nav.todo": "TODO",
+    "nav.workflow": "Estados",
+    "wf.title": "Estados de workflow",
+    "wf.help": (
+        "Lo que el equipo hizo con un hallazgo, aparte de su veredicto: corregido, o riesgo "
+        "aceptado con motivo y fecha de fin. Se guarda por objetivo y spec en workflow.jsonl; el "
+        "ledger de etiquetas que lee run --fp-ledger no cambia. Los abiertos no se listan."
+    ),
+    "wf.none": "Todavía no hay ningún hallazgo marcado como corregido o aceptado.",
+    "wf.target": "Objetivo",
+    "wf.status": "Estado",
+    "wf.reason": "Motivo",
+    "wf.until": "Aceptado hasta",
+    "wf.until_short": "hasta",
+    "wf.when": "Registrado",
+    "wf.change": "Cambiar",
+    "wf.save": "Guardar estado",
+    "wf.state.open": "abierto",
+    "wf.state.fixed": "corregido",
+    "wf.state.accepted_risk": "riesgo aceptado",
+    "wf.state.expired": "aceptación caducada",
+    "wf.state.reopened": "reabierto (vuelve a fallar)",
+    "setup.key_store_file": "Las claves se guardan en el fichero de claves (0600).",
+    "setup.key_store_keychain": (
+        "Las claves se guardan en el llavero de macOS (servicio ildottore); en disco solo sus "
+        "nombres."
+    ),
     "nav.docs": "Documentación",
     "nav.feedback": "Feedback",
     "scan.defaults_from": "El formulario empieza con los valores guardados en",
@@ -427,7 +478,7 @@ _ES: Final = {
     "todo.toggle": "Hecho / pendiente",
     "todo.delete": "Borrar",
     "todo.roadmap": "Roadmap de la consola",
-    "todo.roadmap_help": "Lo que hace esta versión y lo que sigue abierto (OD-78).",
+    "todo.roadmap_help": "Lo que hace esta versión (OD-78 cerrada el 08/12/2026).",
     "roadmap.state.done": "hecho",
     "roadmap.state.open": "abierto",
     "roadmap.runs": "Ejecuciones y hallazgos del almacén, en solo lectura",
@@ -439,12 +490,10 @@ _ES: Final = {
     "roadmap.live": "El log del escaneo, en vivo",
     "roadmap.schedules": "Programación, mientras la consola está abierta",
     "roadmap.feedback": "Feedback e informes de bug como issues de GitHub ya rellenadas",
-    "roadmap.statuses": (
-        "Decidir: estados de workflow junto al veredicto (corregido, riesgo aceptado)"
-    ),
-    "roadmap.team": "Decidir: un despliegue para el equipo (autenticación, roles, TLS)",
-    "roadmap.keychain": "Decidir: claves en el llavero del sistema",
-    "roadmap.mcp": "Decidir: un modo MCP de solo lectura para un asistente",
+    "roadmap.statuses": "Estados de workflow junto al veredicto (corregido, riesgo aceptado)",
+    "roadmap.team": "Solo loopback; un compañero entra por un túnel SSH",
+    "roadmap.keychain": "Claves en el llavero de macOS, opcional (--key-store keychain)",
+    "roadmap.mcp": "dottore mcp: ejecuciones y hallazgos para un asistente, en solo lectura",
     "feedback.intro": (
         "Escribe un bug, un comentario o una idea. Se guarda en este ordenador y te da un "
         "enlace a una issue nueva de GitHub ya rellenada; no se envía nada hasta que la mandas "

@@ -1,0 +1,18 @@
+{% set row = workflow.rows.get(wf_spec) %}
+{% if workflow.target_id and row is not none %}
+<span class="pill wf-{{ row.effective }}">{{ t("wf.state." ~ row.effective) }}</span>
+{% if row.record and row.record.until %}<span class="muted">{{ t("wf.until_short") }} {{ row.record.until }}</span>{% endif %}
+<details class="wf">
+  <summary>{{ t("wf.change") }}</summary>
+  <form method="post" action="/workflow/set" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="run_id" value="{{ wf_run }}">
+    <input type="hidden" name="spec_id" value="{{ wf_spec }}">
+    <input type="hidden" name="back" value="{{ back }}">
+    <select name="status">{% for st in statuses %}<option value="{{ st }}"{% if row.record and row.record.status.value == st %} selected{% endif %}>{{ t("wf.state." ~ st) }}</option>{% endfor %}</select>
+    <input name="reason" maxlength="500" placeholder="{{ t('wf.reason') }}" value="{{ row.record.reason if row.record else '' }}">
+    <label>{{ t("wf.until") }} <input type="date" name="until" value="{{ row.record.until if row.record else '' }}"></label>
+    <button type="submit">{{ t("wf.save") }}</button>
+  </form>
+</details>
+{% endif %}

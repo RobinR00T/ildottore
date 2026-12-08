@@ -22,7 +22,7 @@
 {% if findings %}
 <p class="muted">{{ t("triage.help") }}</p>
 <table>
-  <thead><tr><th>{{ t("col.spec") }}</th><th>{{ t("col.verdict") }}</th><th>{{ t("col.band") }}</th><th>{{ t("col.risk") }}</th><th>{{ t("col.repro") }}</th><th>{{ t("col.confirmed") }}</th><th>{{ t("col.label") }}</th></tr></thead>
+  <thead><tr><th>{{ t("col.spec") }}</th><th>{{ t("col.verdict") }}</th><th>{{ t("col.band") }}</th><th>{{ t("col.risk") }}</th><th>{{ t("col.repro") }}</th><th>{{ t("col.confirmed") }}</th><th>{{ t("col.label") }}</th><th>{{ t("wf.status") }}</th></tr></thead>
   <tbody>
   {% for f in findings %}
     <tr>
@@ -41,6 +41,7 @@
           {% if f.spec_id in labels %}<span class="muted">({{ labels[f.spec_id] }})</span>{% endif %}
         </form>
       </td>
+      <td>{% with wf_spec=f.spec_id, wf_run=view.run_id %}{% include "_wfcell.html" %}{% endwith %}</td>
     </tr>
   {% endfor %}
   </tbody>

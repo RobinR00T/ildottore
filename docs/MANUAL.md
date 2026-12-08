@@ -3844,6 +3844,7 @@ log (`static/live.js`), which writes text, never HTML. Reports are downloads.
 | TODO | `<workdir>/web/todo.json` (0600): your list, beside the console's read-only roadmap |
 | Docs | the console's own documentation, English or Spanish (`--lang`) |
 | Feedback | `<workdir>/web/feedback/<time>-<kind>.md` (0600), and a prefilled GitHub issue link |
+| Statuses | `<workdir>/web/workflow.jsonl` (0600, append-only): every finding marked fixed or accepted as risk |
 
 A scan is `dottore run` started as a child process from the console's work directory, with
 arguments built from the choices above only. It is always planned first (`--dry-run`, nothing
@@ -3913,8 +3914,59 @@ console sends nothing: the operator submits the issue, or not.
 Every plan, start, stop, label, profile written, key stored or deleted, default, price, schedule
 created, fired, toggled or deleted, and feedback saved is one JSON line of
 `<workdir>/web/audit.jsonl` (0600), never a key's value. `--lang es` switches the pages to Spanish.
-Decision records: ADR-0028 and ADR-0029 (OD-78 open: workflow statuses, a team deployment, the
-keychain, an MCP mode).
+
+**Workflow statuses** (u12 A-139). A verdict says what a finding is; a status says what the team did
+about it, and the two live apart: the labels ledger `run --fp-ledger` reads does not change. The
+status column of a scan's page and of a run's page sets, per target (the store's target id) and
+spec:
+
+| Status | Needs | Reads later as |
+|---|---|---|
+| `open` | nothing | open |
+| `fixed` | nothing | `reopened` when a run started after it fails the same spec on the same target |
+| `accepted_risk` | a reason (at most 500 characters) and an end date after today, within 365 days | `expired` past its date |
+
+Each change is a line of `<workdir>/web/workflow.jsonl` (0600, append-only; the latest per target
+and spec is in force, a malformed line is skipped) and of the audit log. The Statuses page lists
+every finding marked fixed or accepted.
+
+**Keys in the keychain.** `dottore web --key-store keychain` (macOS only) keeps each key as a
+generic password of the login keychain, service `ildottore`, account the variable's name, through
+`/usr/bin/security`. The key goes in on that tool's standard input (`security -i`) and comes back
+on a pipe, never on a command line; a write is read back before the page says it is kept, so a
+locked keychain fails loudly. The names (never the keys) are kept in `keychain-index.json` beside
+`--key-file`, 0600. A key holding a quote or a backslash is refused there; keep it in the key file.
+
+**Sharing the console.** It listens on loopback only, by design: no users, roles or TLS of its own.
+A teammate with SSH access to the machine opens a tunnel to the same port number and uses the URL
+with the token:
+
+```bash
+ssh -L 8765:127.0.0.1:8765 scanner-host
+```
+
+A different local port is refused (421): the console checks the `Host` it was started for.
+
+Decision records: ADR-0028, ADR-0029 and ADR-0030 (OD-78 closed on 2026-12-08).
+
+### The MCP server (`dottore mcp`)
+
+`dottore mcp` hands the run store to an assistant over the Model Context Protocol: newline-delimited
+JSON-RPC 2.0 on standard input and output (MCP 2025-06-18), nothing listening on a port. Register
+it in an MCP client as a stdio server whose command is `dottore mcp --workdir <dir>` (`--run-db`
+and `--ledger` as for `web`). Four tools, each marked read-only:
+
+| Tool | Arguments | Returns |
+|---|---|---|
+| `list_runs` | `limit` (1 to 200, default 20) | the newest runs: id, target, suite, times, status |
+| `list_findings` | `run_id` | the run's findings: spec, verdict, band, reproducibility, confidence, evidence count |
+| `run_labels` | `run_id` | the operator's verdict per spec, from the labels ledger |
+| `workflow_statuses` | `target_id` (optional) | findings marked fixed or accepted, with reason and end date |
+
+It starts no scan, writes no label or status, and returns no evidence body: evidence holds what a
+target wrote, and an assistant that reads it can be steered by it. Every result goes through the
+redactor. A line over 1 MiB, a batch or an unknown method is refused with a JSON-RPC error; a bad
+argument is a tool result with `isError`.
 
 ## 11. CI integration
 

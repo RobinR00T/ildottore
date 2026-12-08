@@ -4,7 +4,7 @@
 <nav class="toc">
   <a href="#inicio">Inicio rápido</a> · <a href="#setup">Configuración</a> · <a href="#gasto">Límites y gasto</a> ·
   <a href="#scan">Escanear</a> · <a href="#log">Log en vivo</a> · <a href="#programar">Programar</a> ·
-  <a href="#triage">Triage e informes</a> · <a href="#todo">TODO</a> · <a href="#feedback">Feedback</a> ·
+  <a href="#triage">Triage e informes</a> · <a href="#estados">Estados</a> · <a href="#mcp">MCP</a> · <a href="#todo">TODO</a> · <a href="#feedback">Feedback</a> ·
   <a href="#seguridad">Seguridad</a> · <a href="#cli">Equivalencias con la CLI</a> · <a href="#ficheros">Ficheros</a>
 </nav>
 
@@ -54,8 +54,14 @@
 <h2 id="triage">Triage e informes</h2>
 <p>Cada hallazgo se puede etiquetar (<code>fail</code>, <code>pass</code>, <code>inconclusive</code>). La etiqueta va al ledger de etiquetas, el mismo que usa <code>calibrate --record</code>, y el siguiente <code>run --fp-ledger</code> la tiene en cuenta. Los informes JSON, HTML, SARIF y JUnit se descargan, no se abren dentro de la consola.</p>
 
+<h2 id="estados">Estados</h2>
+<p>Además del veredicto, un hallazgo puede llevar lo que hizo el equipo con él: <code>corregido</code>, o <code>riesgo aceptado</code> con motivo y fecha de fin (como mucho a un año). Pasada la fecha, la aceptación sale como <em>caducada</em>; un spec corregido que vuelve a fallar en una ejecución posterior del mismo objetivo sale como <em>reabierto</em>. Los estados se guardan por objetivo y spec en <code>workflow.jsonl</code>, aparte del ledger de etiquetas, que no cambia. La página Estados lista todos los hallazgos corregidos o aceptados.</p>
+
+<h2 id="mcp">MCP</h2>
+<p><code>dottore mcp --workdir {{ workdir }}</code> da este almacén a un asistente por MCP (stdio), en solo lectura: <code>list_runs</code>, <code>list_findings</code>, <code>run_labels</code> y <code>workflow_statuses</code>. No puede lanzar un escaneo, escribir una etiqueta o un estado, ni leer evidencias.</p>
+
 <h2 id="todo">TODO</h2>
-<p>Una lista tuya (añadir, marcar, borrar) guardada en local, que empieza con las decisiones abiertas de la consola, y al lado el roadmap de la consola en solo lectura.</p>
+<p>Una lista tuya (añadir, marcar, borrar) guardada en local, y al lado el roadmap de la consola en solo lectura.</p>
 
 <h2 id="feedback">Feedback y bugs</h2>
 <p>La consola no envía nada. El informe se guarda en local, enmascarado con el mismo redactor de los informes (las claves guardadas incluidas), y la página te da un enlace a una issue nueva de GitHub ya rellenada. La revisas y la envías tú, si quieres. El bloque de entorno es opcional y solo lleva la versión de Il Dottore, la de Python y el sistema operativo.</p>
@@ -65,7 +71,8 @@
   <li>Solo escucha en <code>127.0.0.1</code>. Token de arranque, cookie <code>HttpOnly</code> y <code>SameSite=Strict</code>, token en cada formulario, comprobación de <code>Host</code> y de <code>Origin</code>.</li>
   <li>CSP: scripts y estilos solo de la propia consola; nada externo. Formularios limitados a 64 KiB.</li>
   <li>Un registro de auditoría (<code>audit.jsonl</code>) con cada plan, arranque, parada, etiqueta, perfil, clave, ajuste, programación e informe. Nunca lleva el valor de una clave.</li>
-  <li>No es un servicio para desplegar: exponerla fuera de loopback (túnel, proxy) no está soportado.</li>
+  <li>Solo loopback, a propósito. Para entrar desde otra máquina, abre un túnel SSH al mismo número de puerto (<code>ssh -L 8765:127.0.0.1:8765 host</code>); un proxy u otra dirección no están soportados.</li>
+  <li>Las claves van en el fichero de claves, o en el llavero de macOS con <code>dottore web --key-store keychain</code>; una clave nunca va en una línea de comandos.</li>
 </ul>
 
 <h2 id="cli">Equivalencias con la CLI</h2>
@@ -88,6 +95,7 @@
     <tr><td><code>{{ workdir }}/web/todo.json</code></td><td>Tu lista TODO</td></tr>
     <tr><td><code>{{ workdir }}/web/launches/</code></td><td>Cada escaneo: su log, sus informes y su <code>launch.json</code></td></tr>
     <tr><td><code>{{ workdir }}/web/feedback/</code></td><td>Informes de feedback guardados</td></tr>
+    <tr><td><code>{{ workdir }}/web/workflow.jsonl</code></td><td>Estados de workflow</td></tr>
     <tr><td><code>{{ workdir }}/web/audit.jsonl</code></td><td>Registro de auditoría</td></tr>
     <tr><td><code>{{ key_file }}</code></td><td>Claves (0600)</td></tr>
   </tbody>

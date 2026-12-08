@@ -5,6 +5,21 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-08: the web console closes OD-78 (`feat/web-console-od78`, u12 A-139)
+
+- **Why.** The owner decided OD-78's four forks on 2026-12-08: statuses in their own ledger,
+  loopback only with an SSH tunnel to share it, the keychain as an option, a read-only MCP over
+  stdio.
+- **Built.** `workflow.py` (open, fixed, accepted risk with reason and end date; expired and
+  reopened read against the date and later runs), `keychain.py` (`/usr/bin/security`, key on
+  stdin, read back, names in a 0600 index), `cli/mcp_serve.py` and the `mcp` command (four
+  read-only tools, no evidence, redacted), `--key-store`, the Statuses page and column. ADR-0030.
+- **Measured.** 17 tests in `tests/cli/test_web_od78.py` (the keychain through a fake `security`
+  that also proves no key reaches an argv). On the demo store on 2026-12-08: a status set over
+  HTTP and read back by `dottore mcp` over stdio; `start_scan` answered `-32602`. The real
+  keychain was not touched by the tests.
+- **Open.** Nothing of OD-78.
+
 ## State, 2026-12-08: the console keeps settings, streams the log, fires schedules (`feat/web-console`, u12 A-138)
 
 - **Why.** The owner asked for saved settings (spend limits, keys) to go faster, a live verbose

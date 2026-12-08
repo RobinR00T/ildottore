@@ -70,3 +70,9 @@ button.ghost { background: transparent; color: var(--fg); border: 1px solid var(
 .pill.rm-open, .pill.out-busy, .pill.out-missed { color: var(--inc); }
 .pill.out-failed { color: var(--fail); }
 pre.log.live { min-height: 240px; }
+.pill.wf-fixed, .pill.wf-accepted_risk { color: var(--pass); }
+.pill.wf-open { color: var(--muted); }
+.pill.wf-expired { color: var(--inc); }
+.pill.wf-reopened { color: var(--fail); }
+details.wf { display: inline-block; margin-left: .4rem; }
+details.wf form.stack { display: grid; gap: .3rem; margin-top: .3rem; min-width: 14rem; }

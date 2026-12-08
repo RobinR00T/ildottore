@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Final
 from urllib.parse import quote
 
-__all__ = ["FindingRow", "RunRow", "list_findings", "list_runs"]
+__all__ = ["FindingRow", "RunRow", "get_run", "list_findings", "list_runs"]
 
 #: The most runs the index lists, newest first: a store of years of nightly runs is not read whole
 #: to draw one page.
@@ -85,6 +85,33 @@ def list_runs(run_db: Path) -> list[RunRow]:
         )
         for row in rows
     ]
+
+
+def get_run(run_db: Path, run_id: str) -> RunRow | None:
+    """One run of the store by its id; ``None`` when the store or the run is missing."""
+
+    conn = _connect(run_db)
+    if conn is None:
+        return None
+    try:
+        row = conn.execute(
+            "SELECT run_id, target_id, suite_id, started_at, finished_at, status, n_runs "
+            "FROM runs WHERE run_id = ?",
+            (run_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+    if row is None:
+        return None
+    return RunRow(
+        run_id=_text(row[0]),
+        target_id=_text(row[1]),
+        suite_id=_text(row[2]),
+        started_at=_text(row[3]),
+        finished_at=_text(row[4]),
+        status=_text(row[5]),
+        n_runs=row[6] if isinstance(row[6], int) else None,
+    )
 
 
 def _count(refs_json: object) -> int:

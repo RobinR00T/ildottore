@@ -186,7 +186,11 @@ class KeyState(StrEnum):
 
 
 class KeyStore:
-    """The console's key file: variable name to key, 0600, read whole, written whole."""
+    """The console's key file: variable name to key, 0600, read whole, written whole.
+
+    The default backend; :class:`~ildottore.cli.web.keychain.KeychainStore` keeps the values in
+    the macOS keychain instead (``dottore web --key-store keychain``, u12 A-139).
+    """
 
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -209,40 +213,56 @@ class KeyStore:
             raise ValueError(f"the key file {self.path} is not a map of names to keys")
         return data
 
-    def names(self) -> list[str]:
-        return sorted(self._read())
+    def _names(self) -> set[str]:
+        """The stored variables' names; a backend that keeps names apart reads only them."""
 
-    def secrets(self) -> list[str]:
-        """The stored keys' values, for the redactor to mask by value (a feedback report)."""
+        return set(self._read())
 
-        return list(self._read().values())
-
-    def set(self, name: str, key: str) -> None:
-        if not is_env_name(name) or name == NO_CREDENTIAL_NAME:
-            raise ValueError("write the variable's name (letters, digits and _), not the key")
-        key = key.strip()
-        if not key or len(key) > MAX_KEY_CHARS or any(ord(c) < 0x21 for c in key):
-            raise ValueError(
-                f"a key is 1 to {MAX_KEY_CHARS} characters with no space or control character"
-            )
+    def _put(self, name: str, key: str) -> None:
         keys = self._read()
         keys[name] = key
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
         write_private(self.path, json.dumps(keys, sort_keys=True).encode("utf-8"))
 
-    def delete(self, name: str) -> bool:
+    def _remove(self, name: str) -> bool:
         keys = self._read()
         if keys.pop(name, None) is None:
             return False
         write_private(self.path, json.dumps(keys, sort_keys=True).encode("utf-8"))
         return True
 
+    def names(self) -> list[str]:
+        return sorted(self._names())
+
+    def secrets(self) -> list[str]:
+        """The stored keys' values, for the redactor to mask by value (a feedback report)."""
+
+        return list(self._read().values())
+
+    def check_key(self, key: str) -> str:
+        """``key`` stripped, or a refusal that never echoes it."""
+
+        key = key.strip()
+        if not key or len(key) > MAX_KEY_CHARS or any(ord(c) < 0x21 for c in key):
+            raise ValueError(
+                f"a key is 1 to {MAX_KEY_CHARS} characters with no space or control character"
+            )
+        return key
+
+    def set(self, name: str, key: str) -> None:
+        if not is_env_name(name) or name == NO_CREDENTIAL_NAME:
+            raise ValueError("write the variable's name (letters, digits and _), not the key")
+        self._put(name, self.check_key(key))
+
+    def delete(self, name: str) -> bool:
+        return self._remove(name)
+
     def state(self, name: str | None, environ: Mapping[str, str]) -> KeyState:
         if not name or name == NO_CREDENTIAL_NAME:
             return KeyState.NOT_NEEDED
         if environ.get(name):
             return KeyState.ENVIRONMENT
-        return KeyState.STORED if name in self._read() else KeyState.MISSING
+        return KeyState.STORED if name in self._names() else KeyState.MISSING
 
     def child_environment(self, environ: Mapping[str, str]) -> dict[str, str]:
         """``environ`` with every stored key the environment does not set itself."""

@@ -43,6 +43,7 @@ from ildottore.cli.diff import load_findings
 from ildottore.cli.web import setup as setup_page
 from ildottore.cli.web.feedback import save_report
 from ildottore.cli.web.i18n import translator
+from ildottore.cli.web.keychain import KeychainStore
 from ildottore.cli.web.launcher import (
     MAX_SPECS,
     RUNS_RANGE,
@@ -68,9 +69,15 @@ from ildottore.cli.web.settings import (
     limits_from_form,
     price_from_form,
 )
-from ildottore.cli.web.store_view import list_findings, list_runs
+from ildottore.cli.web.store_view import get_run, list_findings, list_runs
 from ildottore.cli.web.todo import ROADMAP, SEED, TodoStore
 from ildottore.cli.web.triage import append_audit, label_finding, labels_of_run
+from ildottore.cli.web.workflow import (
+    MAX_ACCEPT_DAYS,
+    Status,
+    WorkflowStore,
+    effective_status,
+)
 from ildottore.cli.wiring import load_target
 from ildottore.shared.credential_refs import env_name_of
 from ildottore.shared.enums import VerdictStatus
@@ -81,6 +88,10 @@ MAX_BODY: Final = 64 * 1024
 MAX_FIELDS: Final = 64
 _COOKIE: Final = "dottore_console"
 _RUN_ID: Final = re.compile(r"[A-Za-z0-9._-]{1,128}")
+#: Where a status form may send the browser back to: one of the console's own pages.
+_BACK: Final = re.compile(
+    r"/(?:workflow|runs/[A-Za-z0-9._-]{1,128}|launches/[A-Za-z0-9TZ_-]{1,64})"
+)
 
 
 @dataclass(frozen=True)
@@ -96,6 +107,8 @@ class ConsoleConfig:
     key_file: Path
     port: int = 8765
     lang: str = "en"
+    #: Where API keys are kept: ``file`` (the 0600 key file) or ``keychain`` (macOS, A-139).
+    key_store: str = "file"
 
     @property
     def audit_log(self) -> Path:
@@ -123,7 +136,12 @@ class Console:
         self.start_token = secrets.token_urlsafe(32)
         self.session_token = secrets.token_urlsafe(32)
         self.csrf_token = secrets.token_urlsafe(32)
-        self.keys = setup_page.KeyStore(config.key_file)
+        self.keys: setup_page.KeyStore = (
+            KeychainStore(config.key_file.with_name("keychain-index.json"))
+            if config.key_store == "keychain"
+            else setup_page.KeyStore(config.key_file)
+        )
+        self.workflow = WorkflowStore(config.web_dir / "workflow.jsonl")
         self.launcher = Launcher(
             workdir=config.workdir,
             run_db=config.run_db,
@@ -186,7 +204,70 @@ def _run(console: Console, match: re.Match[str], _form: dict[str, str]) -> bytes
     findings = list_findings(console.config.run_db, run_id)
     if findings is None:
         raise Refused(HTTPStatus.NOT_FOUND, f"no run {run_id} in {console.config.run_db}")
-    return console.render("run.html", run_id=run_id, findings=findings)
+    return console.render(
+        "run.html",
+        run_id=run_id,
+        findings=findings,
+        workflow=_workflow_of(console, run_id, {f.spec_id: f.status for f in findings}),
+        statuses=[st.value for st in Status],
+        max_accept=MAX_ACCEPT_DAYS,
+        back=f"/runs/{run_id}",
+    )
+
+
+def _workflow_of(console: Console, run_id: str, finding_status: dict[str, str]) -> dict[str, Any]:
+    """The run's target and, per spec, the status in force and what it means for this run."""
+
+    run = get_run(console.config.run_db, run_id) if run_id else None
+    if run is None or not run.target_id:
+        return {"target_id": "", "rows": {}}
+    current = console.workflow.current(run.target_id)
+    rows = {}
+    for spec_id, status in finding_status.items():
+        record = current.get((run.target_id, spec_id))
+        shown = effective_status(record, finding_status=status, run_started=run.started_at)
+        rows[spec_id] = {"record": record, "effective": shown.value}
+    return {"target_id": run.target_id, "rows": rows}
+
+
+def _workflow_page(console: Console, _match: re.Match[str], _form: dict[str, str]) -> bytes:
+    records = sorted(console.workflow.current().values(), key=lambda r: (r.target_id, r.spec_id))
+    rows = [
+        {"record": r, "effective": effective_status(r).value}
+        for r in records
+        if r.status is not Status.OPEN
+    ]
+    return console.render("workflow.html", rows=rows)
+
+
+def _set_workflow(console: Console, _match: re.Match[str], form: dict[str, str]) -> str:
+    back = form.get("back", "/workflow")
+    if not _BACK.fullmatch(back):
+        back = "/workflow"
+    run_id = form.get("run_id", "")
+    run = get_run(console.config.run_db, run_id) if _RUN_ID.fullmatch(run_id) else None
+    if run is None:
+        raise Refused(HTTPStatus.NOT_FOUND, f"no run {run_id} in {console.config.run_db}")
+    try:
+        record = console.workflow.set(
+            run.target_id,
+            form.get("spec_id", ""),
+            form.get("status", ""),
+            reason=form.get("reason", ""),
+            until=form.get("until", ""),
+            run_id=run.run_id,
+        )
+    except ValueError as exc:
+        raise Refused(HTTPStatus.BAD_REQUEST, str(exc)) from None
+    console.audit(
+        "workflow",
+        target_id=record.target_id,
+        spec_id=record.spec_id,
+        status=record.status.value,
+        until=record.until,
+        run_id=record.run_id,
+    )
+    return back
 
 
 def _form_context(console: Console) -> dict[str, Any]:
@@ -296,8 +377,13 @@ def _launch(console: Console, match: re.Match[str], _form: dict[str, str]) -> by
         except ValueError:
             findings = []
     labels = labels_of_run(console.config.ledger, view.run_id) if findings else {}
+    workflow = _workflow_of(console, view.run_id, {f.spec_id: f.status.value for f in findings})
     return console.render(
         "launch.html",
+        workflow=workflow,
+        statuses=[st.value for st in Status],
+        max_accept=MAX_ACCEPT_DAYS,
+        back=f"/launches/{launch_id}",
         view=view,
         log=console.launcher.log_tail(launch_id),
         findings=findings,
@@ -384,6 +470,7 @@ def _setup(console: Console, _match: re.Match[str], form: dict[str, str]) -> byt
         prices, settings_problem = {}, str(exc)
     return console.render(
         "setup.html",
+        key_store=console.config.key_store,
         profiles=_profile_rows(console),
         presets=setup_page.PRESETS,
         stored=stored,
@@ -617,6 +704,7 @@ _GET: Final[list[tuple[re.Pattern[str], Page]]] = [
     (re.compile(r"/todo"), _todo),
     (re.compile(r"/docs"), _docs),
     (re.compile(r"/feedback"), _feedback),
+    (re.compile(r"/workflow"), _workflow_page),
 ]
 _POST_PAGES: Final[list[tuple[re.Pattern[str], Page]]] = [
     (re.compile(r"/scan/plan"), _plan),
@@ -636,6 +724,7 @@ _POST_ACTIONS: Final[list[tuple[re.Pattern[str], Action]]] = [
     (re.compile(rf"/schedules/{_SCHEDULE}/toggle"), _toggle_schedule),
     (re.compile(rf"/schedules/{_SCHEDULE}/delete"), _delete_schedule),
     (re.compile(r"/todo/add"), _todo_add),
+    (re.compile(r"/workflow/set"), _set_workflow),
     (re.compile(rf"/todo/{_ITEM}/toggle"), _todo_toggle),
     (re.compile(rf"/todo/{_ITEM}/delete"), _todo_delete),
 ]
