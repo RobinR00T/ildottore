@@ -2279,6 +2279,27 @@ the child only in its environment, behind a variable the console's environment s
 start, stop, label, profile and key change is a line of `<workdir>/web/audit.jsonl`, never a key.
 Tested by `tests/cli/test_web_console.py` (20 tests, a scan against the offline mock included).
 
+**A-138 (added 2026-12-08) The console keeps settings, streams the log, fires schedules
+(ADR-0029, OD-78).** Setup keeps scan defaults in `<workdir>/web/settings.json` (0600): target,
+scope, mode, runs, log detail 0 to 2, and the run's ceilings, each within its range
+(`--budget-tokens` 1 to 10^9, `--budget-requests` 1 to 10^6, `--budget-wall` 1 to 604800,
+`--rate` 0.01 to 1000, `--concurrency` 1 to 64, `--timeout` 1 to 3600), anything else refused 400;
+a value out of range in the file is dropped on load. A spend cap in US dollars is passed as
+`--budget-tokens = floor(cap / (max(input, output) / 10^6))` at the price kept for the target's
+profile, the lower of that and an explicit token ceiling; with no price the scan is refused 400.
+The plan page and the plan's audit line show the options passed. A scan's page polls
+`/launches/<id>/log?offset=N` (JSON, at most 64 KiB a read, a reset when the offset passes the
+end) from `static/live.js`, which writes text nodes only; the CSP is `script-src 'self';
+connect-src 'self'` with no inline script. A schedule (every 1 to 168 hours, daily or weekly at a
+local `HH:MM`, at most 50) is saved only from a passing dry run and the typed profile name; a
+thread of the console checks every 30 s, and a due schedule re-plans and starts through the same
+launcher, recorded `origin: schedule:<id>`; past 10 minutes it is `missed`, while a scan runs
+`busy`, on a failed plan `failed`, and every outcome moves it on and is an audit line. A TODO list
+(at most 200 items of 300 characters, 0600) sits beside a read-only roadmap; `/docs` serves the
+documentation in both languages; `/feedback` saves a report masked by the redactor, every stored
+key registered first, and links a prefilled issue, sending nothing. Tested by
+`tests/cli/test_web_console.py` (42 tests).
+
 ## §8 Out of scope / forbidden
 - MUST NOT implement attack/mutation/evaluation/scoring/reporting/fingerprint logic (u05-u11,
   u13): only wire and call them. MUST NOT own `cli/lint.py` (u02) or edit any spec YAML.
@@ -2504,7 +2525,9 @@ Tested by `tests/cli/test_web_console.py` (20 tests, a scan against the offline 
 - **OD-78** (2026-12-08, A-137, ADR-0028): the web console. Built as the smallest reversible
   version: loopback only, one operator behind a start token (built); scans as the CLI's `dottore
   run` child, a dry run first and a typed confirmation (built); triage as the labels ledger's
-  verdicts (built); setup writing profiles as `fleet` does and a 0600 key file (built). To decide:
+  verdicts (built); setup writing profiles as `fleet` does and a 0600 key file (built); saved
+  defaults and spend limits, a live log, schedules inside the console, TODO, docs and a feedback
+  form (built, A-138, ADR-0029). To decide:
   workflow statuses beside the verdict (fixed, accepted risk) and where they live; a team
   deployment (authentication, roles, TLS, remote scans); keys in the operating system's keychain;
   a read-only MCP server mode. Reversal: drop `cli/web/`, the `web` command and

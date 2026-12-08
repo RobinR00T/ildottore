@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t("nav.schedules") }}</h1>
+<p>{{ t("schedules.intro") }}</p>
+{% if added %}<p class="ok">{{ t("schedules.added") }} <b>{{ added }}</b></p>{% endif %}
+{% if problem %}<p class="warn">{{ problem }}</p>{% endif %}
+{% if schedules %}
+<table>
+  <thead><tr><th>{{ t("schedules.name") }}</th><th>{{ t("col.target") }}</th><th>{{ t("schedules.when") }}</th><th>{{ t("schedules.next") }}</th><th>{{ t("schedules.last") }}</th><th></th></tr></thead>
+  <tbody>
+  {% for s in schedules %}
+    <tr>
+      <td>{{ s.name }}</td>
+      <td>{{ s.target }} · {{ t("scan.mode." ~ s.scan.get("mode", "quick")) }}</td>
+      <td>{% if s.cadence.value == "hours" %}{{ t("schedules.every") }} {{ s.every_hours }} h{% elif s.cadence.value == "daily" %}{{ t("schedules.daily") }} {{ s.at }}{% else %}{{ t("weekday." ~ s.weekday) }} {{ s.at }}{% endif %}</td>
+      <td>{% if s.enabled %}{{ s.next_run }}{% else %}<span class="muted">{{ t("schedules.off") }}</span>{% endif %}</td>
+      <td>{% if s.last_outcome %}<span class="pill out-{{ s.last_outcome }}">{{ t("outcome." ~ s.last_outcome) }}</span> {{ s.last_run }}{% if s.last_launch %} · <a href="/launches/{{ s.last_launch }}">{{ s.last_launch }}</a>{% endif %}{% if s.last_detail %}<br><span class="muted small">{{ s.last_detail }}</span>{% endif %}{% endif %}</td>
+      <td>
+        <form method="post" action="/schedules/{{ s.schedule_id }}/toggle" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="small">{{ t("schedules.disable") if s.enabled else t("schedules.enable") }}</button></form>
+        <form method="post" action="/schedules/{{ s.schedule_id }}/delete" class="inline"><input type="hidden" name="csrf" value="{{ csrf }}"><button type="submit" class="danger small">{{ t("schedules.delete") }}</button></form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">{{ t("runs.none") }}</p>{% endif %}
+
+<h2>{{ t("schedules.new") }}</h2>
+<p class="muted">{{ t("schedules.new_help") }}</p>
+<form method="post" action="/schedules/new" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>{{ t("schedules.name") }}<input name="name" required maxlength="80"></label>
+  {% include "_scanform.html" %}
+  <fieldset>
+    <legend>{{ t("schedules.when") }}</legend>
+    <div class="grid">
+      <label>{{ t("schedules.cadence") }}
+        <select name="cadence">{% for c in ["daily", "weekly", "hours"] %}<option value="{{ c }}">{{ t("cadence." ~ c) }}</option>{% endfor %}</select></label>
+      <label>{{ t("schedules.at") }}<input name="at" type="time" value="03:00"></label>
+      <label>{{ t("schedules.weekday") }}
+        <select name="weekday">{% for d in range(7) %}<option value="{{ d }}">{{ t("weekday." ~ d) }}</option>{% endfor %}</select></label>
+      <label>{{ t("schedules.every_hours") }}<input name="every_hours" inputmode="numeric" maxlength="3" value="24"></label>
+    </div>
+    <p class="muted">{{ t("schedules.tz") }} {{ tz }}</p>
+  </fieldset>
+  <label>{{ t("schedules.confirm") }}<input name="confirm" required autocomplete="off"></label>
+  <button type="submit">{{ t("schedules.save") }}</button>
+</form>
+{% endblock %}

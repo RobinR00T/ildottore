@@ -2368,8 +2368,9 @@ Open that URL (the token is new each start). Then:
      would send: 70 requests over 10 specs at runs=1
    ```
 
-2. **Confirm.** Type `demo` and start. The scan's page refreshes every three seconds while it
-   runs; "Stop" sends it Ctrl-C, so `--resume` picks it up. The mock run took 6 s and ended exit
+2. **Confirm.** Type `demo` and start. The scan's page streams the run's log live (once a
+   second, from `/launches/<id>/log`; without JavaScript it reloads every three seconds) and
+   reloads once with the findings when it ends; "Stop" sends it Ctrl-C, so `--resume` picks it up. The mock run took 6 s and ended exit
    2: the mock is vulnerable on purpose, and fails at `high` or above trip the default gate.
 3. **Reports and triage.** The JSON, HTML, SARIF and JUnit reports download from the scan's page.
    Each finding has a verdict selector: `pass` on a `fail` calls it a false alarm. It is one line
@@ -2421,3 +2422,74 @@ shown again, never in the audit log, and handed only to a scan's process environ
 the console's own environment sets wins. Every plan, start, stop, label, profile and key change
 is a line of `.dottore/web/audit.jsonl`. `tests/cli/test_web_console.py` drives all of it over a
 real loopback socket, a scan of the mock included.
+
+**Defaults and a spend cap in dollars** (u12 A-138, ADR-0029). The setup page keeps what a new
+scan's form starts from, in `.dottore/web/settings.json` (0600). With a price for `demo` of 1 USD
+per million input tokens and 4 per million output, and defaults of a 2 USD cap, 200 requests and
+`-vv`, the file reads (copied from a run on 2026-12-08):
+
+```json
+{
+  "defaults": {
+    "limits": {
+      "budget_requests": 200,
+      "budget_tokens": null,
+      "budget_wall": null,
+      "concurrency": null,
+      "rate": null,
+      "timeout": null
+    },
+    "mode": "quick",
+    "runs": null,
+    "scope": "",
+    "target": "",
+    "usd_cap": 2.0,
+    "verbose": 2
+  },
+  "prices": {
+    "demo": {
+      "input_per_mtok": 1.0,
+      "output_per_mtok": 4.0
+    }
+  }
+}
+```
+
+The cap becomes a token ceiling at the dearer rate: 2 / (4 / 1,000,000) = 500,000 tokens. The plan
+page prints `Limits passed: --budget-tokens 500000 --budget-requests 200`, and the dry run itself
+confirms it with `budgets: 500000 tokens, 200 requests, 200 attempts, 1800s wall`. A cap for a
+profile with no price is refused, never ignored. The same arithmetic for a model at 0.15 and 0.60
+USD per million: a 5 USD cap is 8,333,333 tokens.
+
+**A nightly schedule.** The Schedules page saves a scan's form with a cadence (here daily at
+03:00, local time) once its dry run passes and `demo` is typed. While `dottore web` runs, it fires
+the scan through the same launcher, after a fresh dry run. One record of
+`.dottore/web/schedules.json` after a firing (the clock set to 03:00 by the test script that
+produced it):
+
+```json
+{
+  "schedule_id": "548a2ed5b31a",
+  "name": "nocturno",
+  "cadence": "daily",
+  "at": "03:00",
+  "enabled": true,
+  "next_run": "2026-12-10T03:00+01:00",
+  "last_run": "2026-12-09T03:00:00+01:00",
+  "last_outcome": "started",
+  "last_launch": "20261208T121741Z-98e091"
+}
+```
+
+The launch's `launch.json` records `"origin": "schedule:548a2ed5b31a"`, and the audit log reads:
+
+```
+{"action": "schedule", "at": "2026-12-08T12:17:40Z", "cadence": "daily", "next_run": "2026-12-09T03:00+01:00", "schedule_id": "548a2ed5b31a", "target": "demo"}
+{"action": "schedule-fired", "at": "2026-12-08T12:17:41Z", "launch_id": "20261208T121741Z-98e091", "outcome": "started", "schedule_id": "548a2ed5b31a"}
+```
+
+A time missed by more than 10 minutes (the console was closed) is `missed` and a time due while a
+scan runs is `busy`: neither runs late. **TODO** keeps your own list beside the roadmap, **Docs**
+is this documentation in English or Spanish, and **Feedback** saves a bug report or idea under
+`.dottore/web/feedback/`, masked, with a link to a prefilled GitHub issue that you submit or not:
+the console sends nothing.

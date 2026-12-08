@@ -470,8 +470,26 @@ profile name; triage of each finding into the labels ledger `run --fp-ledger` re
 OpenAI-compatible endpoint (the files `dottore fleet` would write, loaded before they are written)
 and keeps API keys you paste in a 0600 file passed only to a scan's environment. Loopback only,
 one operator, a token per start. Profiles are read from where `-t <name>` reads them
-(`~/.config/ildottore/targets` and `.../scopes`, or `--targets-dir` / `--scopes-dir`). Walk-through
-with real output: Scenario X in [`examples/README.md`](examples/README.md); design: ADR-0028.
+(`~/.config/ildottore/targets` and `.../scopes`, or `--targets-dir` / `--scopes-dir`).
+
+Also in the console (u12 A-138, ADR-0029):
+
+- **Saved defaults and spend limits** (Setup): the target, scope, mode, runs and log detail a new
+  scan starts from, and the ceilings `dottore run` enforces (`--budget-tokens`,
+  `--budget-requests`, `--budget-wall`, `--rate`, `--concurrency`, `--timeout`). A **spend cap in
+  US dollars** becomes `--budget-tokens` at the price you enter per profile (USD per million input
+  and output tokens, the dearer one): 2 USD at 1 and 4 USD gives `--budget-tokens 500000`. No
+  price, no scan: a dollar cap is never ignored.
+- **A live log**: the scan's output streams into its page as it runs, at `-v` or `-vv` if you
+  pick it.
+- **Schedules**: a planned scan every N hours, daily or weekly, fired by the console while it
+  runs (a time missed while it was closed is recorded as missed, never run late).
+- **TODO** (your list and the console's roadmap), **Docs** (this, in English and Spanish) and
+  **Feedback**, which saves a bug report or an idea locally, masked, and gives you a prefilled
+  GitHub issue link; the console sends nothing.
+
+Walk-through with real output: Scenario X in [`examples/README.md`](examples/README.md); design:
+ADR-0028 and ADR-0029.
 
 ## Adding a technique (no core code)
 

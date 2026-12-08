@@ -7,6 +7,30 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Added (the console keeps settings, streams the log, fires schedules: u12 A-138)
+
+- **Saved defaults and spend limits.** Setup keeps what a new scan's form starts from in
+  `<workdir>/web/settings.json` (0600): target, scope, mode, runs, `-v`/`-vv`, and the ceilings
+  `dottore run` enforces (`--budget-tokens`, `--budget-requests`, `--budget-wall`, `--rate`,
+  `--concurrency`, `--timeout`). A spend cap in US dollars becomes `--budget-tokens` at the price
+  entered for the target's profile, at the dearer of the input and output rates (2 USD at 1/4 USD
+  per million tokens is 500,000 tokens); with a token ceiling too, the lower one is passed; a cap
+  with no price is refused. The plan page prints the options passed.
+- **A live log.** A scan's page streams its log once a second from `/launches/<id>/log`
+  (`static/live.js`, text nodes only). The CSP becomes `script-src 'self'; connect-src 'self'`,
+  still no inline script; without JavaScript the page reloads every 3 seconds.
+- **Schedules inside the console.** Every N hours, daily or weekly at a local time; saved only
+  from a passing dry run and the typed profile name; each firing re-plans and starts through the
+  same launcher, recorded as `origin: schedule:<id>`. A time missed by more than 10 minutes is
+  `missed`, one due while a scan runs is `busy`; neither runs late. Nothing is installed in the OS.
+- **TODO, Docs, Feedback.** An operator list (0600) beside the console's roadmap; the
+  documentation in English and Spanish; a bug report or idea saved masked by the redactor (every
+  stored key registered first) with a prefilled GitHub issue link. The console sends nothing.
+- Scenario X extended, ADR-0029 (amends ADR-0028's script-free policy). 42 tests in
+  `tests/cli/test_web_console.py`. Judging rules 12 re-pinned: the new modules are covered, the
+  new script and pages are `DATA_EXEMPT`; no evaluator changed, but a run halted on the earlier
+  code is refused by its resume.
+
 ### Added (a local web console: u12 A-137)
 
 - **`dottore web`.** A browser console on `127.0.0.1` only, behind a token printed at start:

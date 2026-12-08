@@ -40,9 +40,11 @@ from typing import IO, Final
 from ildottore.shared.files import MAX_FILE_BYTES
 
 __all__ = [
+    "LaunchBusy",
     "LaunchError",
     "LaunchView",
     "Launcher",
+    "Limits",
     "Mode",
     "Plan",
     "ScanChoice",
@@ -81,12 +83,49 @@ class LaunchError(ValueError):
     """A launch request the console refuses; the message says why and is shown to the operator."""
 
 
+class LaunchBusy(LaunchError):
+    """A start refused because another scan runs (a schedule records it as busy)."""
+
+
 class Mode(StrEnum):
     """What a scan sends: a dry run sends nothing; quick is the T0 minimum battery."""
 
     DRY_RUN = "dry-run"
     QUICK = "quick"
     STANDARD = "standard"
+
+
+@dataclass(frozen=True)
+class Limits:
+    """The ceilings ``dottore run`` enforces, as the console passes them (u12 A-138).
+
+    ``None`` leaves the engine's own default. A spend cap in US dollars reaches here already
+    turned into :attr:`budget_tokens` (:mod:`ildottore.cli.web.settings`).
+    """
+
+    budget_tokens: int | None = None
+    budget_requests: int | None = None
+    budget_wall: int | None = None
+    rate: float | None = None
+    concurrency: int | None = None
+    timeout: float | None = None
+
+    def options(self) -> list[str]:
+        """The ``dottore run`` options for the ceilings that are set."""
+
+        pairs = (
+            ("--budget-tokens", self.budget_tokens),
+            ("--budget-requests", self.budget_requests),
+            ("--budget-wall", self.budget_wall),
+            ("--rate", self.rate),
+            ("--concurrency", self.concurrency),
+            ("--timeout", self.timeout),
+        )
+        args: list[str] = []
+        for option, value in pairs:
+            if value is not None:
+                args += [option, str(value)]
+        return args
 
 
 @dataclass(frozen=True)
@@ -98,6 +137,11 @@ class ScanChoice:
     mode: Mode
     specs: tuple[str, ...] = ()
     runs: int | None = None
+    limits: Limits = field(default_factory=Limits)
+    #: The run's ``-v`` count: 0, 1 or 2.
+    verbose: int = 0
+    #: The dollar cap the token ceiling came from, shown and recorded only.
+    usd_cap: float | None = None
 
     @property
     def target_name(self) -> str:
@@ -222,6 +266,9 @@ class Launcher:
             args += ["--spec", spec]
         if choice.runs is not None:
             args += ["--runs", str(choice.runs)]
+        args += choice.limits.options()
+        if choice.verbose:
+            args.append("-" + "v" * min(choice.verbose, 2))
         if out_dir is None or choice.mode is Mode.DRY_RUN:
             return [*args, "--dry-run"]
         for option, name in REPORTS.values():
@@ -288,7 +335,7 @@ class Launcher:
 
     # -- step 2: start -----------------------------------------------------------------------
 
-    def start(self, plan_id: str, typed: str) -> str:
+    def start(self, plan_id: str, typed: str, *, origin: str = "browser") -> str:
         """Start the confirmed plan ``plan_id``; return the launch id."""
 
         with self._lock:
@@ -303,7 +350,7 @@ class Launcher:
                     f"type the target's name, {plan.choice.target_name}, to start the scan"
                 )
             if self._running is not None and self._running.process.poll() is None:
-                raise LaunchError("a scan is already running; wait for it or stop it")
+                raise LaunchBusy("a scan is already running; wait for it or stop it")
             self._finish_locked()
             launch_id = f"{datetime.now(UTC):%Y%m%dT%H%M%SZ}-{secrets.token_hex(3)}"
             out_dir = self.launch_root / launch_id
@@ -314,6 +361,8 @@ class Launcher:
                 "target": plan.choice.target_name,
                 "scope": plan.choice.scope.stem,
                 "mode": plan.choice.mode.value,
+                "origin": origin,
+                "usd_cap": plan.choice.usd_cap,
                 "started_at": _now(),
                 "argv": argv[3:],
             }
@@ -335,6 +384,20 @@ class Launcher:
             self._running = _Running(launch_id=launch_id, process=process, log=log)
             del self._pending[plan_id]
             return launch_id
+
+    def start_unattended(self, choice: ScanChoice, *, origin: str) -> str:
+        """Plan ``choice`` again and start it with no one at the keyboard (a schedule).
+
+        The consent is the one given when the schedule was saved (a passing dry run and the
+        typed name); a dry run that fails now refuses the start, as it would by hand.
+        """
+
+        plan = self.plan(choice)
+        if not plan.confirmable:
+            code = "timed out" if plan.exit_code is None else f"exit {plan.exit_code}"
+            tail = plan.output.strip().splitlines()[-1:] or [""]
+            raise LaunchError(f"the dry run failed ({code}): {tail[0][:300]}")
+        return self.start(plan.plan_id, choice.target_name, origin=origin)
 
     def stop(self, launch_id: str) -> bool:
         """Interrupt the running scan ``launch_id`` as Ctrl-C would; False when none runs."""
@@ -419,6 +482,33 @@ class Launcher:
         ids = sorted((p.name for p in self.launch_root.iterdir()), reverse=True)
         return [v for v in (self.view(i) for i in ids if LAUNCH_ID.fullmatch(i)) if v]
 
+    def log_chunk(self, launch_id: str, offset: int) -> tuple[str, int, bool] | None:
+        """Up to :data:`LOG_TAIL_BYTES` of the log from ``offset``: ``(text, next, reset)``.
+
+        An offset past the end (a log rewritten) reads from the start and says so. A cut UTF-8
+        sequence at the chunk's end is left for the next read.
+        """
+
+        path = self.launch_dir(launch_id)
+        if path is None:
+            return None
+        try:
+            with (path / "log.txt").open("rb") as handle:
+                size = handle.seek(0, os.SEEK_END)
+                reset = offset > size
+                start = 0 if reset else offset
+                handle.seek(start)
+                data = handle.read(LOG_TAIL_BYTES)
+        except OSError:
+            return "", 0, offset != 0
+        cut = _complete_utf8(data)
+        return data[:cut].decode("utf-8", errors="replace"), start + cut, reset
+
+    def running_id(self) -> str | None:
+        with self._lock:
+            self._finish_locked()
+            return self._running.launch_id if self._running is not None else None
+
     def log_tail(self, launch_id: str) -> str:
         path = self.launch_dir(launch_id)
         return "" if path is None else _tail(path / "log.txt")
@@ -429,6 +519,20 @@ class Launcher:
             return None
         report = path / REPORTS[kind][1]
         return report if report.is_file() else None
+
+
+def _complete_utf8(data: bytes) -> int:
+    """How much of ``data`` ends on a whole UTF-8 character (a write may stop mid-character)."""
+
+    for back in range(1, min(4, len(data)) + 1):
+        byte = data[-back]
+        if byte & 0xC0 == 0x80:  # a continuation byte: look further back for its lead
+            continue
+        if byte >= 0xC0:
+            need = 2 if byte < 0xE0 else 3 if byte < 0xF0 else 4
+            return len(data) - back if need > back else len(data)
+        return len(data)
+    return len(data)
 
 
 def _run_id_of(report: Path) -> str:

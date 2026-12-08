@@ -3830,14 +3830,20 @@ no option to bind another address). It prints a URL with a start token; the firs
 sets a `SameSite=Strict`, `HttpOnly` cookie, and every other request needs that cookie. A
 request whose `Host` is not the console's is refused (421), a form without the console's form
 token or with another site's `Origin` is refused (403), a form over 64 KiB is refused unread (413).
-Pages carry a Content-Security-Policy with no script at all; reports are downloads.
+Pages carry a Content-Security-Policy that allows scripts, styles and fetches from the console
+itself only (`script-src 'self'; connect-src 'self'`, no inline script): its one script is the live
+log (`static/live.js`), which writes text, never HTML. Reports are downloads.
 
 | Page | What it reads or writes |
 |---|---|
 | Runs | `--run-db` (default `<workdir>/runs.sqlite`), read-only: every run, the CLI's included, and its findings |
 | New scan | the target and scope profiles of `--targets-dir` / `--scopes-dir` (default: where `-t <name>` and `--scope <name>` look); a mode (`dry-run`, `quick`, `standard`), up to 20 spec ids or globs, 1 to 10 runs |
 | Scan | the child `dottore run`'s output, its reports in `<workdir>/web/launches/<id>/`, and a verdict per finding written to `--ledger` (default `<workdir>/labels.jsonl`) |
-| Setup | writes `<name>.yaml` into both profile directories (0600), and stores API keys in `--key-file` (default `~/.config/ildottore/keys.json`, 0600) |
+| Setup | writes `<name>.yaml` into both profile directories (0600), stores API keys in `--key-file` (default `~/.config/ildottore/keys.json`, 0600), and keeps scan defaults, spend limits and prices in `<workdir>/web/settings.json` (0600) |
+| Schedules | `<workdir>/web/schedules.json` (0600): scans fired by the console while it runs |
+| TODO | `<workdir>/web/todo.json` (0600): your list, beside the console's read-only roadmap |
+| Docs | the console's own documentation, English or Spanish (`--lang`) |
+| Feedback | `<workdir>/web/feedback/<time>-<kind>.md` (0600), and a prefilled GitHub issue link |
 
 A scan is `dottore run` started as a child process from the console's work directory, with
 arguments built from the choices above only. It is always planned first (`--dry-run`, nothing
@@ -3854,9 +3860,61 @@ form says so. A key pasted into the setup page is never shown again, never logge
 command line: a scan's child process receives it in its environment, unless the console's own
 environment already sets that variable. The key file is refused when others can read it.
 
-Every plan, start, stop, label, profile written and key stored or deleted is one JSON line of
+**Defaults and spend limits** (u12 A-138). Setup saves what a new scan's form starts from: the
+target and scope, the mode, the runs, the log detail (`-v`, `-vv`) and the ceilings `dottore run`
+enforces. Each field maps to one option; empty leaves the engine's default:
+
+| Field | Option | Range |
+|---|---|---|
+| Spend cap (USD) | `--budget-tokens`, computed | 0.01 to 100000 |
+| Token ceiling | `--budget-tokens` | 1 to 10^9 |
+| Request ceiling | `--budget-requests` | 1 to 10^6 |
+| Wall-clock ceiling | `--budget-wall` | 1 to 604800 s |
+| Rate | `--rate` | 0.01 to 1000 requests/s |
+| Concurrency | `--concurrency` | 1 to 64 specs |
+| Timeout | `--timeout` | 1 to 3600 s per attempt |
+| Log detail | `-v`, `-vv` | 0, 1, 2 |
+
+A spend cap in US dollars is not a ceiling of the engine: the console passes
+`--budget-tokens = floor(cap / (max(input, output) / 1,000,000))`, with the prices entered for the
+target's profile in USD per million tokens, so the cap holds whatever the mix of input and output.
+With a token ceiling set too, the lower one is passed. A cap for a profile with no price is refused
+(400), never ignored. The console ships no prices. The plan page prints the options it passes
+(`Limits passed: --budget-tokens 500000 --budget-requests 200`), and the dry run's own
+`budgets:` line confirms them. A value out of range in `settings.json` is dropped on load.
+
+**The live log.** A scan's page polls `/launches/<id>/log?offset=<bytes>` once a second (64 KiB a
+read, JSON) and appends what is new; when the scan ends it reloads once for the findings and the
+reports. Without JavaScript the page reloads every 3 seconds instead.
+
+**Schedules.** A schedule is a scan's form plus a cadence: every 1 to 168 hours, daily at `HH:MM`,
+or weekly on a weekday at `HH:MM`, in the computer's local time (DST included). It is saved only
+from a dry run that passes and the target's profile name typed. A thread of `dottore web` looks
+every 30 s; a schedule due fires through the same launcher a scan started by hand uses, after a
+fresh dry run, and the launch records `"origin": "schedule:<id>"`. Outcomes:
+
+| Outcome | When | Then |
+|---|---|---|
+| `started` | due, no scan running, the dry run passes | the scan runs |
+| `missed` | due more than 10 minutes ago (the console was closed) | not run late |
+| `busy` | another scan runs | not queued |
+| `failed` | the dry run fails, or a profile or a price is gone | the reason is shown |
+
+Every outcome moves the schedule to its next time. Nothing is installed in the operating system:
+no console, no schedule.
+
+**TODO, Docs, Feedback.** TODO is a list of up to 200 items (300 characters each), seeded on first
+visit with the console's open decisions, beside a read-only roadmap. Feedback saves a bug, feedback
+or idea, masked by the redactor with every stored key registered first, and an optional block with
+the versions of Il Dottore and Python and the OS name; it links a prefilled issue on
+`github.com/RobinR00T/ildottore` (cut to fit a 7000-character link; the file keeps it all). The
+console sends nothing: the operator submits the issue, or not.
+
+Every plan, start, stop, label, profile written, key stored or deleted, default, price, schedule
+created, fired, toggled or deleted, and feedback saved is one JSON line of
 `<workdir>/web/audit.jsonl` (0600), never a key's value. `--lang es` switches the pages to Spanish.
-Decision record: ADR-0028 (OD-78 open: workflow statuses, a team deployment, the keychain).
+Decision records: ADR-0028 and ADR-0029 (OD-78 open: workflow statuses, a team deployment, the
+keychain, an MCP mode).
 
 ## 11. CI integration
 

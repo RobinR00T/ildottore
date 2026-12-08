@@ -147,20 +147,29 @@ DATA_SUFFIXES: Final = frozenset({".yaml", ".sql", ".json", ".j2", ".wav"})
 DATA_EXEMPT: Final = {
     "cli/banner.txt": "the logo the root help prints on a terminal: shown, never judged",
     "cli/banner_ansi.txt": "the same logo in 24-bit colour: shown, never judged",
-    # The web console's pages and style sheet (u12 A-137): rendered for a browser, never judged.
-    # The console's Python modules stay covered; a scan it starts is a `dottore run` child.
+    # The web console's pages, style sheet and script (u12 A-137, A-138): run in a browser,
+    # never judged. Its Python modules stay covered; a scan it starts is a `dottore run` child.
     **{
-        f"cli/web/{name}": "a page or the style sheet of the web console: shown, never judged"
+        f"cli/web/{name}": "a page, the style sheet or the script of the web console: shown in a "
+        "browser, never judged"
         for name in (
             "static/app.css",
+            "static/live.js",
+            "templates/_limits.html",
+            "templates/_scanform.html",
             "templates/base.html",
+            "templates/docs_en.html",
+            "templates/docs_es.html",
             "templates/error.html",
+            "templates/feedback.html",
             "templates/index.html",
             "templates/launch.html",
             "templates/plan.html",
             "templates/run.html",
             "templates/scan.html",
+            "templates/schedules.html",
             "templates/setup.html",
+            "templates/todo.html",
         )
     },
 }

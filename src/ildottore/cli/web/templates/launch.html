@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block head %}{% if view.running %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block head %}{% if view.running %}<noscript><meta http-equiv="refresh" content="3"></noscript>{% endif %}<script src="/static/live.js" defer></script>{% endblock %}
 {% block body %}
 <h1>{{ t("launch.title") }} {{ view.launch_id }}</h1>
 <p>{{ t("col.target") }} <b>{{ view.target }}</b> · {{ t("col.scope") }} <b>{{ view.scope }}</b> · {{ t("col.mode") }} {{ view.mode }} · {{ t("col.started") }} {{ view.started_at }}
@@ -48,5 +48,7 @@
 {% elif not has_report %}<p class="muted">{{ t("launch.no_report") }}</p>{% endif %}
 
 <h2>{{ t("launch.log") }}</h2>
-<pre class="log">{{ log }}</pre>
+<p class="muted">{{ t("launch.log_help") }} <span id="live-state" class="pill run">{{ t("status.running") if view.running else t("status.done") }}</span>
+  <label class="check inline"><input type="checkbox" id="live-follow" checked> {{ t("launch.follow") }}</label></p>
+<pre class="log live" id="live-log" data-src="/launches/{{ view.launch_id }}/log" data-running="{{ 1 if view.running else 0 }}">{{ log }}</pre>
 {% endblock %}

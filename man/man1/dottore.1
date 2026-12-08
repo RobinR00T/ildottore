@@ -149,8 +149,11 @@ reach for a black-box scanner, deliberately not tested), each with its reason.
 .B web
 A local web console on 127.0.0.1 only, behind a token it prints: the runs and findings
 of the store, triage into the labels ledger, a setup page that writes target and scope
-profiles and keeps API keys in a 0600 file, and scans started as dottore run children after
-a --dry-run plan and a typed confirmation.
+profiles and keeps API keys in a 0600 file, saved scan defaults and spend limits (a US
+dollar cap turned into --budget-tokens at the price entered), scans started as dottore run
+children after a --dry-run plan and a typed confirmation with their log streamed live,
+schedules fired while the console runs, a TODO list, the docs, and a feedback form that
+saves a masked report and links a GitHub issue without sending anything.
 .TP
 .B calibrate
 Compare a run's findings against operator labels (human in the loop); with --record, keep the
@@ -600,7 +603,8 @@ Refused when its digest differs from the run's, or without --esp-ia (exit 3).
 Loopback port (default 8765; 0 picks a free one). There is no option to bind another address.
 .TP
 .B --workdir \fIDIR\fR
-Launches, reports, the audit log and the default store and ledger (default .dottore).
+Launches, reports, the audit log, settings, schedules, the TODO list, feedback reports and the
+default store and ledger (default .dottore).
 .TP
 .B --run-db \fIFILE\fR, --evidence-root \fIDIR\fR, --ledger \fIFILE\fR
 The run store, evidence root and labels ledger (defaults under --workdir).

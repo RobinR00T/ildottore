@@ -3,6 +3,8 @@
 * **Status:** proposed, 2026-12-08. Built as the smallest reversible version; the owner decides
   (OD-78 in `specs/contracts/u12-cli.md` §9 and in the index ledger).
 * **Date:** 2026-12-08
+* **Amended by:** ADR-0029 (2026-12-08): the console serves one script of its own for the live
+  log, so the policy is `script-src 'self'; connect-src 'self'` (still no inline script).
 * **Context:** everything the scanner keeps (the run store, the JSON reports, the labels ledger)
   was read from a terminal. Triage meant editing a labels file and running `calibrate --record`;
   adding an LLM to test meant writing a target file and a scope file by hand or through a fleet

@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% block body %}
 <h1>{{ t("plan.title") }}: {{ plan.choice.target_name }} / {{ plan.choice.scope.stem }} ({{ plan.choice.mode.value }})</h1>
+{% set opts = plan.choice.limits.options() %}
+<p class="muted">{{ t("plan.limits") }}: {% if opts %}<code>{{ opts|join(" ") }}</code>{% else %}{{ t("plan.engine_defaults") }}{% endif %}{% if plan.choice.usd_cap is not none %} · {{ t("limits.usd_cap") }} {{ plan.choice.usd_cap }}{% endif %}{% if plan.choice.verbose %} · <code>-{{ "v" * plan.choice.verbose }}</code>{% endif %}</p>
 <pre class="log">{{ plan.output }}</pre>
 {% if plan.exit_code != 0 %}
 <p class="warn">{{ t("plan.failed") }}</p>

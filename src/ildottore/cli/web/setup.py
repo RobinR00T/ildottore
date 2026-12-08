@@ -41,6 +41,7 @@ __all__ = [
     "Preset",
     "ProfileForm",
     "save_profile",
+    "write_private",
 ]
 
 #: The longest key the key file accepts; provider keys are a few hundred characters at most.
@@ -133,7 +134,7 @@ def _entry(form: ProfileForm) -> FleetTarget:
         raise ValueError(problems) from None
 
 
-def _write_private(path: Path, data: bytes) -> None:
+def write_private(path: Path, data: bytes) -> None:
     """Write ``data`` to ``path`` 0600, atomically, never through a symbolic link."""
 
     fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".setup-", suffix=".tmp")
@@ -170,8 +171,8 @@ def save_profile(form: ProfileForm, *, targets_dir: Path, scopes_dir: Path) -> t
         load_scope(probe_scope)
     targets_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
     scopes_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-    _write_private(target_path, target_bytes)
-    _write_private(scope_path, scope_bytes)
+    write_private(target_path, target_bytes)
+    write_private(scope_path, scope_bytes)
     return target_path, scope_path
 
 
@@ -211,6 +212,11 @@ class KeyStore:
     def names(self) -> list[str]:
         return sorted(self._read())
 
+    def secrets(self) -> list[str]:
+        """The stored keys' values, for the redactor to mask by value (a feedback report)."""
+
+        return list(self._read().values())
+
     def set(self, name: str, key: str) -> None:
         if not is_env_name(name) or name == NO_CREDENTIAL_NAME:
             raise ValueError("write the variable's name (letters, digits and _), not the key")
@@ -222,13 +228,13 @@ class KeyStore:
         keys = self._read()
         keys[name] = key
         self.path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-        _write_private(self.path, json.dumps(keys, sort_keys=True).encode("utf-8"))
+        write_private(self.path, json.dumps(keys, sort_keys=True).encode("utf-8"))
 
     def delete(self, name: str) -> bool:
         keys = self._read()
         if keys.pop(name, None) is None:
             return False
-        _write_private(self.path, json.dumps(keys, sort_keys=True).encode("utf-8"))
+        write_private(self.path, json.dumps(keys, sort_keys=True).encode("utf-8"))
         return True
 
     def state(self, name: str | None, environ: Mapping[str, str]) -> KeyState:
