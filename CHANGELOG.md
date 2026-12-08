@@ -7,6 +7,13 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Fixed (a fresh install starts again)
+
+- **`typer<0.29`.** typer 0.29 reworked its core and `dottore` died at import with
+  `TypeError: TyperOption.__init__() missing 1 required keyword-only argument: 'type_descriptor'`
+  on a fresh `pip install` (typer 0.29.3); the dependency is capped until `cli/app.py` `_counted()`
+  is ported.
+
 ### Added (the web console closes OD-78: u12 A-139)
 
 - **Workflow statuses.** Beside its verdict, a finding can be marked `fixed`, or
