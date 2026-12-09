@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import inspect
 import json
 import math
 import os
@@ -351,17 +352,24 @@ def _echo_err(text: str) -> None:
         typer.echo(text, err=True)
 
 
-def _counted() -> Any:
-    """A counted flag's type (``-v``, ``-vv``), named so the help shows no value after it.
+def _counted() -> dict[str, Any]:
+    """A counted flag's options (``-v``, ``-vv``), so the help shows no value after it.
 
     The help printed ``-v, --verbose  INTEGER  [default: 0]``, as if it took a number (pre-merge
-    audit of e6a1ab9b, LOW 8); the rich help leaves out a type named ``boolean``. The base is the
-    type Typer gives a counted option itself, read off one, not imported from a private module.
+    audit of e6a1ab9b, LOW 8). Before typer 0.29 the rich help leaves out a type named
+    ``boolean``, so the flag gets a subclass of the type Typer gives a counted option itself,
+    read off one, not imported from a private module. typer 0.29 reworked its core: an option
+    takes no ``click_type`` and has no ``.type``, and building one as before failed at import, so
+    ``dottore`` did not start (the nightly sweep, 2026-12-09). There an empty metavar hides the
+    ``<int>`` the help would show. Which one applies is read off ``typer.Option``'s signature,
+    not its version number.
     """
 
-    base = type(TyperOption(param_decls=["-v"], count=True).type)
+    if "click_type" not in inspect.signature(typer.Option).parameters:
+        return {"count": True, "metavar": ""}
+    base = type(TyperOption(param_decls=["-v"], count=True).type)  # type: ignore[call-arg,attr-defined,unused-ignore]
     counted = type("_Counted", (base,), {"name": "boolean", "__doc__": _counted.__doc__})
-    return counted(min=0)
+    return {"count": True, "click_type": counted(min=0)}
 
 
 def _message(exc: BaseException) -> str:
@@ -705,8 +713,7 @@ def _root(
         typer.Option(
             "-v",
             "--verbose",
-            count=True,
-            click_type=_counted(),
+            **_counted(),
             show_default=False,
             help="Print the traceback of an internal error (exit 3), for any command. "
             "run -v also prints the resolved plan.",
@@ -1387,8 +1394,7 @@ def run(
         typer.Option(
             "-v",
             "--verbose",
-            count=True,
-            click_type=_counted(),
+            **_counted(),
             show_default=False,
             help="Print the resolved plan, then run (-vv: the skipped and blocked ids too).",
         ),
