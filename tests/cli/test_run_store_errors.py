@@ -400,8 +400,13 @@ def test_the_verbose_options_are_counted_flags_that_show_no_value() -> None:
     for param, ctx in options:
         assert param.count is True
         assert param.show_default is False
-        # The rich help prints a type's name unless it is "boolean"; the plain help, its record.
-        assert param.type.name == "boolean"
+        # The rich help prints a type's name unless it is "boolean" (typer before 0.29), or the
+        # option's metavar, empty here (typer 0.29, whose options have no `.type`); the plain
+        # help, its record.
+        if hasattr(param, "type"):
+            assert param.type.name == "boolean"
+        else:
+            assert param.display_type_rich(ctx) == ""
         record = param.get_help_record(ctx)
         assert record is not None
         assert "INTEGER" not in " ".join(record)

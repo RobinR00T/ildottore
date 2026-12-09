@@ -36,7 +36,12 @@ dependencies = [
   # 0.26.8: the oldest typer the suite has run on (click 8.2 breaks typer before 0.15.4/0.16);
   # it requires rich>=13.8.0, so rich's floor rises with it (u12 A-84). 14.2.0 since the pinned
   # import-linter of the dev extra requires it: the `floors` job installs both at once.
-  "typer>=0.26.8",
+  # <0.29: typer 0.29 reworked its core (an option takes a `type_descriptor`, no `click_type`, and
+  # has no `.type`; usage errors are worded by pydantic). `dottore` imports on it since 2026-12-09
+  # (`cli/app.py` `_counted()`), but the suite does not pass on it yet: hundreds of usage-error
+  # tests fail and a run hangs. Lifted when the CLI is ported (scripts/dependency_floors.py reads
+  # the cap and pins the floor).
+  "typer>=0.26.8,<0.29",
   "rich>=14.2.0",
 ]
 

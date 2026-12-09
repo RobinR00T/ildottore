@@ -4,9 +4,9 @@ A-84).
 ``scripts/dependency_floors.py`` turns ``pyproject.toml`` into ``name==floor`` lines; the job then
 runs the suite on them, which is the only place the declared lower bounds are exercised (every
 other job installs the newest releases). What is checked here, offline: every direct dependency
-is pinned to exactly the version after its ``>=`` (or its ``==``), a runtime dependency with no
-floor or with a specifier the script does not read is refused rather than left free, and the job
-uses the script.
+is pinned to exactly the version after its ``>=`` (or its ``==``), an upper bound after a floor
+is allowed, a runtime dependency with no floor or with a specifier the script does not read is
+refused rather than left free, and the job uses the script.
 """
 
 from __future__ import annotations
@@ -45,7 +45,8 @@ def test_every_direct_dependency_is_pinned_to_its_floor() -> None:
     ).stdout
     pins = dict(line.split("==") for line in out.splitlines() if not line.startswith("#"))
     for requirement in _declared():
-        name, floor = re.split(">=|==", requirement) if "=" in requirement else (requirement, "")
+        bare = requirement.split(",<")[0]
+        name, floor = re.split(">=|==", bare) if "=" in bare else (bare, "")
         if floor:
             assert pins.pop(name) == floor, requirement
         else:
@@ -57,10 +58,15 @@ def test_every_direct_dependency_is_pinned_to_its_floor() -> None:
     ("requirement", "why"),
     [
         ("pydantic", "declares no floor"),
-        ("pydantic>=2.6,<3", "not `name`, `name>=X` or `name==X`"),
-        ("pydantic~=2.6", "not `name`, `name>=X` or `name==X`"),
-        ("pydantic==2.6,!=2.6.1", "not `name`, `name>=X` or `name==X`"),
-        ('pydantic>=2.6; python_version >= "3.12"', "not `name`, `name>=X` or `name==X`"),
+        ("pydantic<3", "not `name`, `name>=X`, `name>=X,<Y` or `name==X`"),
+        ("pydantic==2.6,<3", "not `name`, `name>=X`, `name>=X,<Y` or `name==X`"),
+        ("pydantic>=2.6,<=3", "not `name`, `name>=X`, `name>=X,<Y` or `name==X`"),
+        ("pydantic~=2.6", "not `name`, `name>=X`, `name>=X,<Y` or `name==X`"),
+        ("pydantic==2.6,!=2.6.1", "not `name`, `name>=X`, `name>=X,<Y` or `name==X`"),
+        (
+            'pydantic>=2.6; python_version >= "3.12"',
+            "not `name`, `name>=X`, `name>=X,<Y` or `name==X`",
+        ),
     ],
 )
 def test_a_runtime_requirement_it_cannot_pin_is_refused(requirement: str, why: str) -> None:
@@ -68,6 +74,14 @@ def test_a_runtime_requirement_it_cannot_pin_is_refused(requirement: str, why: s
     script = _script()
     with pytest.raises(script.FloorError, match=re.escape(why)):
         script.floors(pyproject)
+
+
+def test_an_upper_bound_after_a_floor_pins_the_floor() -> None:
+    """typer is capped below 0.29 (2026-12-09): the floors job still installs its floor."""
+
+    script = _script()
+    pyproject = '[project]\ndependencies = ["typer>=0.26.8,<0.29", "rich>=14.2.0"]\n'
+    assert script.floors(pyproject) == ["typer==0.26.8", "rich==14.2.0"]
 
 
 def test_an_exact_pin_is_its_own_floor() -> None:

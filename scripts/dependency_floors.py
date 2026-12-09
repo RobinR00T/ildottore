@@ -8,8 +8,10 @@ after their ``>=``, or kept at the one after their ``==`` (an exact pin is its o
 they pull in resolves as usual, to the newest release each allows (pip
 has no lowest-resolution mode, and the floors of those are theirs to declare, not ours).
 
-A runtime dependency must declare a floor: one without, or a specifier this script does not
-read (an upper bound, ``~=``, an environment marker), stops it, exit 1, so a new kind of
+A floor may carry an upper bound (``name>=X,<Y``), pinned to its floor like any other: typer
+is capped below 0.29, whose reworked core the CLI does not run on yet (2026-12-09). A runtime
+dependency must declare a floor: one without, or a specifier this script does not read (an upper
+bound alone, ``~=``, ``!=``, an environment marker), stops it, exit 1, so a new kind of
 requirement is looked at instead of silently left unconstrained. A ``dev`` dependency without a
 floor (the type stubs) is left to resolve, and said so in a comment line.
 
@@ -23,11 +25,11 @@ import sys
 import tomllib
 from pathlib import Path
 
-#: ``name``, ``name>=floor`` or ``name==pin``, nothing else: a name, an optional extra, an optional
-#: lower bound or exact pin.
+#: ``name``, ``name>=floor``, ``name>=floor,<cap`` or ``name==pin``, nothing else: a name, an
+#: optional extra, an optional lower bound (with an optional upper bound) or exact pin.
 _REQUIREMENT = re.compile(
     r"^(?P<name>[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?)(?:\[[A-Za-z0-9._,-]+\])?"
-    r"(?:(?:>=|==)(?P<floor>[0-9][0-9A-Za-z.]*))?$"
+    r"(?:>=(?P<floor>[0-9][0-9A-Za-z.]*)(?:,<[0-9][0-9A-Za-z.]*)?|==(?P<pin>[0-9][0-9A-Za-z.]*))?$"
 )
 
 
@@ -48,9 +50,10 @@ def floors(pyproject: str) -> list[str]:
             match = _REQUIREMENT.fullmatch(text)
             if match is None:
                 raise FloorError(
-                    f"{group} dependency {requirement!r}: not `name`, `name>=X` or `name==X`"
+                    f"{group} dependency {requirement!r}: "
+                    "not `name`, `name>=X`, `name>=X,<Y` or `name==X`"
                 )
-            floor = match.group("floor")
+            floor = match.group("floor") or match.group("pin")
             if floor is None:
                 if group == "runtime":
                     raise FloorError(f"runtime dependency {requirement!r} declares no floor")
