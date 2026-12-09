@@ -5,6 +5,25 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-09: typer capped below 0.29, `dottore` imports on it (`fix/typer-0.29`)
+
+- **Why.** The nightly sweep (newest releases) failed on 2026-12-09: typer 0.29 reworked its core,
+  an option takes no `click_type` and has no `.type`, and `cli/app.py` `_counted()` built one at
+  import, so a fresh `pip install` died with a `TypeError` before any command ran. #184 capped
+  typer below 0.29 too, which the `floors` script refused.
+- **Built.** `typer>=0.26.8,<0.29`; `scripts/dependency_floors.py` reads `name>=X,<Y` and pins the
+  floor. `_counted()` returns the counted flag's options, read off `typer.Option`'s signature (the
+  `boolean`-named type before 0.29, an empty metavar on 0.29). `tests/cli/test_counted_flag.py`;
+  the help test in `tests/cli/test_run_store_errors.py` reads either typer's way.
+- **Measured.** On typer 0.29.3 (a scratch venv, 2026-12-09) `dottore` imports and mypy is clean,
+  but the suite fails from about 39% of the run (some 280 tests in
+  `tests/cli/test_usage_errors_masked.py`: typer words usage errors through pydantic and the
+  `«REDACTED` marker is not printed) and then hangs. By hand, `run --runs <key>` and
+  `web --port <key>` printed no key and exited 3. One run on 0.29 wrote a file named after the
+  test key in the working directory: an argument is read differently there, not traced yet.
+- **Open.** The port to typer 0.29 (the usage-error path, the hang, that argument), then the cap
+  lifted and dependabot's #179 rebased.
+
 ## State, 2026-12-08: the web console closes OD-78 (`feat/web-console-od78`, u12 A-139)
 
 - **Why.** The owner decided OD-78's four forks on 2026-12-08: statuses in their own ledger,
