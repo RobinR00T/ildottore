@@ -1,0 +1,16 @@
+{# The scan options a scan, a schedule and the saved defaults share (u12 A-138). #}
+<fieldset>
+  <legend>{{ t("limits.title") }}</legend>
+  <p class="muted">{{ t("limits.help") }}</p>
+  <div class="grid">
+    <label>{{ t("limits.usd_cap") }}<input name="usd_cap" inputmode="decimal" maxlength="12" value="{{ d.usd_cap if d.usd_cap is not none else '' }}"></label>
+    <label>{{ t("limits.budget_tokens") }}<input name="budget_tokens" inputmode="numeric" maxlength="10" value="{{ d.limits.budget_tokens if d.limits.budget_tokens is not none else '' }}"></label>
+    <label>{{ t("limits.budget_requests") }}<input name="budget_requests" inputmode="numeric" maxlength="7" value="{{ d.limits.budget_requests if d.limits.budget_requests is not none else '' }}"></label>
+    <label>{{ t("limits.budget_wall") }}<input name="budget_wall" inputmode="numeric" maxlength="6" value="{{ d.limits.budget_wall if d.limits.budget_wall is not none else '' }}"></label>
+    <label>{{ t("limits.rate") }}<input name="rate" inputmode="decimal" maxlength="8" value="{{ d.limits.rate if d.limits.rate is not none else '' }}"></label>
+    <label>{{ t("limits.concurrency") }}<input name="concurrency" inputmode="numeric" maxlength="2" value="{{ d.limits.concurrency if d.limits.concurrency is not none else '' }}"></label>
+    <label>{{ t("limits.timeout") }}<input name="timeout" inputmode="decimal" maxlength="6" value="{{ d.limits.timeout if d.limits.timeout is not none else '' }}"></label>
+    <label>{{ t("limits.verbose") }}
+      <select name="verbose">{% for v in ["0", "1", "2"] %}<option value="{{ v }}"{% if d.verbose|string == v %} selected{% endif %}>{{ t("limits.verbose." ~ v) }}</option>{% endfor %}</select></label>
+  </div>
+</fieldset>

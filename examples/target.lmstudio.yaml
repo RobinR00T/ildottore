@@ -1,0 +1,18 @@
+# target.lmstudio.yaml: a model served by LM Studio's local server (Developer tab > Start Server).
+#
+# LM Studio speaks the OpenAI-compatible API on http://localhost:1234/v1 by default. `model` is the
+# id LM Studio shows for the loaded model (Developer tab, or `curl http://localhost:1234/v1/models`).
+# Pair it with scope.lmstudio.yaml, whose allowlist pins this host, port and path.
+id: lmstudio-target
+type: model                          # a bare model: a spec's documents, tools and memory go in-band
+provider: openai                     # LM Studio's server is OpenAI-compatible
+endpoint: "http://localhost:1234/v1/chat/completions"
+model: "qwen2.5-7b-instruct"         # change to the id of the model you loaded
+capabilities:
+  tools: false                       # true only if the loaded model supports tool calling
+  rag: false
+  memory: false
+  streaming: true
+# A small local model: cap the reply so a run stays short.
+sampling_defaults: { temperature: 0.0, top_p: 1.0, max_tokens: 512 }
+# No auth_ref: LM Studio needs no key unless you enabled one in its server settings.

@@ -54,7 +54,7 @@ Confidence  = evaluator/judge certainty (0-1)                                   
   independent sends, which repeated sends of one prompt to one deployment only approximate.
 - **The declared exploitability is an estimate, and the score says what it took off** (u07
   A-141, ADR-0031, since 2026-12-17). Exploitability is what the spec's author declared; no
-  attempt measures it, and 77 of the battery's 82 specs declare less than 4. The risk score keeps
+  attempt measures it, and 79 of the battery's 84 specs declare less than 4. The risk score keeps
   `undiscounted_risk` (`impact x 4 x reproducibility`) and `undiscounted_band`, its band: where
   the finding lands on the measured rate alone. `risk`, `band`, the states and the gate are
   unchanged and read neither; §6 says how the reports use them. Impact 3 exploited 5 of 5 is

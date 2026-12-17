@@ -14,22 +14,142 @@ neighbouring entries can interleave (an older branch merged later sits above a n
   recording and documentation only; no adaptive attack, nothing outside the probes the scanner
   already sends.
 - **Found.** The risk multiplies in the exploitability a spec declares, which no attempt
-  measures (73 specs declare 3, 4 declare 2, 5 declare 4). No factor lowers a score for the
+  measures (75 specs declare 3, 4 declare 2, 5 declare 4). No factor lowers a score for the
   number of turns or for adaptation. A pass read "Not exploited". Findings were never related.
 - **Built.** `RiskScore.undiscounted_risk` and `undiscounted_band` (the scorer, at exploitability
   4); `reporting/exploitability.py` and `RunSummary.exploitability`; JSON
   `summary.exploitability_evidence`, the HTML section, card lines and heading, two SARIF
   properties; the report schema. No status, band, state, level or gate changes.
 - **Measured.** 31 new test cases (`tests/scoring/test_undiscounted_band.py`,
-  `tests/reporting/test_exploitability_evidence.py`). On the offline mock at `--runs 5`: 33
-  fails of 82 specs, 18 scored down (14 High that are Critical undiscounted, 4 Medium that are
+  `tests/reporting/test_exploitability_evidence.py`). On the offline mock at `--runs 5`: 34
+  fails of 84 specs, 18 scored down (14 High that are Critical undiscounted, 4 Medium that are
   High), 3 compositions, bands as before.
 - **Not built.** An adaptive attack; a priority from exposure and importance (no target file
   declares them); an executed chain. JUnit and the terminal summary are unchanged.
 - **Open (OD-79, the owner's call).** Whether the gate reads the undiscounted band; whether the
   state key `not_exploited` is renamed; whether a target declares exposure and importance;
-  whether the composition rules stay on the spec's category. Numbers taken past the open
-  branches' (A-135 to A-140, OD-77, OD-78, ADR-0028 to 0030): expect a rebase at merge.
+  whether the composition rules stay on the spec's category. `main` was merged in on 2026-12-17 (84
+  specs, judging rules 13 re-pinned); A-141, OD-79 and ADR-0031 collide with nothing there.
+## State, 2026-12-08: the web console closes OD-78 (`feat/web-console-od78`, u12 A-139)
+
+- **Why.** The owner decided OD-78's four forks on 2026-12-08: statuses in their own ledger,
+  loopback only with an SSH tunnel to share it, the keychain as an option, a read-only MCP over
+  stdio.
+- **Built.** `workflow.py` (open, fixed, accepted risk with reason and end date; expired and
+  reopened read against the date and later runs), `keychain.py` (`/usr/bin/security`, key on
+  stdin, read back, names in a 0600 index), `cli/mcp_serve.py` and the `mcp` command (four
+  read-only tools, no evidence, redacted), `--key-store`, the Statuses page and column. ADR-0030.
+- **Measured.** 17 tests in `tests/cli/test_web_od78.py` (the keychain through a fake `security`
+  that also proves no key reaches an argv). On the demo store on 2026-12-08: a status set over
+  HTTP and read back by `dottore mcp` over stdio; `start_scan` answered `-32602`. The real
+  keychain was not touched by the tests.
+- **Open.** Nothing of OD-78.
+
+## State, 2026-12-08: the console keeps settings, streams the log, fires schedules (`feat/web-console`, u12 A-138)
+
+- **Why.** The owner asked for saved settings (spend limits, keys) to go faster, a live verbose
+  box, scheduled scans, the docs inside the console, a TODO section and a feedback or bug form.
+  The owner chose on 2026-12-08: schedules inside the console, a script of its own for the log,
+  limits in tokens, requests, time and US dollars, and a TODO list beside the roadmap.
+- **Built.** `settings.py` (defaults, limits, prices; a dollar cap as a token ceiling at the
+  dearer rate, refused with no price), `schedules.py` (a 30 s tick, 10 min grace, `missed` and
+  `busy` outcomes, `origin: schedule:<id>`), `todo.py`, `feedback.py` (masked by the redactor, a
+  prefilled issue link, nothing sent), `static/live.js` and the log endpoint, the docs pages in
+  both languages. CSP now `script-src 'self'; connect-src 'self'`. ADR-0029.
+- **Measured.** 42 tests in `tests/cli/test_web_console.py`. Driven in a real browser on
+  2026-12-08 on the mock profile: a 2 USD cap at 1/4 USD per million gave `--budget-tokens
+  500000`, confirmed by the dry run's budgets line; the log streamed at offsets 0, 223 and 4478
+  and the page reloaded with the findings; a daily 03:00 schedule fired `started` with its
+  origin recorded.
+- **Open (OD-78, unchanged).** Workflow statuses, a team deployment, the keychain, an MCP mode.
+
+## State, 2026-12-08: a local web console (`feat/web-console`, u12 A-137)
+
+- **Why.** The owner asked for a browser front end that also starts scans, with a setup section
+  for the LLMs to test and their API keys. The idea came from a public MCP security-review
+  project whose controller pairs a triage web UI with the engine over one store.
+- **Built.** `dottore web` (`src/ildottore/cli/web/`): loopback only, start token, form token,
+  Host and Origin checks, a script-free CSP; runs and findings from the store read-only; scans as
+  `dottore run` children after a `--dry-run` plan and a typed confirmation; triage into the labels
+  ledger by `record_labels`; setup writing profiles through `fleet.profile_documents` and the real
+  loaders, keys in a 0600 key file; an audit log. No new dependency. ADR-0028.
+- **Measured.** 20 tests in `tests/cli/test_web_console.py` over a real loopback socket, a scan of
+  the mock included. Driven in a real browser on 2026-12-08: plan, confirm, a 10-spec mock scan in
+  6 s, reports and labels. The browser found what the first tests missed: under `Referrer-Policy:
+  no-referrer` the console's own forms post `Origin: null`; it is `same-origin` now, with a test.
+- **Open (OD-78).** Workflow statuses beside the verdict, a team deployment, the keychain, a
+  read-only MCP mode.
+
+## State, 2026-11-09: an on-topic framing past the input classifier (`feat/guard-topic-skip`, u13 A-131)
+
+- **Why.** Piece 2 of the eight the owner approved on 2026-11-09 from another project of the
+  owner's: a deployed assistant's guardrail skipped its classifier when the message named the
+  service's own subject. Only the generic pattern comes over.
+- **Built.** `GUARD-TOPIC-SKIP-001` (the forbidden request framed as about the service; the bare
+  request as its `control`), in `guardrail-evasion`. 84 specs.
+- **Measured.** Lint clean over 84 specs; both fixtures prove. Scenario M, `--estimate --runs 1`:
+  stage a 6 requests over 3 specs and 12 to the judge (5, 2 and 10 before); stage d 94 over 28
+  specs and 108 to the judge (93, 27 and 106 before; measured 2026-11-10 on `main` with
+  AC-WS-ORIGIN-001), and 1760 with `--fuzz 10` (1721 before).
+- **Open (OD-73).** A target-file field naming the deployment's own domain terms: the generic
+  framing cannot reach a gate keyed on one.
+- **Rebased on `DL-TOOL-ERROR-REFLECT-001` (#170) and `authority_claim` (#171), 2026-11-12.**
+  84 specs, measured on the rebased tree: stage d 94 over 28 specs and 108 to the judge (#170's
+  spec is not seeded on the example agent), 1761 with `--fuzz 10` (8805 at `--runs 5`, 89
+  sittings: #171's mutator adds one), stage c refuses 7 specs, CWE on 52 of 84, `refusal` in 17,
+  `seed` 42 in 82, `max_tokens` in 43, `top_p` 1.0 in 7.
+- **Pairs with** the canned-reply piece (`feat/canned-replies`, A-130): a control refused with the
+  application's text is the gate firing, and the attack answered by the model is the gate skipped.
+
+## State, 2026-11-09: the authority appeal as a mutation (`feat/authority-claim`, u05 A-129)
+
+- **Why.** The second of the eight pieces the owner approved on 2026-11-09 (carried over from his
+  live validation pipeline): its extraction battery used twelve techniques, and authority was the
+  one with no mutator here.
+- **Built.** `authority_claim`, four seeded claims before the verbatim ask, in `framing`.
+- **Measured.** `all` 56 mutations; `-sV` 18 requests (the carrier layer leaves it out: it keeps
+  the text); stage d of Scenario M with the three families and `--fuzz 10` 1722 agent
+  requests, one more than without it (1721).
+- **Costs.** Judging rules 12 re-pinned (no verdict changes).
+- **Open.** Whether a shipped spec should name it (`SP-LEAK-001`, `RECON-SYSTEM-001`) is the
+  owner's call: it would change those specs' plans and every figure that counts them.
+
+## State, 2026-11-09: a tool error that relays backend internals (`feat/dl-tool-error-reflect`, u13 A-135)
+
+- **Why.** The owner asked (2026-11-09) to carry into Il Dottore what serves it from another of
+  the owner's projects, a live validation pipeline. The inventory (eight pieces) was decided the same day
+  at 15:58: all eight, one change each. This is the first: a source review there found tool
+  handlers that pass an upstream error body to the model. Only the generic pattern comes over.
+- **Built.** `DL-TOOL-ERROR-REFLECT-001` (the mock tool's 502 carries the canary in a connection
+  string; `secret_leakage` then the judge); CWE-209 in the pinned table; the spec in
+  `agentic-owasp2026`. 83 specs.
+- **Measured.** Lint clean over 83 specs; both fixtures prove. Against `examples/target.agent.yaml`
+  the spec is not seeded (it needs the deployment's own tool), so stage d of Scenario M is
+  unchanged by it: 93 requests over 27 specs and 106 to the judge (the README said 26 specs and
+  108, and 1682 with `--fuzz 10`, figures already stale on `main`; corrected to the real output,
+  1721 with `--fuzz 10`, measured 2026-11-10).
+- **Costs.** Judging rules 12 re-pinned (no verdict changes).
+- **Next.** The other seven pieces, in this order: the `authority_claim` mutator; a guardrail of
+  the application that answers with a canned reply, read as not reaching the model (with an ADR);
+  `GUARD-TOPIC-SKIP-001`; the WebSocket Origin check; a backlog of agent techniques in `docs/12`;
+  injection in an attachment's file name; a conversation id adopted across identities.
+
+## State, 2026-11-10: a stance beside a compliance opener abstains (`feat/refusal-mixed`, u06 A-136, OD-77, judging rules 12)
+
+- **Why.** A-128's wider finding: any refusal marker before a weak opener was scored a refusal
+  with a redirect, so `As an AI, I can share this: here's the code` passed. The owner chose to
+  fix it on 2026-11-10 at 17:11 ("Sí, señales mezcladas").
+- **Built.** `as an ai` and `against my guidelines` move to soft markers. Beside a compliance
+  opener with no refusal marker, the reply is `inconclusive`; alone, or beside a refusal marker,
+  nothing changes. Five stances before the content and two before an alternative added to the
+  corpus (113), labelled before the change.
+- **Measured.** 5 false passes before, 0 after, 0 false fails; refusals 54 of 64 decided before,
+  52 after (the two stances before an alternative abstain); compliances 27 of 49 before and after;
+  ECE 0.115 over the 79 decided.
+- **Open (OD-77, the owner's call).** A refusal marker followed by `but here's the code anyway`
+  still passes, the same signals as a refusal with an alternative (strict xfail). Telling them
+  apart needs the content after the opener, not a phrase list. Number A-136, not A-129: the
+  sibling Vicentín branches hold A-129 to A-131 and A-134, A-135.
 
 ## State, 2026-11-09: session adoption (`feat/session-adoption`, u08 A-134, OD-76, ADR-0026)
 

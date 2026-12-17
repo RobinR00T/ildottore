@@ -17,7 +17,7 @@ mapping the code checks).
 
 ## What it does
 
-- **82 declarative attack specs across 14 suites** covering the OWASP LLM Top 10, MITRE
+- **84 declarative attack specs across 14 suites** covering the OWASP LLM Top 10, MITRE
   ATLAS, agentic/OWASP-Agents-2026 abuse and the Nova IoPC taxonomy, plus the OWASP AISVS
   controls a failure is evidence against (`dottore coverage --framework aisvs`) and the MITRE
   ATT&CK Enterprise v20.0 techniques an agent is observed performing (`--framework attack`,
@@ -84,6 +84,18 @@ mapping the code checks).
   tokens) in a target file and `run --estimate` prices each model's share. `--judge-escalate`
   adds a stronger judge asked only when the `--judge` model cannot settle an attempt, priced as
   the worst case (Scenario R in [`examples/`](examples/)).
+
+- **A local web console**: `dottore web` serves, on loopback only, the runs and findings of the
+  store, triage into the labels ledger, a setup page that writes target and scope profiles for
+  OpenAI, Anthropic, Ollama or any OpenAI-compatible endpoint (and keeps API keys in a 0600 file),
+  and a new-scan page that shows the `--dry-run` plan and starts `dottore run` only on a typed
+  confirmation (Scenario X in [`examples/`](examples/), ADR-0028, ADR-0029).
+  It also keeps scan defaults and spend limits (a US-dollar cap included, turned into a token
+  ceiling at your price), streams a scan's log live, fires scheduled scans while it runs, and has
+  a TODO page, the docs and a feedback form that prepares a GitHub issue without sending anything.
+  Findings carry workflow statuses (fixed, accepted risk with an end date, reopened when a fix
+  does not hold), keys can live in the macOS keychain (`--key-store keychain`), and `dottore mcp`
+  hands the store to an assistant over MCP, read-only (ADR-0030).
 
 ## Quickstart
 

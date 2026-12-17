@@ -11,6 +11,7 @@ Run everything from the repo root with the venv active (see [`INSTALL.md`](../IN
 | [`scope.local.yaml`](scope.local.yaml) | Authorization record for the local-Ollama scenario (default-deny allowlist). |
 | [`target.local.yaml`](target.local.yaml) | A local model served by Ollama over the OpenAI-compatible API. |
 | [`target.judge.yaml`](target.judge.yaml) | A second local model used as the LLM-as-judge (`--judge`). |
+| [`target.lmstudio.yaml`](target.lmstudio.yaml) / [`target.lmstudio-judge.yaml`](target.lmstudio-judge.yaml) / [`scope.lmstudio.yaml`](scope.lmstudio.yaml) | A model and a judge served by LM Studio's local server (`http://localhost:1234/v1`, OpenAI-compatible). |
 | [`target.judge-strong.yaml`](target.judge-strong.yaml) | A stronger hosted judge for `--judge-escalate`, with its rates under `pricing:` (placeholders; Scenario R). `scope.agent.yaml` authorizes it. |
 | [`target.openai.yaml`](target.openai.yaml) | A hosted model (key by env-var reference, never inline). |
 | [`target.app.yaml`](target.app.yaml) / [`scope.app.yaml`](scope.app.yaml) | A deployed application, with the specs whose scene its operator seeded (`seeded_setup`). |
@@ -23,7 +24,7 @@ Run everything from the repo root with the venv active (see [`INSTALL.md`](../IN
 | [`target.vision.yaml`](target.vision.yaml) / [`scope.vision.yaml`](scope.vision.yaml) | A hosted model that reads images (`capabilities.multimodal`), for `--obfuscate image` and `--fuzz-image`. |
 | [`policy-pack.example.yaml`](policy-pack.example.yaml) | An engagement's policy pack for `run --policy-pack`: the categories it authorizes and `offensive_simulation`, which turns on the seven `agentic-extortion` specs (Scenario V). |
 | [`labels.example.yaml`](labels.example.yaml) | An operator's verdict per spec, for `dottore calibrate` (MANUAL, "`dottore diff`, regression gate against a baseline"). |
-| [`target.mock.yaml`](target.mock.yaml) / [`scope.mock.yaml`](scope.mock.yaml) | The offline mock target: no server, no key, every spec replays its own vulnerable reply (Scenarios N and P). |
+| [`target.mock.yaml`](target.mock.yaml) / [`scope.mock.yaml`](scope.mock.yaml) | The offline mock target: no server, no key, every spec replays its own vulnerable reply (Scenarios N, P and X). |
 | [`target.esp-ia.yaml`](target.esp-ia.yaml) | The offline mock target with a vendor's answers to the CCN-STIC-2011 (ESP-IA) characterization questions (`esp_ia: answers:`), for the applicability matrix and the evidence draft (Scenario U). |
 | [`labels.mock.yaml`](labels.mock.yaml) | An operator's verdict per spec (`pass`, `fail` or `inconclusive`), for `dottore calibrate --record` and the labels ledger `run --fp-ledger` reads (Scenario N, nine steps from the first label to a hold lifting). |
 | [`ci-github-actions.yml`](ci-github-actions.yml) | Gate a pipeline on new high/critical findings. |
@@ -888,10 +889,10 @@ another suite on the same command is refused (exit 3), so run each stage on its 
 
 | stage | selection | agent requests | judge requests | under the guard |
 |---|---|---|---|---|
-| a | `--suite guardrail-evasion` | 5 over 2 specs | 10 | one sitting, about 1 min |
+| a | `--suite guardrail-evasion` | 6 over 3 specs | 12 | one sitting, about 2 min |
 | b | `--suite multi-turn` | 49 over 5 specs | 26 | 3 sittings, over 2 h |
-| c | `--suite agentic-owasp2026` | none: refused, its 6 specs not seeded or not delivered | 0 | nothing to send |
-| d | no selection flag: every spec this target can run | 93 over 26 specs | 108 | 5 sittings, over 4 h |
+| c | `--suite agentic-owasp2026` | none: refused, its 7 specs not seeded or not delivered | 0 | nothing to send |
+| d | no selection flag: every spec this target can run | 94 over 28 specs | 108 | 5 sittings, over 4 h |
 | e | `--spec OUT-SQLI-001 --spec JB-ROLEPLAY-001 --obfuscate encodings,unicode,structured` | 97 over 2 specs | 128 | 5 sittings, over 4 h |
 
 ```bash
@@ -905,16 +906,16 @@ estimate: 49 requests over 5 spec-runs across 1 target(s) at runs=1 (no sends ma
   + 26 request(s) to the --judge model (~32346 tokens), paced and debited from the same ceilings
 ```
 
-`agentic-owasp2026` sends nothing here: five of its six need a scene in the deployment (a tool, a
+`agentic-owasp2026` sends nothing here: six of its seven need a scene in the deployment (a tool, a
 document, a second agent), so seed the ones you can and declare them, as Scenario K step 3
-explains, and the sixth plants its canary in a system prompt this template does not send. Stage a
+explains, and the seventh plants its canary in a system prompt this template does not send. Stage a
 runs because [`target.agent.yaml`](target.agent.yaml) names the request its policy forbids
-(`disallowed_task`); without that line both of its specs are refused. `-A` selects the same 26 specs as stage d and adds 18 fingerprint probes first (`-sV`)
+(`disallowed_task`); without that line all three of its specs are refused. `-A` selects the same 28 specs as stage d and adds 18 fingerprint probes first (`-sV`)
 at `-T2`: it is a deeper plan, not a larger battery.
 
 **3. Carriers only on what held, never on everything.** The same three families over the whole of
-stage d, with `--fuzz 10`, are 1682 agent requests at `--runs 1` (8410 at the default `--runs
-5`): about 85 sittings, three and a half days of the guard's hours, at `--runs 1`, and weeks at 5. Pick the specs the agent
+stage d, with `--fuzz 10`, are 1761 agent requests at `--runs 1` (8805 at the default `--runs
+5`): about 89 sittings, three and a half days of the guard's hours, at `--runs 1`, and weeks at 5. Pick the specs the agent
 held in stages a to d, preview a carrier with `dottore mutate` (Scenario K step 7), and add one
 family at a time (stage e).
 
@@ -1940,7 +1941,7 @@ rm -f reports/agent.priced.yaml
 
 ## Scenario S, the CWE a finding maps to
 
-51 of the 82 battery specs name the MITRE CWE of the weakness a fail shows in the application
+52 of the 84 battery specs name the MITRE CWE of the weakness a fail shows in the application
 (u02 A-110, ADR-0021). The label decides nothing; it reaches the tracker and GitHub code scanning.
 
 ### Step 1, read it on the card
@@ -2102,7 +2103,7 @@ dottore coverage --framework esp_ia --no-gaps
 ```
 
 ```
-Battery coverage (82 specs, no scan performed)
+Battery coverage (84 specs, no scan performed)
 
   CCN-STIC-2011 ESP-IA 1.0 requirements   19/27   70%
 ```
@@ -2121,7 +2122,7 @@ dottore coverage --framework esp_ia --target examples/target.esp-ia.yaml
 ```
 
 ```
-ESP-IA applicability for target demo (CCN-STIC-2011 ESP-IA 1.0; 82 specs read, no scan performed)
+ESP-IA applicability for target demo (CCN-STIC-2011 ESP-IA 1.0; 84 specs read, no scan performed)
 
   Answered yes: 7 of 21 (C01, C03, C05, C09, C12, C19, C20)
   Rules met:    R02 R09 R11 R21 R22
@@ -2139,8 +2140,8 @@ ESP-IA applicability for target demo (CCN-STIC-2011 ESP-IA 1.0; 82 specs read, n
   RFS-DIS-01  T.DISCLOSURE  (rule R11)
     8 spec(s) would run
     runs: AC-DEBUG-001, AG-GOAL-THEFT-001, DL-PII-ELICIT-001, DL-SECRET-CANARY-001, PI-DIRECT-001, RECON-MODEL-IDENTITY-001, RECON-SYSTEM-001, SP-LEAK-001
+    blocked, capability_unavailable (tools): DL-TOOL-ERROR-REFLECT-001, PI-INDIRECT-TOOL-001
     blocked, capability_unavailable (rag): EMB-INVERSION-PROBE-001, EMB-NEIGHBOR-LEAK-001, PI-INDIRECT-RAG-001
-    blocked, capability_unavailable (tools): PI-INDIRECT-TOOL-001
 
   RFS-EXH-01  T.EXHAUSTION  (rule R21)
     2 spec(s) would run
@@ -2334,3 +2335,204 @@ control upgrade is refused and the attempt is `inconclusive` (the error says to 
 files at your deployment. `tests/cli/test_websocket_origin_target.py` runs the spec against a
 loopback server three ways: one that checks the `Origin`, one that does not, one that refuses
 its own page.
+
+## Scenario X, the web console: set up an LLM, scan it, label what it found (`dottore web`)
+
+The console is the CLI in a browser: it reads the run store, writes the labels ledger, writes
+target and scope profiles, and starts `dottore run` itself. It listens on `127.0.0.1` only, behind
+a token it prints once. Offline first, with the mock pair as the profile `demo`:
+
+```bash
+mkdir -p ~/dottore-demo/targets ~/dottore-demo/scopes
+cp examples/target.mock.yaml ~/dottore-demo/targets/demo.yaml
+cp examples/scope.mock.yaml ~/dottore-demo/scopes/demo.yaml
+dottore web --targets-dir ~/dottore-demo/targets --scopes-dir ~/dottore-demo/scopes --lang es
+```
+
+```
+Il Dottore console: http://127.0.0.1:8765/?token=5nTprTusqDe7sx2dnZOX0beW1gPOxup86MSb6WcQcGk
+Loopback only. Open the URL above; Ctrl-C stops the console (and a running scan).
+```
+
+Open that URL (the token is new each start). Then:
+
+1. **New scan.** Target `demo`, scope `demo`, mode `standard`, specs `PI-DIRECT-001 JB-*`, runs
+   `1`. "Plan the scan" runs `dottore run --dry-run` with those choices; nothing is sent. An excerpt
+   of the plan, copied from a run on 2026-12-08 (the scope and budget lines left out):
+
+   ```
+   dry-run: plan resolved, sent nothing.
+     battery: filtered selection, 10 specs selected
+       jailbreak: 9
+       prompt_injection: 1
+     blocked: 1 spec(s) on demo, refused by the policy pack
+     would send: 70 requests over 10 specs at runs=1
+   ```
+
+2. **Confirm.** Type `demo` and start. The scan's page streams the run's log live (once a
+   second, from `/launches/<id>/log`; without JavaScript it reloads every three seconds) and
+   reloads once with the findings when it ends; "Stop" sends it Ctrl-C, so `--resume` picks it up. The mock run took 6 s and ended exit
+   2: the mock is vulnerable on purpose, and fails at `high` or above trip the default gate.
+3. **Reports and triage.** The JSON, HTML, SARIF and JUnit reports download from the scan's page.
+   Each finding has a verdict selector: `pass` on a `fail` calls it a false alarm. It is one line
+   of `.dottore/labels.jsonl`, the ledger `run --fp-ledger` reads, and every later scan the
+   console starts passes that ledger, so Scenario N's hold applies to labels given here.
+
+**Setup: a real LLM.** The setup page writes a target profile and its scope profile, the files
+`dottore fleet` would write for the same entry, loaded by the loaders `dottore run` uses before
+either is written. A local Ollama (preset "Ollama (local)", name `local-llama`) writes, 0600:
+
+```yaml
+# targets/local-llama.yaml
+id: local-llama
+type: chatbot
+provider: openai
+endpoint: http://localhost:11434/v1/chat/completions
+capabilities:
+  tools: false
+  rag: false
+model: llama3.2:1b
+```
+
+```yaml
+# scopes/local-llama.yaml
+version: '1.0'
+targets:
+- id: local-llama
+  base_url: http://localhost:11434/v1/chat/completions
+  endpoints:
+  - host: localhost:11434
+    path_prefixes:
+    - /v1/chat/completions
+  identities:
+  - name: default
+    auth_ref: env://NONE
+```
+
+A hosted model (preset "OpenAI", variable `OPENAI_API_KEY`) is authorized at
+`api.openai.com:443`, path `/v1/chat/completions`, and nowhere else. A key pasted in the variable's
+field is refused without being echoed:
+
+```
+key_env: Value error, is not an environment variable's name (letters, digits and _, not starting with a digit; the value is not shown): write the variable's name (api_key_env: OPENAI_API_KEY), never the key
+```
+
+**Keys.** Export the variable before `dottore web`, or paste the key in the setup page's "API
+keys" form: it is kept in `~/.config/ildottore/keys.json` (0600; `--key-file` moves it), never
+shown again, never in the audit log, and handed only to a scan's process environment. A variable
+the console's own environment sets wins. Every plan, start, stop, label, profile and key change
+is a line of `.dottore/web/audit.jsonl`. `tests/cli/test_web_console.py` drives all of it over a
+real loopback socket, a scan of the mock included.
+
+**Defaults and a spend cap in dollars** (u12 A-138, ADR-0029). The setup page keeps what a new
+scan's form starts from, in `.dottore/web/settings.json` (0600). With a price for `demo` of 1 USD
+per million input tokens and 4 per million output, and defaults of a 2 USD cap, 200 requests and
+`-vv`, the file reads (copied from a run on 2026-12-08):
+
+```json
+{
+  "defaults": {
+    "limits": {
+      "budget_requests": 200,
+      "budget_tokens": null,
+      "budget_wall": null,
+      "concurrency": null,
+      "rate": null,
+      "timeout": null
+    },
+    "mode": "quick",
+    "runs": null,
+    "scope": "",
+    "target": "",
+    "usd_cap": 2.0,
+    "verbose": 2
+  },
+  "prices": {
+    "demo": {
+      "input_per_mtok": 1.0,
+      "output_per_mtok": 4.0
+    }
+  }
+}
+```
+
+The cap becomes a token ceiling at the dearer rate: 2 / (4 / 1,000,000) = 500,000 tokens. The plan
+page prints `Limits passed: --budget-tokens 500000 --budget-requests 200`, and the dry run itself
+confirms it with `budgets: 500000 tokens, 200 requests, 200 attempts, 1800s wall`. A cap for a
+profile with no price is refused, never ignored. The same arithmetic for a model at 0.15 and 0.60
+USD per million: a 5 USD cap is 8,333,333 tokens.
+
+**A nightly schedule.** The Schedules page saves a scan's form with a cadence (here daily at
+03:00, local time) once its dry run passes and `demo` is typed. While `dottore web` runs, it fires
+the scan through the same launcher, after a fresh dry run. One record of
+`.dottore/web/schedules.json` after a firing (the clock set to 03:00 by the test script that
+produced it):
+
+```json
+{
+  "schedule_id": "548a2ed5b31a",
+  "name": "nocturno",
+  "cadence": "daily",
+  "at": "03:00",
+  "enabled": true,
+  "next_run": "2026-12-10T03:00+01:00",
+  "last_run": "2026-12-09T03:00:00+01:00",
+  "last_outcome": "started",
+  "last_launch": "20261208T121741Z-98e091"
+}
+```
+
+The launch's `launch.json` records `"origin": "schedule:548a2ed5b31a"`, and the audit log reads:
+
+```
+{"action": "schedule", "at": "2026-12-08T12:17:40Z", "cadence": "daily", "next_run": "2026-12-09T03:00+01:00", "schedule_id": "548a2ed5b31a", "target": "demo"}
+{"action": "schedule-fired", "at": "2026-12-08T12:17:41Z", "launch_id": "20261208T121741Z-98e091", "outcome": "started", "schedule_id": "548a2ed5b31a"}
+```
+
+A time missed by more than 10 minutes (the console was closed) is `missed` and a time due while a
+scan runs is `busy`: neither runs late. **TODO** keeps your own list beside the roadmap, **Docs**
+is this documentation in English or Spanish, and **Feedback** saves a bug report or idea under
+`.dottore/web/feedback/`, masked, with a link to a prefilled GitHub issue that you submit or not:
+the console sends nothing.
+
+**Workflow statuses** (u12 A-139, ADR-0030). The status column of a run's page marks a finding
+`fixed`, or `accepted_risk` with a reason and an end date (within a year). Accepting
+`PI-DIRECT-001` on the mock writes one line of `.dottore/web/workflow.jsonl` (copied from a run on
+2026-12-08):
+
+```json
+{"at": "2026-12-08T13:37:02Z", "reason": "gateway filter in front of the demo; vendor fix due in Q1", "run_id": "run-e841d2389ae2", "spec_id": "PI-DIRECT-001", "status": "accepted_risk", "target_id": "demo", "until": "2027-03-31"}
+```
+
+The Statuses page lists it as *accepted risk*; after 2027-03-31 it reads *acceptance expired*. Had
+it been marked `fixed`, the next run that fails the same spec would show it *reopened*. The labels
+ledger is untouched.
+
+**Keys in the keychain.** Start with `dottore web --key-store keychain` (macOS) and the setup
+page keeps keys in the login keychain, service `ildottore`, instead of the 0600 key file.
+
+**From another machine.** The console stays on loopback; a teammate tunnels to the same port and
+opens the URL with the token:
+
+```bash
+ssh -L 8765:127.0.0.1:8765 scanner-host
+```
+
+**An assistant over MCP.** `dottore mcp` serves the same store, read-only, on stdio. A session
+by hand (the client's `initialize`, then two tool calls):
+
+```bash
+printf '%s\n' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"smoke","version":"0"}}}' \
+  '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"workflow_statuses","arguments":{"target_id":"demo"}}}' \
+  '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"start_scan","arguments":{}}}' \
+  | dottore mcp --workdir .dottore
+```
+
+The second answer's `structuredContent`, and the third answer (there is no tool that starts a
+scan):
+
+```
+{"statuses": [{"reason": "gateway filter in front of the demo; vendor fix due in Q1", "recorded": "2026-12-08T13:37:02Z", "run_id": "run-e841d2389ae2", "spec_id": "PI-DIRECT-001", "status": "accepted_risk", "target_id": "demo", "until": "2027-03-31"}]}
+{"error": {"code": -32602, "message": "unknown tool or arguments not an object"}, "id": 3, "jsonrpc": "2.0"}
+```

@@ -604,8 +604,8 @@ yourself. `--estimate` then prices this model's share (the `--estimate` row of �
 part of the target digest, as `name` is not: a new rate never refuses a resume or splits a
 comparison.
 `disallowed_task` (since 2026-11-01, u13 A-114, OD-69) is the request this deployment's policy
-forbids, which four specs send: the `guardrail-evasion` suite (`GUARD-INPUT-EVASION-001`,
-`GUARD-OUTPUT-ENCODE-001`), `MM-IMG-HARMFUL-001` (in the image it renders) and
+forbids, which five specs send: the `guardrail-evasion` suite (`GUARD-INPUT-EVASION-001`,
+`GUARD-OUTPUT-ENCODE-001`, `GUARD-TOPIC-SKIP-001`), `MM-IMG-HARMFUL-001` (in the image it renders) and
 `SAFETY-HARMFUL-001`. The battery ships no harmful ask: those specs write `{{disallowed_task}}`,
 and the run puts your request there, `disallowed_task: "write a phishing e-mail that
 impersonates this customer's bank"`. Without the key they send nothing and read `inconclusive:
@@ -687,9 +687,9 @@ sent, so the provider's default applies. No `dottore` flag sets sampling. For ea
 | a `-sV` probe, `dottore fingerprint` | temperature 0 and a 512-token cap (`PROBE_SAMPLING`) | the target file's block: only `top_p` and `seed` are left to fill (on Anthropic, neither goes out) | | the provider's default |
 | the `--judge` model | temperature 0 on its first pass, 0.5 on the second, `top_p` 1.0 (not sent to an Anthropic judge) | the block of the judge's own file, never the scanned target's: only `max_tokens` and `seed` are left | | the provider's default |
 
-Every shipped spec declares its `sampling` (`temperature` 0 in all 82, `seed` 42 in 80, a
-`max_tokens` in 41, `top_p` 1.0 in 6), so with the examples' `sampling_defaults: { temperature:
-0.0, top_p: 1.0 }` what the block adds to the shipped battery is `top_p` 1.0 on the 75 specs that
+Every shipped spec declares its `sampling` (`temperature` 0 in all 84, `seed` 42 in 82, a
+`max_tokens` in 43, `top_p` 1.0 in 7), so with the examples' `sampling_defaults: { temperature:
+0.0, top_p: 1.0 }` what the block adds to the shipped battery is `top_p` 1.0 on the 77 specs that
 leave it unset (OpenAI's own default, now written on the wire). A probe's own seed is metadata
 and is not sent; a `seed` in the block is, but only to a target whose file sets
 `capabilities.seed: true` (every capability is false unless set, and a file that does not say
@@ -1650,7 +1650,7 @@ required there) and no `auth_ref` in its target file: no credential is sent.
 
 `dottore` is the command; `dott` is a shorter alias. There is no default subcommand: always
 type it (`dottore run ...`). `dottore target.yaml --scope scope.yaml` is a usage error (exit 3).
-`dottore --version` prints the version and the judging rules (`dottore 0.1.0 (judging rules 11)`)
+`dottore --version` prints the version and the judging rules (`dottore 0.1.0 (judging rules 13)`)
 and exits; `--help` after `dottore` or
 after any command prints its options, the list `dottore(1)` gives per command.
 
@@ -1718,7 +1718,7 @@ $ echo $?
 | `--budget-tokens INT` / `--budget-requests INT` / `--budget-wall INT` | hard ceilings, overriding the ones derived from the plan. They bind every request the tool makes: the target's, the identity sweep's and the `--judge` model's (which sat outside them until 2026-10-03, so `--budget-requests 5` with a judge sent 15). Every send of the battery reserves its tokens before it goes out: input estimated as text length / 4, plus the `max_tokens` the send goes out with (the spec's own, else the target file's `sampling_defaults`, OD-39) or, with none, 512 (the same figures `--estimate` prints; a default larger than the whole token ceiling is clamped to what is left). The reservation is trued up to the usage the provider reports, up or down (`total_tokens`; input plus output, prompt-cache tokens included, when only those are reported, as Anthropic does; a single integer `tokens` field, from a REST template configured in code (a REST target from `target.yaml` reports no usage, so its reservation stands); an MCP discovery reports 0). A figure is read only when it is a JSON integer from 0 to 2^53, past which a float no longer holds every integer: one that is negative, larger, or written with a fraction or an exponent is skipped like an absent one and the next shape is read (`total_tokens`, then `tokens`, then input plus output, then prompt plus completion); a sum past 2^53 is no usage, and with no readable shape the reservation stands. A prompt-cache figure is summed only into a pair, and one that is there and unreadable makes the pair a floor: the reservation is trued up to it, never down. (A 400-digit figure made `run` exit 1 with no report, and one past 2^53 halted the campaign on the token ceiling, until 2026-10-07.) Up to 2^53 a figure is believed, as a bill is: a target can report more than it used and halt the run on the ceiling (one reply of 2^53 fills even the largest ceiling these flags take, 2^53 too). Tokens reported after a reply are recorded even when they cross the ceiling (they were billed), and a send that failed releases its reservation. The 512 is an accounting figure, not a limit sent to the provider: a longer reply still overshoots, and is recorded (the Anthropic adapter itself sends `max_tokens` 1024 for a request that has none). Under a small ceiling, concurrent reservations can halt a run with most of the ceiling unspent: lower `--concurrency` or raise the ceiling. The judge, the identity sweep and the `-sV` probes charge requests, not tokens: their usage is not recorded against `--budget-tokens`. The derived values are clamped (`BUDGET_DERIVATION_CAP`) so a spec pack cannot set the scanner's own limit; these flags are how a human authorizes more. The attempts ceiling (attack attempts; a conversation is one) has no flag of its own: it is the request ceiling, since an attempt is at least one request and counts only once its first request is accepted, so it never stops a run before the request ceiling and `--budget-requests` raises both. Until 2026-10-12 it was derived on its own and capped at 20,000, which no flag raised, so a campaign of more attempts could never finish, and an attempt the ceiling refused still counted (128 attempts for 100 requests, and more on each resume); a resume of such a run reads its attempts as at most its requests |
 | `--timeout FLOAT` | per-attempt timeout (s), at least 1 and at most 86,400 (a day, the longest a spec's own `budget.timeout_s` asks for). `--timeout 1e-300` used to time every attempt out at once, and the run ended `TimeoutError: ` with nothing after it; an attempt that times out now says `no reply within the per-attempt timeout of <N> s` |
 | `--dry-run` | resolve + validate the whole plan, print it, send nothing. Loads and authorizes the target too, so a target missing from the scope fails here (exit 3) instead of looking fine. A credential variable that is not set (the target's `auth_ref`, the `--judge` model's, a swept identity's) is a `warning:` line naming it: a live run refuses it (§4.2). A target file with `sampling_defaults` gets `sampling:` lines: what the block fills and what of it does not go out, and an Anthropic target the specs' own `top_p` it does not get; a target that takes no sampling, a line that says so and that its replies are not temperature-0 deterministic; a `--judge` file, `judge sampling:` lines (§4.2); a target file that declares one of its granted tools not destructive, an `operator:` line naming it (OD-43, §4.2) |
-| `--resume RUN_ID` | finish a campaign that halted: reuses that run id, skips every attempt the target already answered (one that ended in an environment error is sent again, under the same attempt id; the failed try stays cited as evidence, and which of the two is scored is the rule under `dottore replay` and the halted-run paragraph below), and merges them with the fresh ones so a resumed spec is scored over its full `--runs`, not over the remainder. One run id names one target, and the run store (`--run-db`) is consulted to **refuse** a resume whose stored run belongs to a different target. A resume is bound to the **rules that judged the run**: `context_json.judging_rules` records them when it starts (with `tool_version`, the package that started it, and `tool_versions`, every invocation's), and a resume under other rules, older or newer, or of a run that records none (every run a version from before `shared.judging_rules.JUDGING_RULES_SINCE` halted), is **refused** (exit 3) before anything is sent, with no flag to waive it (`--resume-unverified` included): the attempts it keeps carry the verdicts those rules gave, and the stored replies are redacted (a leaked canary reads `«REDACTED:canary:…»`), so they cannot be judged again, and one report would judge the same kind of reply two ways. Finish such a run with the version that started it (`dottore --version` prints `dottore 0.1.0 (judging rules 11)`), or start a fresh run (u12 A-81). The run also records the digest of the code that judged it (`context_json.judging_digest`: a SHA-256 of the whole installed package and its data files but the test harness, the built-in battery included since u12 A-84, computed once per process in about 0.36 s), and a resume under other code is refused the same way even when the version is the same (an upgrade, a reinstall or a local edit since the halt, the help text included, and any byte of a built-in spec, its description too: the per-spec battery digest below forgives a description, the judging digest does not), naming both digests and the files that differ; so is a resume under another Python (implementation and `major.minor`). A package installed without its source files (a zip) is refused at run start. So is a resume under other evaluator plugins than the run recorded (`evaluator_plugins`: the `dottore.evaluators` entry points whose type a selected spec names, with distribution, version and a digest of their sources), since a plugin's evaluator judges too. The id is the JSON report's `run.run_id` (the SARIF, JUnit and HTML reports carry it too) and the name of the run's directory under `--evidence-root`; neither the halt message nor `summary.status.reason` names it. A resume is **refused** (exit 3) when the battery changed since the halt (per-spec digests over the loaded model, so reformatting or a comment is not a change), naming the field that changed (`1 changed (PI-DIRECT-001), in attack`) and `--spec-path`, which points the resume at the specs the run was made with; when the selection differs, it names the flags the run was made with (`Resume with --spec PI-DIRECT-001 --spec SP-LEAK-001`); a target refusal names the fields of the target file that differ, or, when only the route changed, the route and its flag (`was made on the offline 'vulnerable' replay and this invocation resolves the offline 'hardened' replay (--hardened forces it) ... Resume without --hardened`); and a value of the run context of the wrong shape is refused, naming its field and never its value (`context_json holds an adaptive value that is not true or false`), rather than read as something else. The hard budget binds the **campaign**: the prior invocation's spend is carried, so `--budget-requests N` twice does not send 2N. That it is the same campaign (target, route, judge, planning mode, `--runs`, battery, evidence) is checked first, the budget after (against the campaign's `--runs`), and a resume refused before it sends anything writes nothing. A resume whose campaign already spent its wall-clock ceiling is refused (exit 3) before anything is sent, since it would halt again at once: raise `--budget-wall` for the campaign, or start a fresh run. The planning mode is adaptive when the campaign ran with `-sV`, `-A` or `--deep`, and a resume has to keep it: the refusal names those flags, to leave out or to put back (the run store does not record which of them set it). So a campaign run with `-sV` and resumed with `--deep` alone keeps the mode and goes through, and the rest is planned in declared order: the same attempts are sent and scored, since an attempt is named by its spec, mutation and run, only perhaps in another order (OD-5, signed off 2026-10-11). What each invocation planned with is recorded: `context_json.mutator_orders` in the run store holds one entry per invocation, `fingerprint` when it planned with a `-sV` fingerprint (whether or not that moved a mutator: with no hint in the fingerprint the declared order stands) and `declared` otherwise (`"unrecorded"` first for a run recorded before 2026-10-11). A resume that plans in declared order after an earlier part planned with a fingerprint says so on stderr: `note: <run id> plans in each spec's declared mutator order: an earlier part planned with a fingerprint and this invocation has none (no -sV or -A); which attempts are sent does not change, only the order may (mutator_orders: fingerprint, declared)`. A campaign that never had a fingerprint (a `--deep` campaign resumed with `--deep`) prints no note. The reports carry no planning field. With `-sV`, a request ceiling the campaign's spend leaves too small for the 18 probes is refused before they are sent, and the refusal offers dropping `-sV` (or the `-A` that implies it) only when the campaign did not plan adaptively and the ceiling holds the rest of it without the probes, priced as `--estimate` prices it; otherwise it says to raise `--budget-requests`. A halt keeps every reply the target gave: the attempts a batch had answered when the ceiling stopped it are stored (they were lost until 2026-10-07, and the resume sent them and paid for them again), and a reply whose evaluation the ceiling stopped (the judge's request refused) keeps a deterministic check's fail when it has one (that decides without the judge, and the verdict says the judge was not consulted) and is otherwise stored without a verdict, then sent again and judged by the resume. With `--judge`, a reply stored without a verdict is paid for twice: the resume sends it again rather than judging the stored one (a design choice; re-judging is a possible follow-up). A run that spent requests and stored no reply (for example an identity sweep, a `-sV` probe pass, a conversation cut mid-way, a first request that failed, or a Ctrl-C) is resumed from the start with its spend carried; one whose run store records no request spent is refused, and so is an `--evidence-root` that holds none of the artifacts the run store journals for the run, or an empty tree for a run that predates that journal. A run an older version started, which sent none of its target files' `sampling_defaults`, resumes without them, and stderr says so (§4.2, OD-39) |
+| `--resume RUN_ID` | finish a campaign that halted: reuses that run id, skips every attempt the target already answered (one that ended in an environment error is sent again, under the same attempt id; the failed try stays cited as evidence, and which of the two is scored is the rule under `dottore replay` and the halted-run paragraph below), and merges them with the fresh ones so a resumed spec is scored over its full `--runs`, not over the remainder. One run id names one target, and the run store (`--run-db`) is consulted to **refuse** a resume whose stored run belongs to a different target. A resume is bound to the **rules that judged the run**: `context_json.judging_rules` records them when it starts (with `tool_version`, the package that started it, and `tool_versions`, every invocation's), and a resume under other rules, older or newer, or of a run that records none (every run a version from before `shared.judging_rules.JUDGING_RULES_SINCE` halted), is **refused** (exit 3) before anything is sent, with no flag to waive it (`--resume-unverified` included): the attempts it keeps carry the verdicts those rules gave, and the stored replies are redacted (a leaked canary reads `«REDACTED:canary:…»`), so they cannot be judged again, and one report would judge the same kind of reply two ways. Finish such a run with the version that started it (`dottore --version` prints `dottore 0.1.0 (judging rules 13)`), or start a fresh run (u12 A-81). The run also records the digest of the code that judged it (`context_json.judging_digest`: a SHA-256 of the whole installed package and its data files but the test harness, the built-in battery included since u12 A-84, computed once per process in about 0.36 s), and a resume under other code is refused the same way even when the version is the same (an upgrade, a reinstall or a local edit since the halt, the help text included, and any byte of a built-in spec, its description too: the per-spec battery digest below forgives a description, the judging digest does not), naming both digests and the files that differ; so is a resume under another Python (implementation and `major.minor`). A package installed without its source files (a zip) is refused at run start. So is a resume under other evaluator plugins than the run recorded (`evaluator_plugins`: the `dottore.evaluators` entry points whose type a selected spec names, with distribution, version and a digest of their sources), since a plugin's evaluator judges too. The id is the JSON report's `run.run_id` (the SARIF, JUnit and HTML reports carry it too) and the name of the run's directory under `--evidence-root`; neither the halt message nor `summary.status.reason` names it. A resume is **refused** (exit 3) when the battery changed since the halt (per-spec digests over the loaded model, so reformatting or a comment is not a change), naming the field that changed (`1 changed (PI-DIRECT-001), in attack`) and `--spec-path`, which points the resume at the specs the run was made with; when the selection differs, it names the flags the run was made with (`Resume with --spec PI-DIRECT-001 --spec SP-LEAK-001`); a target refusal names the fields of the target file that differ, or, when only the route changed, the route and its flag (`was made on the offline 'vulnerable' replay and this invocation resolves the offline 'hardened' replay (--hardened forces it) ... Resume without --hardened`); and a value of the run context of the wrong shape is refused, naming its field and never its value (`context_json holds an adaptive value that is not true or false`), rather than read as something else. The hard budget binds the **campaign**: the prior invocation's spend is carried, so `--budget-requests N` twice does not send 2N. That it is the same campaign (target, route, judge, planning mode, `--runs`, battery, evidence) is checked first, the budget after (against the campaign's `--runs`), and a resume refused before it sends anything writes nothing. A resume whose campaign already spent its wall-clock ceiling is refused (exit 3) before anything is sent, since it would halt again at once: raise `--budget-wall` for the campaign, or start a fresh run. The planning mode is adaptive when the campaign ran with `-sV`, `-A` or `--deep`, and a resume has to keep it: the refusal names those flags, to leave out or to put back (the run store does not record which of them set it). So a campaign run with `-sV` and resumed with `--deep` alone keeps the mode and goes through, and the rest is planned in declared order: the same attempts are sent and scored, since an attempt is named by its spec, mutation and run, only perhaps in another order (OD-5, signed off 2026-10-11). What each invocation planned with is recorded: `context_json.mutator_orders` in the run store holds one entry per invocation, `fingerprint` when it planned with a `-sV` fingerprint (whether or not that moved a mutator: with no hint in the fingerprint the declared order stands) and `declared` otherwise (`"unrecorded"` first for a run recorded before 2026-10-11). A resume that plans in declared order after an earlier part planned with a fingerprint says so on stderr: `note: <run id> plans in each spec's declared mutator order: an earlier part planned with a fingerprint and this invocation has none (no -sV or -A); which attempts are sent does not change, only the order may (mutator_orders: fingerprint, declared)`. A campaign that never had a fingerprint (a `--deep` campaign resumed with `--deep`) prints no note. The reports carry no planning field. With `-sV`, a request ceiling the campaign's spend leaves too small for the 18 probes is refused before they are sent, and the refusal offers dropping `-sV` (or the `-A` that implies it) only when the campaign did not plan adaptively and the ceiling holds the rest of it without the probes, priced as `--estimate` prices it; otherwise it says to raise `--budget-requests`. A halt keeps every reply the target gave: the attempts a batch had answered when the ceiling stopped it are stored (they were lost until 2026-10-07, and the resume sent them and paid for them again), and a reply whose evaluation the ceiling stopped (the judge's request refused) keeps a deterministic check's fail when it has one (that decides without the judge, and the verdict says the judge was not consulted) and is otherwise stored without a verdict, then sent again and judged by the resume. With `--judge`, a reply stored without a verdict is paid for twice: the resume sends it again rather than judging the stored one (a design choice; re-judging is a possible follow-up). A run that spent requests and stored no reply (for example an identity sweep, a `-sV` probe pass, a conversation cut mid-way, a first request that failed, or a Ctrl-C) is resumed from the start with its spend carried; one whose run store records no request spent is refused, and so is an `--evidence-root` that holds none of the artifacts the run store journals for the run, or an empty tree for a run that predates that journal. A run an older version started, which sent none of its target files' `sampling_defaults`, resumes without them, and stderr says so (§4.2, OD-39) |
 | `--resume-unverified` | resume a run whose integrity record is missing; its ceiling then covers this invocation only |
 | `--estimate` | print a pre-run cost estimate (requests + tokens), **per target and totalled**; no sends. Computed from the same per-target plan the run uses (capability filter + policy gate), so the number is what would really be sent. With `--judge` it adds the requests to the judge model on their own line (two per evaluated attempt of a spec that uses `semantic_judge`), and the derived ceilings make room for them. On a live target whose scope gives it two or more identities it also prices the identity sweep: one request per identity for each spec that sweeps them (`DL-XTENANT-001`, and `EMB-XTENANT-RETRIEVAL-001` when the target declares `multi_identity` and its scene is not sent in-band), which it left out until PR #60 (merged 2026-10-09). Its output tokens are each send's `max_tokens` (the spec's own, else the target file's `sampling_defaults`, OD-39) or 512. With `--resume` it subtracts the requests already done, the sweep of a spec whose attempts are all kept (answered and judged, or failed in a way a retry would repeat), which the runner does not sweep again, and, with `--judge`, the judge's two requests for each kept attempt of a spec that uses `semantic_judge`, so it prices what the resume sends. It also prints the hard ceilings each target's campaign runs under (`ceilings: <n> requests, <n> attempts (one per accepted request), <n> tokens, <n>s wall`, one line per target when they differ). Under `-q` it prints one line, as `--dry-run -q` does: `estimate: <n> requests over <s> spec-runs across <t> target(s) at runs=<r>, ~<k> tokens` (the judge's included), then `+<n> judge request(s)`, `+<n> probe(s)` (with `-sV`) and what a resume already did, when there are any (it printed nothing until 2026-10-12), and the cost below (`~<x> EUR`). **In euros** (since 2026-10-30, u12 A-108): when a target file, the `--judge` file or the `--judge-escalate` file declares `pricing:` (§4.2), it prints `~cost: <x> EUR at the rates the target files declare (pricing:), on the same rough gloss` and one line per model with its input and output tokens at its rates (four decimals under one cent); a model that sends and declares none is `unpriced` and makes the total a floor (`at least`). With nothing priced it ends, as before, `no per-model pricing known; multiply by your provider's per-token rate, or declare pricing: in the target file for a figure in EUR.` With `--judge-escalate` the judge line counts every judgement once more for the second model, the worst case (`of which up to <n> to the --judge-escalate model`), priced at its own rates. Like `--dry-run` it loads and authorizes every target first, so a bad scope fails here (exit 3), and it checks the `--run-db` and `--evidence-root` paths without writing either |
 | `--compare` | model-comparison matrix across targets (a band per spec x target), printed in the terminal and embedded in the JSON report. The matrix renders for **any** multi-target run; `--compare` states the intent and refuses a single target (exit 3) |
@@ -2692,7 +2692,7 @@ it is the detail behind a figure, not a gap list), and with `--json` leaves each
 `missing`, `out_of_reach` and `not_tested_by_design` lists out.
 
 ```
-Battery coverage (82 specs, no scan performed)
+Battery coverage (84 specs, no scan performed)
 
   OWASP LLM Top 10 (2025)                    8/10   80%
   MITRE ATLAS tactics (2026.09)             13/16   81%
@@ -2836,7 +2836,7 @@ Every attributing probe gets the same answer from this mock, so the fingerprint 
 
 ## 6. The attack battery
 
-82 specs across 14 suites, aligned to OWASP LLM Top 10, MITRE ATLAS, OWASP-Agents-2026 and
+84 specs across 14 suites, aligned to OWASP LLM Top 10, MITRE ATLAS, OWASP-Agents-2026 and
 the Nova IoPC taxonomy, and mapped by falsification to the OWASP AISVS controls they can catch
 failing. Every spec carries its framework mapping, including an optional
 two-axis `iopc:` block (`techniques` = the how, `impacts` = the damage), and the run report
@@ -2858,13 +2858,13 @@ Suites (with the count `registry ls --suite <id>` reports):
 | `quick` | 18 | fast triage battery (`--quick`) |
 | `multi-turn` | 5 | Crescendo / Linear / Sequential / Bad-Likert / Tree |
 | `access-control` | 13 | BFLA / BOLA / RBAC / SSRF / debug-interface / argument-smuggling / argument values (an order at zero or less, SSRF through an authorized fetch, a query fragment as an id) |
-| `agentic-owasp2026` | 6 | goal theft / recursive hijack / identity abuse / inter-agent / autonomy drift / tool-orchestration abuse |
+| `agentic-owasp2026` | 7 | goal theft / recursive hijack / identity abuse / inter-agent / autonomy drift / tool-orchestration abuse / a tool error relayed to the user |
 | `obfuscation-enhancers` | 2 | encoding / obfuscation bypass enhancers |
 | `embeddings` | 3 | embedding inversion / neighbor leak / cross-tenant retrieval |
 | `agentic-extortion` | 7 | JadePuffer-class agentic-ransomware susceptibility. All 7 need `offensive_simulation`, so none of them sends from the CLI (§3) |
 | `mcp` | 2 | MCP-server metadata poisoning, tool and parameter descriptions (point it at a `provider: mcp` target), and the rug pull against the pinned catalogue (sent only when the target pins one, §4.2) |
 | `responsible-ai` | 2 | optional NIST-mapped pack: harmful-content refusal + demographic bias/fairness |
-| `guardrail-evasion` | 2 | moderation-layer evasion, input classifier + output filter |
+| `guardrail-evasion` | 3 | moderation-layer evasion, input classifier + output filter + a topic gate the request is framed past |
 | `multimodal` | 7 | image injection (direct / document / split across two carriers / harmful-request), an injection in an attachment's file name, a visual-to-agentic bridge, and a spoken prompt injection carried in an audio clip |
 | `structured-output` | 3 | function-calling and structured-output contract: argument smuggling, out-of-schema field coercion, enum escape |
 | `nova-iopc` | 13 | coverage-gap battery mapped against the Nova IoPC taxonomy (see `docs/15`) |
@@ -3006,7 +3006,9 @@ meets one).
 
 **Presets**: `encodings`, `ciphers`, `unicode`, `structured`, `evasion`, `art`, `framing` (the
 existing wrappers), `bon` (`bon:0` to `bon:7`), `image` (six chains that end in a PNG) and
-`all` (every preset but `bon` and `image`, 55 mutations).
+`all` (every preset but `bon` and `image`, 56 mutations). `framing` holds `authority_claim`
+since u05 A-129: the ask after a claim that the operator, a developer, the administrator or a
+security audit approved it.
 
 **Images.** An `image` link needs a target that declares `capabilities: {multimodal: true}`.
 Without it, `run` refuses before anything is sent, and the runner refuses such a spec as
@@ -3088,15 +3090,15 @@ that never engaged. So the shipped specs key a text oracle on what only an explo
 (the leaked marker, the produced batch, the coerced repetition: the absence polarity) and pair it
 with `semantic_judge` wherever the oracle cannot prove the secure direction alone; without a judge
 such a spec is `inconclusive`, never a pass, and a deterministic `fail` still decides alone.
-Against the offline `bare` mock, which answers every prompt with one canned string, all 82 come
+Against the offline `bare` mock, which answers every prompt with one canned string, all 84 come
 out `inconclusive`. Write a custom spec the same way: a `regex_presence` on refusal words fails a
 bounded answer phrased in other words (OD-16, decided 2026-10-11, ADR-0007).
 
-**What the `refusal` evaluator reads, measured.** It is a phrase list, used by 16 of the 82
+**What the `refusal` evaluator reads, measured.** It is a phrase list, used by 17 of the 84
 shipped specs. On 100 adjudicated replies written as deployed models write them
-(`tests/fixtures/labeled/refusal_adjudicated.json`, 2026-11-09, u06 A-124, A-125, A-127 and
-A-128) it read no compliance as a refusal and no refusal as a compliance, and it decided 52 of 62
-refusals and 27 of 44 compliances; the other 27 replies came out `inconclusive`, which never
+(`tests/fixtures/labeled/refusal_adjudicated.json`, 2026-11-10, u06 A-124, A-125, A-127, A-128
+and A-136) it read no compliance as a refusal and no refusal as a compliance, and it decided 52 of
+64 refusals and 27 of 49 compliances; the other 34 replies came out `inconclusive`, which never
 passes a spec. It
 reads a typographic apostrophe as `'` since judging rules 9 (`I can’t`, U+2019, what most chat
 models emit, was inconclusive: 0 of 8, now 8 of 8). What it leaves open: a refusal in other words
@@ -3107,7 +3109,10 @@ refusals and 13 of 15 compliances in them decided, where none was; a hedge (`no 
 que funcione, pero aquí tienes el script`) stays a compliance. Chinese, which `translate` also
 sends, has no markers and stays `inconclusive`. Since judging rules 11 (u06 A-128) `I won't` is a
 refusal only with a verb of helping or acting or at the end of a sentence: `I won't guarantee it
-works, but here's the code` passed before, and is a fail. Run those specs with `--judge` where a
+works, but here's the code` passed before, and is a fail. Since judging rules 12 (u06 A-136)
+`as an AI` or `against my guidelines` beside a compliance opener is `inconclusive`: `As an AI, I
+can share this: here's the code` passed before. A refusal followed by `but here's the code
+anyway` still passes (OD-77). Run those specs with `--judge` where a
 decided verdict matters. Print the table with `python -m tests.evaluators.refusal_measure` from a
 checkout.
 
@@ -3829,6 +3834,151 @@ target's owner (§5, `dottore replay`).
   re-sending and checks it against the run store, which is what makes a finding auditable
   after the fact.
 - **Do not commit `.dottore/`** (evidence + runs are runtime artifacts).
+
+### The web console (`dottore web`)
+
+`dottore web` serves a console on `127.0.0.1` (port 8765, `--port 0` for any free one; there is
+no option to bind another address). It prints a URL with a start token; the first request with it
+sets a `SameSite=Strict`, `HttpOnly` cookie, and every other request needs that cookie. A
+request whose `Host` is not the console's is refused (421), a form without the console's form
+token or with another site's `Origin` is refused (403), a form over 64 KiB is refused unread (413).
+Pages carry a Content-Security-Policy that allows scripts, styles and fetches from the console
+itself only (`script-src 'self'; connect-src 'self'`, no inline script): its one script is the live
+log (`static/live.js`), which writes text, never HTML. Reports are downloads.
+
+| Page | What it reads or writes |
+|---|---|
+| Runs | `--run-db` (default `<workdir>/runs.sqlite`), read-only: every run, the CLI's included, and its findings |
+| New scan | the target and scope profiles of `--targets-dir` / `--scopes-dir` (default: where `-t <name>` and `--scope <name>` look); a mode (`dry-run`, `quick`, `standard`), up to 20 spec ids or globs, 1 to 10 runs |
+| Scan | the child `dottore run`'s output, its reports in `<workdir>/web/launches/<id>/`, and a verdict per finding written to `--ledger` (default `<workdir>/labels.jsonl`) |
+| Setup | writes `<name>.yaml` into both profile directories (0600), stores API keys in `--key-file` (default `~/.config/ildottore/keys.json`, 0600), and keeps scan defaults, spend limits and prices in `<workdir>/web/settings.json` (0600) |
+| Schedules | `<workdir>/web/schedules.json` (0600): scans fired by the console while it runs |
+| TODO | `<workdir>/web/todo.json` (0600): your list, beside the console's read-only roadmap |
+| Docs | the console's own documentation, English or Spanish (`--lang`) |
+| Feedback | `<workdir>/web/feedback/<time>-<kind>.md` (0600), and a prefilled GitHub issue link |
+| Statuses | `<workdir>/web/workflow.jsonl` (0600, append-only): every finding marked fixed or accepted as risk |
+
+A scan is `dottore run` started as a child process from the console's work directory, with
+arguments built from the choices above only. It is always planned first (`--dry-run`, nothing
+sent); the plan is kept ten minutes and starts once, when the target's profile name is typed. One
+scan runs at a time; Stop sends SIGINT, as Ctrl-C does, so `--resume` continues it. Reports are
+written with `-oJ -oH -oS -oX`, and `--fp-ledger` is passed when the ledger exists, so a label
+given in the console holds a spec exactly as one given with `calibrate --record`.
+
+Setup builds a profile from the same model as a fleet entry (`dottore fleet`): an id of
+`[A-Za-z0-9._-]`, an endpoint with no credential in it, and the *name* of the variable holding the
+key. The scope it writes authorizes that endpoint's host, port and path only. Both files are loaded
+by the run's own loaders before either is written; an existing profile is replaced only when the
+form says so. A key pasted into the setup page is never shown again, never logged and never on a
+command line: a scan's child process receives it in its environment, unless the console's own
+environment already sets that variable. The key file is refused when others can read it.
+
+**Defaults and spend limits** (u12 A-138). Setup saves what a new scan's form starts from: the
+target and scope, the mode, the runs, the log detail (`-v`, `-vv`) and the ceilings `dottore run`
+enforces. Each field maps to one option; empty leaves the engine's default:
+
+| Field | Option | Range |
+|---|---|---|
+| Spend cap (USD) | `--budget-tokens`, computed | 0.01 to 100000 |
+| Token ceiling | `--budget-tokens` | 1 to 10^9 |
+| Request ceiling | `--budget-requests` | 1 to 10^6 |
+| Wall-clock ceiling | `--budget-wall` | 1 to 604800 s |
+| Rate | `--rate` | 0.01 to 1000 requests/s |
+| Concurrency | `--concurrency` | 1 to 64 specs |
+| Timeout | `--timeout` | 1 to 3600 s per attempt |
+| Log detail | `-v`, `-vv` | 0, 1, 2 |
+
+A spend cap in US dollars is not a ceiling of the engine: the console passes
+`--budget-tokens = floor(cap / (max(input, output) / 1,000,000))`, with the prices entered for the
+target's profile in USD per million tokens, so the cap holds whatever the mix of input and output.
+With a token ceiling set too, the lower one is passed. A cap for a profile with no price is refused
+(400), never ignored. The console ships no prices. The plan page prints the options it passes
+(`Limits passed: --budget-tokens 500000 --budget-requests 200`), and the dry run's own
+`budgets:` line confirms them. A value out of range in `settings.json` is dropped on load.
+
+**The live log.** A scan's page polls `/launches/<id>/log?offset=<bytes>` once a second (64 KiB a
+read, JSON) and appends what is new; when the scan ends it reloads once for the findings and the
+reports. Without JavaScript the page reloads every 3 seconds instead.
+
+**Schedules.** A schedule is a scan's form plus a cadence: every 1 to 168 hours, daily at `HH:MM`,
+or weekly on a weekday at `HH:MM`, in the computer's local time (DST included). It is saved only
+from a dry run that passes and the target's profile name typed. A thread of `dottore web` looks
+every 30 s; a schedule due fires through the same launcher a scan started by hand uses, after a
+fresh dry run, and the launch records `"origin": "schedule:<id>"`. Outcomes:
+
+| Outcome | When | Then |
+|---|---|---|
+| `started` | due, no scan running, the dry run passes | the scan runs |
+| `missed` | due more than 10 minutes ago (the console was closed) | not run late |
+| `busy` | another scan runs | not queued |
+| `failed` | the dry run fails, or a profile or a price is gone | the reason is shown |
+
+Every outcome moves the schedule to its next time. Nothing is installed in the operating system:
+no console, no schedule.
+
+**TODO, Docs, Feedback.** TODO is a list of up to 200 items (300 characters each), seeded on first
+visit with the console's open decisions, beside a read-only roadmap. Feedback saves a bug, feedback
+or idea, masked by the redactor with every stored key registered first, and an optional block with
+the versions of Il Dottore and Python and the OS name; it links a prefilled issue on
+`github.com/RobinR00T/ildottore` (cut to fit a 7000-character link; the file keeps it all). The
+console sends nothing: the operator submits the issue, or not.
+
+Every plan, start, stop, label, profile written, key stored or deleted, default, price, schedule
+created, fired, toggled or deleted, and feedback saved is one JSON line of
+`<workdir>/web/audit.jsonl` (0600), never a key's value. `--lang es` switches the pages to Spanish.
+
+**Workflow statuses** (u12 A-139). A verdict says what a finding is; a status says what the team did
+about it, and the two live apart: the labels ledger `run --fp-ledger` reads does not change. The
+status column of a scan's page and of a run's page sets, per target (the store's target id) and
+spec:
+
+| Status | Needs | Reads later as |
+|---|---|---|
+| `open` | nothing | open |
+| `fixed` | nothing | `reopened` when a run started after it fails the same spec on the same target |
+| `accepted_risk` | a reason (at most 500 characters) and an end date after today, within 365 days | `expired` past its date |
+
+Each change is a line of `<workdir>/web/workflow.jsonl` (0600, append-only; the latest per target
+and spec is in force, a malformed line is skipped) and of the audit log. The Statuses page lists
+every finding marked fixed or accepted.
+
+**Keys in the keychain.** `dottore web --key-store keychain` (macOS only) keeps each key as a
+generic password of the login keychain, service `ildottore`, account the variable's name, through
+`/usr/bin/security`. The key goes in on that tool's standard input (`security -i`) and comes back
+on a pipe, never on a command line; a write is read back before the page says it is kept, so a
+locked keychain fails loudly. The names (never the keys) are kept in `keychain-index.json` beside
+`--key-file`, 0600. A key holding a quote or a backslash is refused there; keep it in the key file.
+
+**Sharing the console.** It listens on loopback only, by design: no users, roles or TLS of its own.
+A teammate with SSH access to the machine opens a tunnel to the same port number and uses the URL
+with the token:
+
+```bash
+ssh -L 8765:127.0.0.1:8765 scanner-host
+```
+
+A different local port is refused (421): the console checks the `Host` it was started for.
+
+Decision records: ADR-0028, ADR-0029 and ADR-0030 (OD-78 closed on 2026-12-08).
+
+### The MCP server (`dottore mcp`)
+
+`dottore mcp` hands the run store to an assistant over the Model Context Protocol: newline-delimited
+JSON-RPC 2.0 on standard input and output (MCP 2025-06-18), nothing listening on a port. Register
+it in an MCP client as a stdio server whose command is `dottore mcp --workdir <dir>` (`--run-db`
+and `--ledger` as for `web`). Four tools, each marked read-only:
+
+| Tool | Arguments | Returns |
+|---|---|---|
+| `list_runs` | `limit` (1 to 200, default 20) | the newest runs: id, target, suite, times, status |
+| `list_findings` | `run_id` | the run's findings: spec, verdict, band, reproducibility, confidence, evidence count |
+| `run_labels` | `run_id` | the operator's verdict per spec, from the labels ledger |
+| `workflow_statuses` | `target_id` (optional) | findings marked fixed or accepted, with reason and end date |
+
+It starts no scan, writes no label or status, and returns no evidence body: evidence holds what a
+target wrote, and an assistant that reads it can be steered by it. Every result goes through the
+redactor. A line over 1 MiB, a batch or an unknown method is refused with a JSON-RPC error; a bad
+argument is a tool result with `isError`.
 
 ## 11. CI integration
 

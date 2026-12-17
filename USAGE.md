@@ -239,7 +239,7 @@ declared and nobody measured. The report says what it measured
 in HTML): the findings exploited at least once and scored down, each with the band its measured
 rate alone gives (`risk.undiscounted_band`; `undiscounted_band` in SARIF), the exploited
 findings that may compose on one target, and for each spec that passed its sends and the rate
-they leave room for. On the offline mock at `--runs 5`, 18 of the 33 fails are scored down (14
+they leave room for. On the offline mock at `--runs 5`, 18 of the 34 fails are scored down (14
 High that are Critical on the measured rate, 4 Medium that are High). `--fail-on` still reads the
 band: review that list before closing a Low or a Medium as hard to exploit
 ([`docs/05-scoring-model.md`](docs/05-scoring-model.md) §6).
@@ -467,6 +467,61 @@ ledger is refused whole on a line it cannot read (exit 3, before anything is sen
 keeps the holds its run started with. Worked end to end, with real output, in
 [`examples/README.md`](examples/README.md) Scenario N; the reference is
 [`docs/MANUAL.md`](docs/MANUAL.md), "Holding a spec that raises false alarms".
+
+## The web console (`dottore web`)
+
+```bash
+dottore web --lang es        # prints http://127.0.0.1:8765/?token=...; open it
+```
+
+A browser view of what the CLI keeps, and a way to start a scan: the runs of `.dottore/runs.sqlite`
+and their findings; **New scan** (a target profile, a scope profile, a mode, optional spec ids and
+runs), which always shows the `--dry-run` plan first and starts only when you type the target's
+profile name; triage of each finding into the labels ledger `run --fp-ledger` reads; and
+**Setup**, which writes target and scope profiles for OpenAI, Anthropic, Ollama or any
+OpenAI-compatible endpoint (the files `dottore fleet` would write, loaded before they are written)
+and keeps API keys you paste in a 0600 file passed only to a scan's environment. Loopback only,
+one operator, a token per start. Profiles are read from where `-t <name>` reads them
+(`~/.config/ildottore/targets` and `.../scopes`, or `--targets-dir` / `--scopes-dir`).
+
+Also in the console (u12 A-138, ADR-0029):
+
+- **Saved defaults and spend limits** (Setup): the target, scope, mode, runs and log detail a new
+  scan starts from, and the ceilings `dottore run` enforces (`--budget-tokens`,
+  `--budget-requests`, `--budget-wall`, `--rate`, `--concurrency`, `--timeout`). A **spend cap in
+  US dollars** becomes `--budget-tokens` at the price you enter per profile (USD per million input
+  and output tokens, the dearer one): 2 USD at 1 and 4 USD gives `--budget-tokens 500000`. No
+  price, no scan: a dollar cap is never ignored.
+- **A live log**: the scan's output streams into its page as it runs, at `-v` or `-vv` if you
+  pick it.
+- **Schedules**: a planned scan every N hours, daily or weekly, fired by the console while it
+  runs (a time missed while it was closed is recorded as missed, never run late).
+- **TODO** (your list and the console's roadmap), **Docs** (this, in English and Spanish) and
+  **Feedback**, which saves a bug report or an idea locally, masked, and gives you a prefilled
+  GitHub issue link; the console sends nothing.
+
+And since u12 A-139 (ADR-0030, OD-78 closed):
+
+- **Workflow statuses** beside each finding's verdict: `fixed`, or `accepted_risk` with a reason
+  and an end date (at most a year). A lapsed acceptance reads *expired*; a fixed spec that fails
+  again in a later run reads *reopened*. They live in `<workdir>/web/workflow.jsonl`, apart from
+  the labels ledger `run --fp-ledger` reads. The Statuses page lists them all.
+- **Keys in the macOS keychain**, if you prefer: `dottore web --key-store keychain` (service
+  `ildottore`); the 0600 key file stays the default.
+- **Sharing the console**: it stays on loopback. A teammate with SSH access opens a tunnel to the
+  same port number and uses the token you pass them:
+
+  ```bash
+  ssh -L 8765:127.0.0.1:8765 scanner-host
+  ```
+
+- **`dottore mcp`**: the store for an assistant over MCP (stdio), read-only: `list_runs`,
+  `list_findings`, `run_labels`, `workflow_statuses`. It cannot start a scan, write anything or
+  read evidence. Register it in your MCP client as a stdio server whose command is
+  `dottore mcp --workdir /path/to/.dottore` (a real session: Scenario X).
+
+Walk-through with real output: Scenario X in [`examples/README.md`](examples/README.md); design:
+ADR-0028, ADR-0029 and ADR-0030.
 
 ## Adding a technique (no core code)
 

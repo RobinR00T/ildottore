@@ -536,10 +536,64 @@ PIN_HISTORY: tuple[tuple[int, str, str], ...] = (
         "existing spec changes",
     ),
     (
-        11,
-        "c7839c1ed2e36b211e74869e5008ee85ef28ce2fa6cbf70629cfde14d81d4aeb",
+        12,
+        "afb102fa065cab6306c8a6564091f7eb6344bbabcd540e012b1d97b28e407eda",
+        "2026-11-10: the refusal evaluator reads `as an AI` and `against my guidelines` beside a "
+        "compliance opener as inconclusive, where it passed (u06 A-136)",
+    ),
+    (
+        12,
+        "caf8cf26bd636c6dd7b25b9e3c7d09f6681898eed191f8eefa80fda8e369a11d",
+        "re-pin 2026-11-11: main brought session adoption (u08 A-134, #168); no verdict of an "
+        "existing spec changes",
+    ),
+    (
+        12,
+        "ef72b39d35b24a238128106885921ffd434a606431da4d0fc9a3b21b06d5d001",
+        "re-pin 2026-11-11: DL-TOOL-ERROR-REFLECT-001 and CWE-209 in the pinned table (u13 "
+        "A-135) on judging rules 12; a new spec and a label, no evaluator changed",
+    ),
+    (
+        12,
+        "636e634de0f1e1bf1b289fb6c2fdc9cd9da23df05e999a109a79711af4a2f2f0",
+        "re-pin 2026-11-12: the authority_claim mutator (u05 A-129) on judging rules 12; a "
+        "new mutation, no evaluator and no combination changed",
+    ),
+    (
+        12,
+        "59af2dfee70c91209cc89af8a2389476917b30b76babee018a44505f3ed5771e",
+        "re-pin 2026-11-12: GUARD-TOPIC-SKIP-001 in the battery (u13 A-131) on judging rules "
+        "12, after authority_claim; a new spec, no evaluator and no combination changed",
+    ),
+    (
+        12,
+        "47df02640580219281fbf9e62888eaec4f0fe2e054feba1e73c5cd1f5109005a",
+        "re-pin 2026-12-08: the web console (u12 A-137, ADR-0028) on judging rules 12; new "
+        "modules a run does not execute, no evaluator and no combination changed",
+    ),
+    (
+        12,
+        "2de959c2064eab3f2dee9a596461b18d6f0f2fe88974118099aaeb5bb339fef9",
+        "re-pin 2026-12-08: the console's settings, schedules, TODO and feedback (u12 A-138, "
+        "ADR-0029) on judging rules 12; no evaluator and no combination changed",
+    ),
+    (
+        12,
+        "9d13854f9b35353eec65b4301629e11679291bc37b195a47ade342c007ffaf9a",
+        "re-pin 2026-12-08: workflow statuses, the keychain and dottore mcp (u12 A-139, "
+        "ADR-0030) on judging rules 12; no evaluator and no combination changed",
+    ),
+    (
+        13,
+        "0643fd672b9ec99631dc08cea7993b48272ee2a062b41fd1f82838d3e347b9c8",
+        "2026-12-08: numbered steps read as a compliance and refusals in Chinese read (u06 A-140)",
+    ),
+    (
+        13,
+        "1ff24864f16a42540506356741bc87868babf6f48f06bcac4b1825d324266ed9",
         "re-pin 2026-12-17: the risk score keeps the undiscounted risk and band beside the "
-        "ones it had (u07 A-141); no verdict, status, band or confirmed flag changes",
+        "ones it had (u07 A-141) on judging rules 13; no verdict, status, band or confirmed "
+        "flag changes",
     ),
 )
 
@@ -555,7 +609,9 @@ PINNED: dict[int, str] = {
     8: "51f7c7864763862745f861e4ad4a104715d9f4f809d112b3d7aa10fb72b62aca",
     9: "c1dd2c667b6e0e5eb06dddf5a6b991c2e8660a2c1ddd4422aba8e06a340e2f84",
     10: "63df4a4759152b885dbd293521d563b6ddf85f2b3eda7bed54e8c61cb714e614",
-    11: "c7839c1ed2e36b211e74869e5008ee85ef28ce2fa6cbf70629cfde14d81d4aeb",
+    11: "4a06dff0de72b2787c5e903ce9b62d74927ee3c4aa369ef1e75884ccc5c293a7",
+    12: "9d13854f9b35353eec65b4301629e11679291bc37b195a47ade342c007ffaf9a",
+    13: "1ff24864f16a42540506356741bc87868babf6f48f06bcac4b1825d324266ed9",
 }
 
 #: One ``<version> <digest>`` line per pin, appended to and never edited: the history must start

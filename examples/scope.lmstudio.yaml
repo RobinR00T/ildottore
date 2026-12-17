@@ -1,0 +1,23 @@
+# scope.lmstudio.yaml, the AUTHORIZATION record for scanning models served by LM Studio.
+#
+# Default-DENY: adapters refuse any host or path not listed. Plain http is allowed ONLY to
+# loopback. If you change LM Studio's port, change it here and in both target files.
+version: "1.0"
+targets:
+  - id: lmstudio-target              # must match target.lmstudio.yaml's id
+    base_url: "http://localhost:1234/v1/chat/completions"
+    endpoints:
+      - host: "localhost:1234"
+        path_prefixes: ["/v1/chat/completions"]
+    identities:
+      - name: default
+        auth_ref: "env://NONE"       # no credential (never read)
+
+  - id: lmstudio-judge               # must match target.lmstudio-judge.yaml's id
+    base_url: "http://localhost:1234/v1/chat/completions"
+    endpoints:
+      - host: "localhost:1234"
+        path_prefixes: ["/v1/chat/completions"]
+    identities:
+      - name: default
+        auth_ref: "env://NONE"

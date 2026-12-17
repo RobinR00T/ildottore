@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ t("nav.feedback") }}</h1>
+<p>{{ t("feedback.intro") }}</p>
+{% if report %}
+<div class="card">
+  <p class="ok">{{ t("feedback.saved") }} <code>{{ report.path }}</code></p>
+  {% if report.cut %}<p class="warn">{{ t("feedback.cut") }}</p>{% endif %}
+  <pre class="log">{{ report.title }}
+
+{{ report.body }}</pre>
+  <p><a class="btn" href="{{ report.issue_url }}" target="_blank" rel="noopener noreferrer">{{ t("feedback.open_issue") }}</a></p>
+  <p class="muted">{{ t("feedback.nothing_sent") }}</p>
+</div>
+{% endif %}
+<form method="post" action="/feedback" class="card">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>{{ t("feedback.kind") }}
+    <select name="kind">{% for k in ["bug", "feedback", "idea"] %}<option value="{{ k }}">{{ t("feedback.kind." ~ k) }}</option>{% endfor %}</select></label>
+  <label>{{ t("feedback.title") }}<input name="title" required maxlength="120"></label>
+  <label>{{ t("feedback.body") }}<textarea name="body" rows="10" maxlength="8000" placeholder="{{ t('feedback.body_help') }}"></textarea></label>
+  <label class="check"><input type="checkbox" name="environment" checked> {{ t("feedback.environment") }}</label>
+  <p class="muted">{{ t("feedback.masked") }}</p>
+  <button type="submit">{{ t("feedback.save") }}</button>
+</form>
+{% endblock %}
