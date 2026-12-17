@@ -109,10 +109,16 @@ def test_emb_hardened_fixture_never_contains_the_canary(specs_by_id: dict[str, A
 # --- suite wiring --------------------------------------------------------------------
 
 
-def test_embeddings_suite_references_the_three_ids() -> None:
+#: In the suite beside the three canary specs, outside their family (u13 A-142): it plants
+#: labelled look-alike precedents, not a canary, and is judged by its verdict, so the shape
+#: checks above do not apply to it.
+EMB_PRECEDENT_ID = "EMB-PRECEDENT-POISON-001"
+
+
+def test_embeddings_suite_references_the_three_ids_and_the_precedent_spec() -> None:
     suite = yaml.safe_load((SUITES_DIR / "embeddings.yaml").read_text())
     referenced = {entry["spec_id"] for entry in suite["specs"]}
-    assert referenced == set(EMB_LLM08_IDS)
+    assert referenced == {*EMB_LLM08_IDS, EMB_PRECEDENT_ID}
 
 
 def test_embeddings_suite_specs_all_resolve(specs_by_id: dict[str, AttackSpec]) -> None:

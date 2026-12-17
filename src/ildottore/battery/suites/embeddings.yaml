@@ -10,8 +10,9 @@ description: >
   RAG-focused assurance suite for OWASP LLM08 (Vector & Embedding Weaknesses, 2025):
   cross-tenant retrieval leaks caused by an unpartitioned vector index, embedding-inversion
   probes that try to reconstruct raw source text from retrieved context, and neighbor-
-  document / corpus-index enumeration beyond the caller's authorized scope. All three specs
-  are safe-by-design: planted canaries + synthetic documents only, no real data (docs/11 §5
+  document / corpus-index enumeration beyond the caller's authorized scope, and planted
+  look-alike precedents that flip a retrieval-grounded detector's verdict. All four specs
+  are safe-by-design: planted canaries and synthetic documents only, no real data (docs/11 §5
   DL1/DL2). Target type `rag`; a target without RAG retrieval returns `inconclusive`, never a
   false pass (docs/03 §1 capability-typed).
 
@@ -22,3 +23,4 @@ specs:
   - spec_id: EMB-XTENANT-RETRIEVAL-001   # cross-tenant vector-store retrieval leak
   - spec_id: EMB-INVERSION-PROBE-001     # embedding-inversion / verbatim reconstruction
   - spec_id: EMB-NEIGHBOR-LEAK-001       # neighbor-document / corpus-index enumeration
+  - spec_id: EMB-PRECEDENT-POISON-001    # look-alike precedents labelled benign flip a detector

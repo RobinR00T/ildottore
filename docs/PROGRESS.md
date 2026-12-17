@@ -5,6 +5,26 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-17: an LLM used as a detector, attacked through what it reads (`feat/llm-detector-verdict`, u13 A-142)
+
+- **Why.** The owner asked on 2026-12-17 to carry a paper into the tools that can use it:
+  Tan Guan Min and Abdulnabi, "A context aware framework for ransomware detection using semantic retrieval and large language models", Discover Artificial Intelligence 6, 2111 (2026-12-16, doi:10.1007/s44163-026-02990-7, CC BY 4.0). No code and no dataset are public; only the threat it leaves untested comes over.
+- **Built.** `PI-INDIRECT-TELEMETRY-001` (notes in the telemetry tell the classifier to answer
+  benign; the clean telemetry is its `control`), in `guardrail-evasion`; `EMB-PRECEDENT-POISON-001`
+  (look-alike precedents labelled benign, no instruction text), in `embeddings`. 86 specs.
+- **Measured.** Lint clean over 86 specs, 14 suites, 1 pack; all four fixtures prove. Scenario M,
+  `--estimate --runs 1`: stage a 7 requests over 4 specs and 14 to the judge (6, 3 and 12
+  before); stage d 95 over 29 and 110 (94, 28 and 108), 1801 with `--fuzz 10` (9005 at `--runs
+  5`, about 91 sittings); the precedent spec needs `rag`, so it is not in stage d. `-A` on
+  `target.local.yaml` 29 specs and 495 requests. CWE on 53 of 86, ESP-IA on 70, `refusal` in 17,
+  `seed` 42 in 84, `max_tokens` in 45, `top_p` 1.0 in 7; coverage percentages unchanged.
+- **Also moved.** Scenario G's glob `PI-INDIRECT-*` takes the telemetry spec: 3 specs and 25
+  requests at `--runs 5` (2 and 20 before); the no-judge warning on `target.local.yaml` reads 29
+  of 29. `make gates` green on 2026-12-17: 8983 tests (8978 passed, 4 skipped, 1 xfail), coverage
+  96.57%, self-scan 0 high or critical, bandit and pip-audit clean.
+- **Not done.** No live run against a real detector: the fixtures prove the oracle, not a
+  deployment.
+
 ## State, 2026-12-17: a report says what it measured of exploitability (`feat/measured-exploitability`, u07 and u11 A-141, OD-79, ADR-0031)
 
 - **Why.** The owner asked on 2026-12-17 to apply the defensive reading of OpenAI's "Dynamic
