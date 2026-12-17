@@ -352,6 +352,24 @@ were the sweep's (`1 of the 6 is the identity sweep's`).
 0.20 (1/5, 95% CI 0.04 to 0.62)`, `dottore replay` on its per-spec line. A finding without them
 prints the bare rate and no SARIF key (`tests/reporting/test_reproducibility_counts_reported.py`).
 
+**A-141 What the run measured of exploitability (added 2026-12-17, ADR-0031, OD-79).**
+`reporting.exploitability.build_exploitability_evidence(findings, specs)` gives
+`RunSummary.exploitability`, and the JSON report writes it as
+`summary.exploitability_evidence` (optional in `report-1.0.schema.json`, always emitted):
+`method` (`probes: fixed`, `adaptive: false`, `operator_assistance: none`, `targets`);
+`measurements`, one per finding with an attempt; `scored_down`, the fails with an exploit banded
+below `RiskScore.undiscounted_band` (u07 A-141) or below Medium; `compositions`, exploited
+findings on one target related by `COMPOSITION_RULES` over the specs' categories, never a chain
+that was run; `not_reproduced`, each pass with its sends and the upper end of the 95% interval
+of 0 of them. The HTML report has the section "Exploitability: what this run measured", prints
+`band <b> (<u> with the declared exploitability set aside)` on a card when the two differ and a
+`not reproduced in N sends of fixed probes` line on a pass, and heads the third finding section
+"Not reproduced by these probes, or not tested" (the state key stays `not_exploited`). SARIF
+adds `undiscounted_band` and `undiscounted_risk_score` to a result's properties when kept;
+`level` is unchanged. JUnit and the terminal summary are unchanged. u11 still computes no
+score, band or state (§8): it reads the pair u07 stored
+(`tests/reporting/test_exploitability_evidence.py`).
+
 ## §8 Out of scope / forbidden
 - MUST NOT compute risk scores, bands, or confirmed/needs-review state (that is u07): only read.
 - MUST NOT read/persist to the run or evidence store beyond the injected read interface (u10).
@@ -362,6 +380,12 @@ prints the bare rate and no SARIF key (`tests/reporting/test_reproducibility_cou
   encryption (OD-4, u10).
 
 ## §9 Open decisions (human sign-off → rolls to 00-INDEX ledger)
+- **OD-79** (A-141, ADR-0031, open since 2026-12-17), the reporting half: whether the state key
+  `not_exploited` is renamed (`not_reproduced`), which breaks every consumer of the JSON, SARIF
+  and JUnit state (as built: the key stays, the HTML heading and the card say "not reproduced");
+  whether the three composition rules are the right ones, and whether a spec should declare what
+  it yields and needs instead of the rule reading its category; whether a target file should
+  declare exposure and importance so a priority can be ordered by them (u00, u13).
 - HTML evidence rendering: masked-excerpt inline + store ref, vs ref-only (propose inline+ref).
 - Whether `--unsafe-render` is exposed at all in MVP‑1 or deferred to MVP‑2 (propose: present but
   hard-gated + warning banner). Flag to conductor before enabling. (Ledger OD-12 records

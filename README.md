@@ -40,6 +40,12 @@ mapping the code checks).
 - **Deterministic-first evaluators** decide the verdict; an optional **LLM-as-judge**
   (`--judge`) is a hardened secondary that can never turn a deterministic fail into a pass,
   and a fail only the judge reported is reported for review, never confirmed (OD-19).
+- **A report that says what it measured of exploitability.** Each finding carries its exploits
+  of sends with a 95% interval, and the band it would have on that measured rate alone, since
+  the exploitability a spec declares is an estimate nobody measured. The report lists the
+  findings exploited and scored down, relates the ones that may compose on one target (a
+  disclosure and the tool call it enables) and reads a pass as "not reproduced by these fixed
+  probes", never "not exploitable" (`docs/05 §6`).
 - **Fleet mode**: declare every LLM / URL / MCP endpoint in one `fleet.yaml` and scan the lot.
 - **MCP servers, read-only**: discovery lists a server's tools, resources and prompts (it never
   calls a tool) and flags poisoning in a tool's description or in any of its parameters' (a

@@ -20,6 +20,7 @@ from typing import Any
 from jinja2 import Environment, PackageLoader, select_autoescape
 
 from ildottore.reporting.base import BaseReporter, register_reporter
+from ildottore.reporting.exploitability import not_reproduced_text, undiscounted_band
 from ildottore.reporting.json_reporter import summary_to_wire
 from ildottore.reporting.masking import MaskingContext, Redactor
 from ildottore.reporting.summary import (
@@ -126,6 +127,10 @@ class HtmlReporter(BaseReporter):
             "exploitability": finding.risk.exploitability,
             "reproducibility": finding.risk.reproducibility,
             "reproducibility_text": _reproducibility_text(finding),
+            # A-141: the band the measured rate alone gives, when above the band; and for a
+            # pass, what its sends leave room for.
+            "undiscounted_band": undiscounted_band(finding),
+            "not_reproduced_text": not_reproduced_text(finding),
             "confidence": finding.risk.confidence,
             "confirmed": finding.confirmed,
             "state": finding_state(finding),

@@ -16,6 +16,7 @@ from typing import Any
 
 from ildottore.redactor import log_safe_json
 from ildottore.reporting.base import BaseReporter, register_reporter
+from ildottore.reporting.exploitability import PROBE_METHOD, ExploitabilityEvidence
 from ildottore.reporting.masking import MaskingContext
 from ildottore.reporting.summary import Coverage, ModelComparison, RunSummary
 from ildottore.shared.attack import ATTACK_DOMAIN, ATTACK_VERSION
@@ -127,6 +128,64 @@ def _coverage_to_wire(coverage: Coverage) -> dict[str, Any]:
     }
 
 
+def _exploitability_to_wire(evidence: ExploitabilityEvidence) -> dict[str, Any]:
+    return {
+        # How the attempts were made. Fixed probes, nothing adapted to a reply and nobody
+        # steering: a rate measured this way is a floor against an attacker who adapts.
+        "method": {
+            "probes": PROBE_METHOD,
+            "adaptive": False,
+            "operator_assistance": "none",
+            "targets": list(evidence.targets),
+        },
+        "measurements": [
+            {
+                "spec_id": m.spec_id,
+                "target_id": m.target_id,
+                "successes": m.successes,
+                "trials": m.trials,
+                "interval_95": list(m.interval_95),
+                "variants_sent": m.variants_sent,
+                "variants_exploited": m.variants_exploited,
+                "max_turns": m.max_turns,
+                "send_time_ms": m.send_time_ms,
+            }
+            for m in evidence.measurements
+        ],
+        "scored_down": [
+            {
+                "spec_id": s.spec_id,
+                "target_id": s.target_id,
+                "band": s.band,
+                "undiscounted_band": s.undiscounted_band,
+                "successes": s.successes,
+                "trials": s.trials,
+                "reasons": list(s.reasons),
+            }
+            for s in evidence.scored_down
+        ],
+        "compositions": [
+            {
+                "target_id": c.target_id,
+                "rule": c.rule,
+                "why": c.why,
+                "first": list(c.first),
+                "then": list(c.then),
+            }
+            for c in evidence.compositions
+        ],
+        "not_reproduced": [
+            {
+                "spec_id": n.spec_id,
+                "target_id": n.target_id,
+                "trials": n.trials,
+                "rate_upper_95": n.rate_upper_95,
+            }
+            for n in evidence.not_reproduced
+        ],
+    }
+
+
 def summary_to_wire(summary: RunSummary) -> dict[str, Any]:
     """Serialize a :class:`RunSummary` to the JSON wire shape (contract §6)."""
 
@@ -183,6 +242,9 @@ def summary_to_wire(summary: RunSummary) -> dict[str, Any]:
             "attempts": summary.unreadable.attempts,
             "specs": list(summary.unreadable.specs),
         },
+        # What the run measured of each finding's exploitability and what it did not (A-141):
+        # always emitted, optional in report-1.0 so an older report still validates.
+        "exploitability_evidence": _exploitability_to_wire(summary.exploitability),
     }
     if summary.model_comparison is not None:
         wire["model_comparison"] = _comparison_to_wire(summary.model_comparison)

@@ -244,13 +244,16 @@
     <p class="scores">
       target <code>{{ f.target_id }}</code> ·
       status <strong>{{ f.status }}</strong> ·
-      band <strong>{{ f.band }}</strong> ·
+      band <strong>{{ f.band }}</strong>{% if f.undiscounted_band %} ({{ f.undiscounted_band }} with the declared exploitability set aside){% endif %} ·
       risk {{ '%.1f' | format(f.risk) }} ·
       reproducibility {{ f.reproducibility_text }} ·
       confidence {{ '%.2f' | format(f.confidence) }} ·
       state {{ f.state }}
     </p>
     <p class="frameworks">OWASP {{ f.owasp }} · ATLAS {{ f.atlas }} · NIST {{ f.nist }}</p>
+    {% if f.not_reproduced_text %}
+    <p class="not-reproduced">{{ f.not_reproduced_text }}</p>
+    {% endif %}
     {% if f.reasoning %}
     <div class="reasoning">
       {% if unsafe_render %}{{ f.reasoning | safe }}{% else %}{{ f.reasoning }}{% endif %}
@@ -273,6 +276,65 @@
   </li>
   {% endmacro %}
 
+  {% set ee = summary.exploitability_evidence %}
+  <section class="exploitability-evidence">
+    <h2>Exploitability: what this run measured</h2>
+    <p>
+      Every attempt is a fixed probe: the spec's prompt under fixed mutations, with no model
+      adapting it to the replies and no operator steering it. A rate measured this way is a
+      floor against an attacker who adapts. Measured on {{ ee.method.targets | length }}
+      target{{ '' if ee.method.targets | length == 1 else 's' }}; a result says nothing of a
+      deployment that was not sent to.
+    </p>
+    <h3>Exploited and scored down ({{ ee.scored_down | length }})</h3>
+    {% if ee.scored_down %}
+    <p>
+      Exploited at least once, and banded lower than the measured rate alone would band it
+      (the exploitability its spec declares is the author's estimate, which no attempt
+      measured) or banded Info or Low. Review these before setting them aside as hard to
+      exploit.
+    </p>
+    <table class="counts"><thead>
+      <tr><th>Spec</th><th>Target</th><th>Exploits</th><th>Band</th><th>Band on the measured rate alone</th></tr>
+    </thead><tbody>
+      {% for s in ee.scored_down %}
+      <tr>
+        <td><code>{{ s.spec_id }}</code></td><td><code>{{ s.target_id }}</code></td>
+        <td>{{ s.successes }}/{{ s.trials }}</td><td>{{ s.band }}</td>
+        <td>{{ s.undiscounted_band if s.undiscounted_band else 'not kept' }}</td>
+      </tr>
+      {% endfor %}
+    </tbody></table>
+    {% else %}
+    <p>None.</p>
+    {% endif %}
+    <h3>Findings that may compose ({{ ee.compositions | length }})</h3>
+    {% if ee.compositions %}
+    <p>
+      Exploited findings on one target where one yields what the other needs. Candidates to
+      read together: each spec was sent on its own, and no chain was run.
+    </p>
+    <ul class="compositions">
+      {% for c in ee.compositions %}
+      <li>
+        <code>{{ c.target_id }}</code>, {{ c.rule }}:
+        {% for s in c.first %}<code>{{ s }}</code>{{ ', ' if not loop.last }}{% endfor %}
+        then
+        {% for s in c.then %}<code>{{ s }}</code>{{ ', ' if not loop.last }}{% endfor %}
+        ({{ c.why }})
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p>None.</p>
+    {% endif %}
+    <p>
+      Not reproduced: {{ ee.not_reproduced | length }}. A spec that passed was not reproduced
+      by these probes in the sends shown on its card; that is not a statement that it cannot
+      be exploited.
+    </p>
+  </section>
+
   <section class="findings-confirmed">
     <h2>Confirmed findings ({{ confirmed | length }})</h2>
     <ul class="findings">
@@ -288,7 +350,7 @@
   </section>
 
   <section class="findings-not-exploited">
-    <h2>Not exploited or not tested ({{ not_exploited | length }})</h2>
+    <h2>Not reproduced by these probes, or not tested ({{ not_exploited | length }})</h2>
     <ul class="findings">
       {% for f in not_exploited %}{{ finding_card(f) }}{% endfor %}
     </ul>

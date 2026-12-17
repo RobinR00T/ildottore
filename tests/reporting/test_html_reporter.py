@@ -58,7 +58,7 @@ def test_confirmed_and_needs_review_sections() -> None:
     html = _html(HtmlReporter(), run)
     assert "Confirmed findings (1)" in html
     assert "Needs review: unconfirmed exploits and undecided results (2)" in html
-    assert "Not exploited or not tested (0)" in html
+    assert "Not reproduced by these probes, or not tested (0)" in html
 
 
 def test_model_comparison_table_multi_target() -> None:

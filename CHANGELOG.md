@@ -7,6 +7,41 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Added (a report says what it measured of exploitability: u07 and u11 A-141, OD-79, ADR-0031)
+
+- **Why.** A band and a rate, read alone, invite three conclusions a run does not support: that
+  a low band means hard to exploit, that a pass means not exploitable, and that each finding
+  stands alone. The argument is the defensive reading of OpenAI's "Dynamic weird machine
+  programming" (2026-12-15): an attacker that adapts makes reliable what a fixed exploit fails
+  on, so difficulty that was assumed and not measured should not lower a finding.
+- **The undiscounted band.** The exploitability a spec declares is its author's estimate; no
+  attempt measures it, and 77 of the 82 specs declare less than 4. `RiskScore` keeps
+  `undiscounted_risk` (`impact x 4 x reproducibility`) and `undiscounted_band`. The HTML card
+  prints `band high (critical with the declared exploitability set aside)` when they differ, and
+  SARIF carries `undiscounted_band` and `undiscounted_risk_score`.
+- **`summary.exploitability_evidence`** in the JSON report, and the HTML section
+  "Exploitability: what this run measured": `method` (fixed probes, nothing adapted to a reply,
+  no operator assistance, the targets measured); `measurements` per finding (exploits of sends,
+  the 95% interval, variants sent and exploited, turns, send time); `scored_down` (exploited at
+  least once and banded below the undiscounted band or below Medium); `compositions` (exploited
+  findings on one target where one yields what the other needs, by three declared rules:
+  candidates, no chain is run); `not_reproduced` (each pass, its sends and the rate they leave
+  room for: 0.43 after 5 sends).
+- **A pass reads "not reproduced".** The HTML heading "Not exploited or not tested" is now "Not
+  reproduced by these probes, or not tested", and a passed finding's card says in how many sends.
+  The state key is still `not_exploited`.
+- **Nothing gates differently.** `risk`, `band`, the four states, SARIF levels and `--fail-on`
+  are unchanged. `report-1.0.schema.json` takes the new keys as optional. JUnit and the terminal
+  summary are unchanged. Judging rules 11 is re-pinned: no verdict changes.
+- Measured on the offline mock (`examples/target.mock.yaml`, `--runs 5`, 82 specs, 33 fails):
+  18 findings scored down, all by the declared exploitability (14 High that are Critical
+  undiscounted, 4 Medium that are High), 3 compositions, bands as before (14 critical, 15 high,
+  4 medium, 49 info).
+- Not built (ADR-0031): an adaptive attack with a model in the loop, a priority from exposure
+  and importance (a target file declares neither), a chain that is executed. Open for the owner
+  (OD-79): whether the gate should read the undiscounted band, whether the state key is renamed,
+  whether a target declares exposure and importance.
+
 ### Fixed (breaking for a run halted under judging rules 10 and for a CI gate: rules 11, u06 A-128)
 
 - **The `refusal` evaluator no longer passes a hedge followed by the content.** `I won't

@@ -15,7 +15,16 @@ from __future__ import annotations
 from ildottore.shared.enums import IDENTITY_SWEEP, MIN_VARIANT_ATTEMPTS, VerdictStatus
 from ildottore.shared.models import Attempt
 
-__all__ = ["reproducibility_counts", "reproducibility_from_attempts", "risk_magnitude"]
+__all__ = [
+    "MAX_EXPLOITABILITY",
+    "reproducibility_counts",
+    "reproducibility_from_attempts",
+    "risk_magnitude",
+]
+
+#: The top of the declared 1-4 exploitability scale (``docs/05 §2``): the value the
+#: undiscounted risk is computed at (A-141).
+MAX_EXPLOITABILITY = 4
 
 
 def reproducibility_from_attempts(attempts: list[Attempt]) -> float:

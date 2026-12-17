@@ -234,6 +234,16 @@ def _result(finding: Finding, rule_index: int, *, include_needs_review: bool) ->
             "reproducibility": risk.reproducibility,
             # The counts behind the rate and its 95% Wilson interval (u07 A-126), when counted.
             **_counts(risk),
+            # The band on the measured rate alone, the declared exploitability set aside
+            # (A-141), when it was kept. Informative: `level` is still the band's.
+            **(
+                {
+                    "undiscounted_band": risk.undiscounted_band.value,
+                    "undiscounted_risk_score": risk.undiscounted_risk,
+                }
+                if risk.undiscounted_band is not None
+                else {}
+            ),
             "confidence": risk.confidence,
             "state": state,
             "status": finding.status.value,

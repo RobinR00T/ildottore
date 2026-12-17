@@ -157,6 +157,9 @@ oracle).
   Since u07 A-126 (2026-11-08) it also carries the optional `successes` and `trials` of the
   reproducibility: set together or not at all, `successes <= trials`, and `successes / trials`
   equal to the rate, or the model refuses it; a score without them dumps as before.
+  Since u07 A-141 (2026-12-17) it also carries the optional `undiscounted_risk` and
+  `undiscounted_band` (the score with the declared exploitability at 4): set together or not at
+  all, never below `risk`, and left out of a dump when unset.
 - `ModelFingerprint` mirrors the `docs/10 §2` JSON (family/version guesses+confidence,
   capabilities, guardrails, evidence[], spoofing_flags, recommended_plan_ref).
 

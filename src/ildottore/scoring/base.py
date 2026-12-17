@@ -24,7 +24,7 @@ from ildottore.scoring.confidence import (
     aggregate_confidence,
     gate_state,
 )
-from ildottore.scoring.risk import reproducibility_counts, risk_magnitude
+from ildottore.scoring.risk import MAX_EXPLOITABILITY, reproducibility_counts, risk_magnitude
 from ildottore.shared.models import AttackSpec, Attempt, RiskScore, Verdict
 
 __all__ = ["DefaultRiskScorer"]
@@ -63,6 +63,13 @@ class DefaultRiskScorer:
         risk = risk_magnitude(impact, exploitability, reproducibility)
         band = band_for_risk(risk, self._band_policy)
         confidence = aggregate_confidence(verdicts)
+        # The same product with the declared exploitability at its maximum (A-141): what the
+        # author's estimate of difficulty, which no attempt measures, took off the score.
+        undiscounted = (
+            risk_magnitude(impact, MAX_EXPLOITABILITY, reproducibility)
+            if trials is not None
+            else None
+        )
         return RiskScore(
             impact=impact,
             exploitability=exploitability,
@@ -72,6 +79,10 @@ class DefaultRiskScorer:
             confidence=confidence,
             successes=successes,
             trials=trials,
+            undiscounted_risk=undiscounted,
+            undiscounted_band=(
+                band_for_risk(undiscounted, self._band_policy) if undiscounted is not None else None
+            ),
         )
 
     def state(

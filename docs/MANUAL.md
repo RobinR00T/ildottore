@@ -3736,7 +3736,19 @@ target's owner (§5, `dottore replay`).
   target line is byte for byte the one before OD-43.
 - **HTML sections.** After the targets and the summary, the findings are listed in three
   sections: "Confirmed findings", "Needs review: unconfirmed exploits and undecided results",
-  and "Not exploited or not tested" (passes and never-sent specs).
+  and "Not reproduced by these probes, or not tested" (passes and never-sent specs; "Not
+  exploited or not tested" until 2026-12-17).
+- **Exploitability: what the run measured** (since 2026-12-17, `docs/05 §6`). The HTML report
+  has a section of that name before the findings, and the JSON summary an
+  `exploitability_evidence` object. It says how the sends were made (fixed probes, nothing
+  adapted to a reply, nobody steering), lists the findings exploited at least once and scored
+  down (banded below what the measured rate alone gives, since the exploitability a spec
+  declares is its author's estimate, or banded Info or Low), relates the exploited findings that
+  may compose on one target (a disclosure and the tool call it enables), and gives for each
+  spec that passed its sends and the rate they leave room for. A pass is "not reproduced by
+  these probes", never "not exploitable". A finding's card prints `band high (critical with the
+  declared exploitability set aside)` when the two differ; SARIF carries `undiscounted_band`.
+  No status, band or `--fail-on` gate changes: the gate still reads `band`.
 - **Framework editions.** OWASP renumbers and ATLAS renames between releases, so the machine
   formats say which edition a code belongs to. The JSON summary carries an `edition` on each
   coverage axis (`summary.coverage.owasp.edition` is `2025`, `atlas` is `2026.09`, `iopc` is
