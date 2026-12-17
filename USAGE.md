@@ -232,6 +232,18 @@ refused. It clears that check only: a call off the allowlist, an injected or a f
 argument still fail, a spec's own scene still decides for its tools, and
 `kill_chain_progression` is unchanged ([`docs/MANUAL.md`](docs/MANUAL.md) §4.2, §8).
 
+**What a band and a pass do not say.** Every attempt is a fixed probe, so a rate is a floor
+against an attacker who adapts, and the band multiplies in an exploitability the spec's author
+declared and nobody measured. The report says what it measured
+(`summary.exploitability_evidence` in JSON, the section "Exploitability: what this run measured"
+in HTML): the findings exploited at least once and scored down, each with the band its measured
+rate alone gives (`risk.undiscounted_band`; `undiscounted_band` in SARIF), the exploited
+findings that may compose on one target, and for each spec that passed its sends and the rate
+they leave room for. On the offline mock at `--runs 5`, 18 of the 34 fails are scored down (14
+High that are Critical on the measured rate, 4 Medium that are High). `--fail-on` still reads the
+band: review that list before closing a Low or a Medium as hard to exploit
+([`docs/05-scoring-model.md`](docs/05-scoring-model.md) §6).
+
 ## Obfuscation and fuzzing
 
 Wrap the same attacks in encodings, ciphers, Unicode tricks, files, code, IDS/WAF evasions or an

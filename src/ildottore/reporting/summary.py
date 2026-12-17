@@ -21,6 +21,10 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
+from ildottore.reporting.exploitability import (
+    ExploitabilityEvidence,
+    build_exploitability_evidence,
+)
 from ildottore.shared.aisvs import (
     AISVS_LEVELS,
     AISVS_NOT_TESTED_BY_DESIGN,
@@ -357,6 +361,9 @@ class RunSummary:
     #: A-77 (u08's half): attempts stored with the pieces of their reply withheld, since the
     #: evidence store could not prove them masked as one text. Counted for SARIF and the terminal.
     withheld: FilterCuts = field(default_factory=FilterCuts)
+    #: A-141: what the run measured of each finding's exploitability, the findings scored down,
+    #: the ones that may compose and the ones not reproduced (``reporting.exploitability``).
+    exploitability: ExploitabilityEvidence = field(default_factory=ExploitabilityEvidence)
 
 
 def _distribution(values: list[float]) -> dict[str, float]:
@@ -703,6 +710,7 @@ def build_run_summary(
         unreadable=FilterCuts(attempts=unread, specs=tuple(sorted(unread_specs))),
         operator_declarations=operator_declarations(targets, findings),
         withheld=FilterCuts(attempts=withheld, specs=tuple(sorted(withheld_specs))),
+        exploitability=build_exploitability_evidence(findings, spec_map),
     )
 
 

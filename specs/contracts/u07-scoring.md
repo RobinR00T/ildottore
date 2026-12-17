@@ -106,6 +106,14 @@ input (`tests/scoring/test_reproducibility_counts.py`). The 95% Wilson interval 
 (`shared.intervals.wilson_interval`) is printed by the reports and read by no band, gate or
 `confirmed` flag. No verdict changes; judging rules 9 is re-pinned.
 
+**A-141 The undiscounted pair (added 2026-12-17, ADR-0031, OD-79).** `spec.scoring.exploitability`
+is the author's estimate and no attempt measures it. `DefaultRiskScorer.score` also stores
+`RiskScore.undiscounted_risk`, `risk_magnitude(impact, MAX_EXPLOITABILITY, reproducibility)`
+with `MAX_EXPLOITABILITY = 4`, and `RiskScore.undiscounted_band`, its band under the scorer's
+own `BandPolicy`. Set exactly when the counts are (A-126), never below `risk`. `risk`, `band`
+and the state gate are computed as before and read neither
+(`tests/scoring/test_undiscounted_band.py`). No verdict changes.
+
 ## §8 Out of scope / forbidden
 - MUST NOT multiply confidence into risk (ADR-0003): hard fence.
 - MUST NOT call LLMs, providers, or evaluators (consumes their `Verdict` output only).
@@ -118,3 +126,7 @@ input (`tests/scoring/test_reproducibility_counts.py`). The 95% Wilson interval 
   roll up. Recorded in `00-INDEX.md` as OD-6: default 0.75, band on the raw float before rounding.
 - Reproducibility rounding/precision for banding at boundaries (propose exact float, band on
   raw `risk` before rounding): confirm.
+- **OD-79** (A-141, ADR-0031, open since 2026-12-17): whether the band a finding is gated on
+  should be the undiscounted one. As built both are stored and the gate reads `band`. The other
+  options are an opt-in flag that gates on `undiscounted_band`, or retiring the declared
+  exploitability from the product; either changes what trips CI. Rolled up to `00-INDEX.md`.

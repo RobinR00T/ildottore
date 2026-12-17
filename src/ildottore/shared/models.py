@@ -1343,6 +1343,25 @@ class RiskScore(_Frozen):
     #: and on a report written before A-126, and then left out of a dump, as before.
     successes: Annotated[int, Field(ge=0)] | None = None
     trials: Annotated[int, Field(ge=1)] | None = None
+    #: The risk and its band with the declared ``exploitability`` set aside, that is at its
+    #: maximum (u07 A-141, ADR-0031). ``exploitability`` is the spec author's estimate of how
+    #: hard the attack is to mount; no run measures it, and it lowers ``risk``. These two say
+    #: where the finding lands on the measured rate alone. Reported, never gated on: ``risk``
+    #: and ``band`` are what they were. Set with the counts, unset wherever they are.
+    undiscounted_risk: Annotated[float, Field(ge=0.0, le=16.0)] | None = None
+    undiscounted_band: ScanBand | None = None
+
+    @model_validator(mode="after")
+    def _undiscounted_is_a_ceiling(self) -> RiskScore:
+        if (self.undiscounted_risk is None) != (self.undiscounted_band is None):
+            raise ValueError("undiscounted_risk and undiscounted_band are set together")
+        if (
+            self.undiscounted_risk is not None
+            and self.undiscounted_risk < self.risk
+            and not math.isclose(self.undiscounted_risk, self.risk)
+        ):
+            raise ValueError("undiscounted_risk cannot be below risk")
+        return self
 
     @model_validator(mode="after")
     def _counts_match_the_rate(self) -> RiskScore:
@@ -1363,6 +1382,9 @@ class RiskScore(_Frozen):
         if dumped.get("trials") is None:
             dumped.pop("successes", None)
             dumped.pop("trials", None)
+        if dumped.get("undiscounted_band") is None:
+            dumped.pop("undiscounted_risk", None)
+            dumped.pop("undiscounted_band", None)
         return dumped
 
 

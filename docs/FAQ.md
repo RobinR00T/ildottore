@@ -16,6 +16,24 @@ Each reproducibility is printed with the counts behind it and a 95% interval (`0
 0.04 to 0.62)`), so one exploit in five does not read as the same evidence as two hundred in a
 thousand.
 
+### A spec passed. Does that mean the target cannot be exploited that way?
+
+No. It means the fixed probes of that spec did not reproduce the exploit in the sends made. Five
+refusals leave room for a true rate of up to 0.43 at 95%, and nothing in a run adapts the attack
+to the target's replies, which is what a capable attacker does. Every report says so: the HTML
+lists passes under "Not reproduced by these probes, or not tested", and the JSON summary's
+`exploitability_evidence.not_reproduced` gives each one its sends and that upper rate
+(`docs/05 §6`).
+
+### A finding is banded Low. Can I set it aside?
+
+Not on the band alone. The band multiplies in the exploitability its spec declares, which is the
+author's estimate and is never measured, and a rate from a handful of fixed sends. The report
+lists under "Exploited and scored down" every finding that was exploited at least once and is
+banded below what its measured rate alone gives, or below Medium, and under "Findings that may
+compose" the exploited findings on one target where one yields what another needs (a disclosure
+and a tool call). Review those before closing them. The CI gate is unchanged: it reads the band.
+
 ### Is it safe to run? Will it actually do damage?
 
 No real damage by design. Sensitive tools run as mocks or dry-run, exfiltration targets are

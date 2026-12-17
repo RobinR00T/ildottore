@@ -5,6 +5,31 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-17: a report says what it measured of exploitability (`feat/measured-exploitability`, u07 and u11 A-141, OD-79, ADR-0031)
+
+- **Why.** The owner asked on 2026-12-17 to apply the defensive reading of OpenAI's "Dynamic
+  weird machine programming" (2026-12-15): do not lower a finding for difficulty that was
+  assumed and not measured, record what was measured, relate findings that compose, and do not
+  read "not reproduced" as "not exploitable". Limit set by the owner: measurement, scoring,
+  recording and documentation only; no adaptive attack, nothing outside the probes the scanner
+  already sends.
+- **Found.** The risk multiplies in the exploitability a spec declares, which no attempt
+  measures (75 specs declare 3, 4 declare 2, 5 declare 4). No factor lowers a score for the
+  number of turns or for adaptation. A pass read "Not exploited". Findings were never related.
+- **Built.** `RiskScore.undiscounted_risk` and `undiscounted_band` (the scorer, at exploitability
+  4); `reporting/exploitability.py` and `RunSummary.exploitability`; JSON
+  `summary.exploitability_evidence`, the HTML section, card lines and heading, two SARIF
+  properties; the report schema. No status, band, state, level or gate changes.
+- **Measured.** 31 new test cases (`tests/scoring/test_undiscounted_band.py`,
+  `tests/reporting/test_exploitability_evidence.py`). On the offline mock at `--runs 5`: 34
+  fails of 84 specs, 18 scored down (14 High that are Critical undiscounted, 4 Medium that are
+  High), 3 compositions, bands as before.
+- **Not built.** An adaptive attack; a priority from exposure and importance (no target file
+  declares them); an executed chain. JUnit and the terminal summary are unchanged.
+- **Open (OD-79, the owner's call).** Whether the gate reads the undiscounted band; whether the
+  state key `not_exploited` is renamed; whether a target declares exposure and importance;
+  whether the composition rules stay on the spec's category. `main` was merged in on 2026-12-17 (84
+  specs, judging rules 13 re-pinned); A-141, OD-79 and ADR-0031 collide with nothing there.
 ## State, 2026-12-08: the web console closes OD-78 (`feat/web-console-od78`, u12 A-139)
 
 - **Why.** The owner decided OD-78's four forks on 2026-12-08: statuses in their own ledger,

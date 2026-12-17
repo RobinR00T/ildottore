@@ -664,7 +664,7 @@ def test_a_never_sent_spec_is_listed_with_the_not_exploited_ones_in_html() -> No
     never = make_finding("S-9", status=VerdictStatus.INCONCLUSIVE, confirmed=False)
     never = never.model_copy(update={"attempts": []})
     html = get_reporter(ReportFormat.HTML).render(make_run(findings=[never]), [never]).decode()
-    assert "Not exploited or not tested (1)" in html
+    assert "Not reproduced by these probes, or not tested (1)" in html
 
 
 def test_the_help_text_says_what_the_flags_do() -> None:

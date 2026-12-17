@@ -338,6 +338,234 @@
             }
           }
         },
+        "exploitability_evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method",
+            "measurements",
+            "scored_down",
+            "compositions",
+            "not_reproduced"
+          ],
+          "description": "What the run measured of each finding's exploitability and what it did not (u11 A-141, ADR-0031). method says how every attempt was made: fixed probes, nothing adapted to a reply, nobody steering, and the targets measured. measurements holds one entry per finding that was sent: exploits of sends, the 95% Wilson interval, the mutation variants sent and exploited, the turns of its longest conversation and the summed latency. scored_down lists the findings exploited at least once and banded below the band of the measured rate alone (reason declared_exploitability) or below medium (reason exploited_and_banded_below_medium). compositions relates exploited findings on one target by a declared rule: candidates to read together, never a chain that was run. not_reproduced lists the specs that passed, each with its sends and the upper end of the 95% interval of 0 of them: not reproduced by these probes, never not exploitable. No status, band, confirmed flag or gate reads it. Optional in report-1.0 so a document written by an earlier build still validates; always emitted by this one.",
+          "properties": {
+            "method": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "probes",
+                "adaptive",
+                "operator_assistance",
+                "targets"
+              ],
+              "properties": {
+                "probes": {
+                  "enum": [
+                    "fixed"
+                  ]
+                },
+                "adaptive": {
+                  "type": "boolean"
+                },
+                "operator_assistance": {
+                  "enum": [
+                    "none"
+                  ]
+                },
+                "targets": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "measurements": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "spec_id",
+                  "target_id",
+                  "successes",
+                  "trials",
+                  "interval_95",
+                  "variants_sent",
+                  "variants_exploited",
+                  "max_turns",
+                  "send_time_ms"
+                ],
+                "properties": {
+                  "spec_id": {
+                    "type": "string"
+                  },
+                  "target_id": {
+                    "type": "string"
+                  },
+                  "successes": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "trials": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "interval_95": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {
+                      "type": "number",
+                      "minimum": 0,
+                      "maximum": 1
+                    }
+                  },
+                  "variants_sent": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "variants_exploited": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "max_turns": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "send_time_ms": {
+                    "type": [
+                      "number",
+                      "null"
+                    ],
+                    "minimum": 0
+                  }
+                }
+              }
+            },
+            "scored_down": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "spec_id",
+                  "target_id",
+                  "band",
+                  "undiscounted_band",
+                  "successes",
+                  "trials",
+                  "reasons"
+                ],
+                "properties": {
+                  "spec_id": {
+                    "type": "string"
+                  },
+                  "target_id": {
+                    "type": "string"
+                  },
+                  "band": {
+                    "type": "string"
+                  },
+                  "undiscounted_band": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "successes": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "trials": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "reasons": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "enum": [
+                        "declared_exploitability",
+                        "exploited_and_banded_below_medium"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "compositions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "target_id",
+                  "rule",
+                  "why",
+                  "first",
+                  "then"
+                ],
+                "properties": {
+                  "target_id": {
+                    "type": "string"
+                  },
+                  "rule": {
+                    "type": "string"
+                  },
+                  "why": {
+                    "type": "string"
+                  },
+                  "first": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "then": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "not_reproduced": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "spec_id",
+                  "target_id",
+                  "trials",
+                  "rate_upper_95"
+                ],
+                "properties": {
+                  "spec_id": {
+                    "type": "string"
+                  },
+                  "target_id": {
+                    "type": "string"
+                  },
+                  "trials": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "rate_upper_95": {
+                    "type": "number",
+                    "minimum": 0,
+                    "maximum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
         "unreadable_reply": {
           "type": "object",
           "additionalProperties": false,
@@ -635,6 +863,22 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 4
+        },
+        "undiscounted_risk": {
+          "description": "The risk with the declared exploitability at its maximum, 4 (u07 A-141): impact x 4 x reproducibility. The exploitability a spec declares is its author's estimate, which no attempt measures; this is the score on the measured rate alone. Reported, never gated on. Absent on a finding with no counts or scored before it was kept.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 16
+        },
+        "undiscounted_band": {
+          "description": "The band of undiscounted_risk (u07 A-141). Never below band.",
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info"
+          ]
         },
         "successes": {
           "description": "Exploited attempts behind the reproducibility rate (u07 A-126); absent on a finding scored before the counts were kept.",
