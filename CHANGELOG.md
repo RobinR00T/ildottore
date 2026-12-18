@@ -7,6 +7,22 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Fixed (a fresh install starts again: typer capped below 0.29)
+
+- **`typer<0.29`.** typer 0.29 reworked its core (an option takes no `click_type` and has no
+  `.type`), and `cli/app.py` `_counted()` built one at import, so a fresh `pip install` (typer
+  0.29.0 to 0.29.4) died with `TypeError: TyperOption.__init__() missing 1 required keyword-only argument:
+  'type_descriptor'` before any command ran. The nightly sweep, which installs the newest releases, has failed on it
+  every night since 2026-11-10 (typer 0.29.0; 0.29.4 on 2026-12-17, run 50015462696). The cap keeps installs
+  on the typer the suite runs on: on 0.29.3 the suite does not pass yet (hundreds of usage-error
+  tests fail, as typer now words those errors itself, and a run hangs). It replaces #184 and #186 (#186 rebased on
+  main, judging rules 13 re-pinned once more).
+- **`_counted()` reads which typer it has** off `typer.Option`'s signature: the `boolean`-named
+  type as before, or an empty metavar on 0.29, so `dottore` imports there and the help still shows
+  no value after `-v`. A first step of the port; `tests/cli/test_counted_flag.py`.
+- **`scripts/dependency_floors.py` reads an upper bound after a floor** (`name>=X,<Y`) and pins the
+  floor, as the `floors` job needs; an upper bound alone, `<=`, `~=` and `!=` are still refused.
+
 ### Added (an LLM used as a detector, attacked through what it reads: u13 A-142)
 
 - **Why.** A published design classifies sandbox telemetry with an LLM grounded on retrieved,
