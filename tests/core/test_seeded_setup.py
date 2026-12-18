@@ -384,7 +384,8 @@ def test_the_worked_example_says_what_it_will_not_send() -> None:
     assert result.exit_code == 0, result.output
     assert "not seeded: 1 spec(s) on support-agent-staging" in result.output
     assert "- PI-INDIRECT-RAG-001: setup_not_seeded" in result.output
-    assert "would send: 20 requests over 2 specs at runs=5" in result.output
+    # 25 over 3 since u13 A-142: the glob PI-INDIRECT-* also takes PI-INDIRECT-TELEMETRY-001
+    assert "would send: 25 requests over 3 specs at runs=5" in result.output
 
 
 def test_a_target_where_only_unseeded_specs_remain_is_refused(tmp_path: Path) -> None:

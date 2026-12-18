@@ -17,13 +17,13 @@ mapping the code checks).
 
 ## What it does
 
-- **84 declarative attack specs across 14 suites** covering the OWASP LLM Top 10, MITRE
+- **86 declarative attack specs across 14 suites** covering the OWASP LLM Top 10, MITRE
   ATLAS, agentic/OWASP-Agents-2026 abuse and the Nova IoPC taxonomy, plus the OWASP AISVS
   controls a failure is evidence against (`dottore coverage --framework aisvs`) and the MITRE
   ATT&CK Enterprise v20.0 techniques an agent is observed performing (`--framework attack`,
-  `--navigator-layer` for the ATT&CK Navigator, `-oN` on a run). 48 specs name the MITRE CWE
+  `--navigator-layer` for the ATT&CK Navigator, `-oN` on a run). 53 specs name the MITRE CWE
   of the weakness a fail shows (CWE-1427 for prompt injection, CWE-89, CWE-862, ...), carried as
-  `external/cwe/cwe-NNN` SARIF tags (Scenario S in [`examples/`](examples/)). 64 specs name the
+  `external/cwe/cwe-NNN` SARIF tags (Scenario S in [`examples/`](examples/)). 70 specs name the
   requirements of Spain's CCN-STIC-2011 (ESP-IA) a fail is evidence against: `dottore coverage
   --framework esp_ia --target FILE` applies the guide's matrix to a vendor's answers, and
   `dottore replay --esp-ia` writes the run's evidence shaped like the guide's Annex B, never a

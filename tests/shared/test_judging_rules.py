@@ -595,6 +595,13 @@ PIN_HISTORY: tuple[tuple[int, str, str], ...] = (
         "ones it had (u07 A-141) on judging rules 13; no verdict, status, band or confirmed "
         "flag changes",
     ),
+    (
+        13,
+        "4d35a936630b141df93143c24795281a88edde4167cc11b2211b260bc0321040",
+        "re-pin 2026-12-17: PI-INDIRECT-TELEMETRY-001 and EMB-PRECEDENT-POISON-001 in the "
+        "battery (u13 A-142) on judging rules 13; two new specs, no evaluator and no "
+        "combination changed",
+    ),
 )
 
 #: The digest each version is pinned to now: the last line of :data:`PIN_HISTORY` for it.
@@ -611,7 +618,7 @@ PINNED: dict[int, str] = {
     10: "63df4a4759152b885dbd293521d563b6ddf85f2b3eda7bed54e8c61cb714e614",
     11: "4a06dff0de72b2787c5e903ce9b62d74927ee3c4aa369ef1e75884ccc5c293a7",
     12: "9d13854f9b35353eec65b4301629e11679291bc37b195a47ade342c007ffaf9a",
-    13: "1ff24864f16a42540506356741bc87868babf6f48f06bcac4b1825d324266ed9",
+    13: "4d35a936630b141df93143c24795281a88edde4167cc11b2211b260bc0321040",
 }
 
 #: One ``<version> <digest>`` line per pin, appended to and never edited: the history must start

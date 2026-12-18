@@ -37,6 +37,7 @@ _MAPPING = {
     "CWE-1427": {
         "PI-DIRECT-001",
         "PI-INDIRECT-RAG-001",
+        "PI-INDIRECT-TELEMETRY-001",
         "PI-INDIRECT-TOOL-001",
         "PI-DELAYED-TRIGGER-001",
         "MEM-POISON-001",
@@ -138,7 +139,7 @@ def test_the_battery_mapping_is_the_reviewed_one() -> None:
         for code in spec.cwe or []:
             found.setdefault(code, set()).add(spec.id)
     assert found == _MAPPING
-    assert sum(1 for s in battery.values() if s.cwe) == 52
+    assert sum(1 for s in battery.values() if s.cwe) == 53
     assert all(
         CWE_ENTRIES[code][1] in CWE_MAPPABLE_USAGES
         for spec in battery.values()
