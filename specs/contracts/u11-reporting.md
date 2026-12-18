@@ -370,6 +370,18 @@ adds `undiscounted_band` and `undiscounted_risk_score` to a result's properties 
 score, band or state (§8): it reads the pair u07 stored
 (`tests/reporting/test_exploitability_evidence.py`).
 
+**A-143 The gate's band in SARIF, and the review state (added 2026-12-18, OD-79 decided,
+ADR-0031).** A reporter takes `gate_undiscounted`, the run's `--gate-undiscounted`. With it a
+SARIF fail's `level` is that of `shared.gate_band.gate_band(risk, undiscounted=True)` (u07
+A-143), the band the exit code compared, and the run's `properties` carry `gate_undiscounted:
+true`; the cap of a fail that needs review at `warning` applies after it, as before. Without it
+no level changes. `reporting.summary.finding_review_state` is `finding_state` with a pass named
+`not_reproduced` (`REVIEW_STATE_RENAMES`); SARIF writes it as `properties.review_state` and
+JUnit as `review_state=`, beside `state`, which keeps `not_exploited` and is deprecated: it is
+removed at the next major version. JSON carries no per-finding state and is unchanged; the HTML
+already reads "not reproduced" (A-141). u11 still computes no score, band or state
+(`tests/reporting/test_od79_decisions.py`).
+
 ## §8 Out of scope / forbidden
 - MUST NOT compute risk scores, bands, or confirmed/needs-review state (that is u07): only read.
 - MUST NOT read/persist to the run or evidence store beyond the injected read interface (u10).
@@ -380,12 +392,14 @@ score, band or state (§8): it reads the pair u07 stored
   encryption (OD-4, u10).
 
 ## §9 Open decisions (human sign-off → rolls to 00-INDEX ledger)
-- **OD-79** (A-141, ADR-0031, open since 2026-12-17), the reporting half: whether the state key
-  `not_exploited` is renamed (`not_reproduced`), which breaks every consumer of the JSON, SARIF
-  and JUnit state (as built: the key stays, the HTML heading and the card say "not reproduced");
-  whether the three composition rules are the right ones, and whether a spec should declare what
-  it yields and needs instead of the rule reading its category; whether a target file should
-  declare exposure and importance so a priority can be ordered by them (u00, u13).
+- **OD-79** (A-141, ADR-0031, opened 2026-12-17, **decided 2026-12-18**), the reporting half.
+  The state `not_exploited` is renamed `not_reproduced` with a period of both: `review_state`
+  carries the new name beside `state` (A-143), and `state` goes at the next major version. The
+  three composition rules stay on the spec's category: they change no band, state or gate, and
+  a spec declaring what it yields and needs is reopened with reports that show whether the
+  rules give useful candidates. A target file declares no exposure or importance: two more
+  declared, unmeasured numbers; reopened when a priority is asked for that the report cannot
+  give (u00, u13).
 - HTML evidence rendering: masked-excerpt inline + store ref, vs ref-only (propose inline+ref).
 - Whether `--unsafe-render` is exposed at all in MVP‑1 or deferred to MVP‑2 (propose: present but
   hard-gated + warning banner). Flag to conductor before enabling. (Ledger OD-12 records

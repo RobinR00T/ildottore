@@ -79,7 +79,10 @@ command's own help the output is unchanged, so scripts that read the help see no
 - No new persisted models. Emits reporter bytes to `-o*` paths (`-oA <prefix>` writes all four
   formats). `--compare` renders a target×spec matrix from multiple `TestRun`s.
 - `-T` template → `{rate_rps, concurrency, timeout_s}` map lives in `flags.py` (golden-tested).
-- Exit code is a pure function of `(findings, --fail-on, --include-needs-review, error_state)`
+- Exit code is a pure function of `(findings, --fail-on, --include-needs-review,
+  --gate-undiscounted, error_state)` (`--gate-undiscounted`, A-143 and OD-79: the band
+  compared is the undiscounted one where a finding has it; candidates are unchanged).
+  Before A-143: `(findings, --fail-on, --include-needs-review, error_state)`
   in `exit_codes.py`: no side effects, table-tested.
 - All terminal output honors the central redactor; secrets/PII never printed (`AGENTS.md §2`).
   (As built, for errors, `cli/app._masked`: the redactor runs on the whole text, URL passwords

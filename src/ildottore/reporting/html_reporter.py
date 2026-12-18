@@ -100,6 +100,7 @@ class HtmlReporter(BaseReporter):
         planned_specs: int | None = None,
         run_status: RunStatus | None = None,
         include_needs_review: bool = False,
+        gate_undiscounted: bool = False,
     ) -> None:
         super().__init__(
             specs=specs,
@@ -107,6 +108,7 @@ class HtmlReporter(BaseReporter):
             planned_specs=planned_specs,
             run_status=run_status,
             include_needs_review=include_needs_review,
+            gate_undiscounted=gate_undiscounted,
         )
         self._unsafe_render = unsafe_render
 

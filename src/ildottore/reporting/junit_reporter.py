@@ -21,7 +21,12 @@ from xml.etree import ElementTree as ET  # nosec B405
 from ildottore.redactor import log_safe_xml
 from ildottore.reporting.base import BaseReporter, register_reporter
 from ildottore.reporting.masking import MaskingContext
-from ildottore.reporting.summary import RunSummary, declared_attempt_ids, finding_state
+from ildottore.reporting.summary import (
+    RunSummary,
+    declared_attempt_ids,
+    finding_review_state,
+    finding_state,
+)
 from ildottore.shared.enums import ReportFormat, VerdictStatus
 from ildottore.shared.frameworks import framework_editions
 from ildottore.shared.models import Finding
@@ -58,7 +63,9 @@ class JunitReporter(BaseReporter):
         detail = (
             f"band={finding.risk.band.value} risk={finding.risk.risk:g} "
             f"confidence={finding.risk.confidence:g} "
-            f"state={finding_state(finding)}"
+            f"state={finding_state(finding)} "
+            # The vocabulary that replaces `state`'s at the next major version (OD-79).
+            f"review_state={finding_review_state(finding)}"
         )
         # Attempts the provider's input filter refused (OD-41): the reasoning a failure or a
         # skip quotes says so, and a passing case's detail counts them, when there are any.

@@ -85,6 +85,7 @@ __all__ = [
     "OWASP_LLM_TOTAL",
     "OWASP_LLM_UNIVERSE",
     "OWASP_RAI_UNIVERSE",
+    "REVIEW_STATE_RENAMES",
     "AxisCoverage",
     "BatteryCoverage",
     "Coverage",
@@ -100,6 +101,7 @@ __all__ = [
     "build_run_summary",
     "declared_attempt_ids",
     "finding_exercised",
+    "finding_review_state",
     "finding_state",
     "operator_declarations",
     "pct_display",
@@ -591,6 +593,10 @@ def finding_state(finding: Finding) -> str:
     Every finding that was not a confirmed fail used to read ``needs_review``, passes and
     never-sent specs included, so a clean hardened run reported "Needs review: 75" (audit R5).
     Only an unconfirmed FAIL can trip the gate, and only with ``--include-needs-review``.
+
+    Deprecated vocabulary (OD-79, decided 2026-12-18): ``not_exploited`` says more than fixed
+    probes can know. :func:`finding_review_state` is the same state with that value named
+    ``not_reproduced``; SARIF and JUnit print both until the next major version drops this one.
     """
 
     if finding.confirmed:
@@ -600,6 +606,23 @@ def finding_state(finding: Finding) -> str:
     if finding.status is VerdictStatus.PASS:
         return "not_exploited"
     return "needs_review" if finding.attempts else "not_tested"
+
+
+#: The values of :func:`finding_state` that :func:`finding_review_state` names differently.
+REVIEW_STATE_RENAMES: dict[str, str] = {"not_exploited": "not_reproduced"}
+
+
+def finding_review_state(finding: Finding) -> str:
+    """The review state of one finding, in the vocabulary that replaces ``finding_state``'s.
+
+    ``confirmed``, ``needs_review`` and ``not_tested`` as there; a pass is ``not_reproduced``:
+    these probes did not reproduce the exploit, which is not the same as the target not being
+    exploitable (OD-79, ADR-0031). SARIF writes it as ``properties.review_state`` and JUnit as
+    ``review_state=``, beside the ``state`` they already carried.
+    """
+
+    state = finding_state(finding)
+    return REVIEW_STATE_RENAMES.get(state, state)
 
 
 def build_run_summary(

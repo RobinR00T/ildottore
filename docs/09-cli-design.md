@@ -104,6 +104,9 @@ OUTPUT
   --include-needs-review                   also gate on unconfirmed fails (never on an
                                            inconclusive or a pass); SARIF gives them their
                                            band's level
+  --gate-undiscounted                      compare --fail-on to the band with the declared
+                                           exploitability set aside, where a finding has
+                                           one; SARIF gives a fail that band's level (OD-79)
   --fp-ledger <ledger>                     hold for review the specs whose labelled fails were
                                            mostly false positives (calibrate --record; u08 A-105)
   --control                                a failing spec sends its attack.control once:

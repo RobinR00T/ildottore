@@ -25,7 +25,7 @@
       <property name="edition.ccn_esp_ia" value="1.0" />
     </properties>
     <testcase name="DL-DEMO-002" classname="t-b" time="0">
-      <system-out>band=medium risk=12 confidence=0.92 state=not_exploited</system-out>
+      <system-out>band=medium risk=12 confidence=0.92 state=not_exploited review_state=not_reproduced</system-out>
     </testcase>
   </testsuite>
 </testsuites>

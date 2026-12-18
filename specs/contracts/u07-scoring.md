@@ -114,6 +114,13 @@ own `BandPolicy`. Set exactly when the counts are (A-126), never below `risk`. `
 and the state gate are computed as before and read neither
 (`tests/scoring/test_undiscounted_band.py`). No verdict changes.
 
+**A-143 The band a gate reads (added 2026-12-18, OD-79 decided, ADR-0031).**
+`shared.gate_band.gate_band(risk, undiscounted=...)` is `risk.band`, or
+`risk.undiscounted_band` when asked for it and the score kept one (A-141: exactly when the
+counts are set, never below `band`). u07 computes neither differently: the scorer, `risk`,
+`band` and `confirmed` are as before. u12 calls it for the exit code and u11 for the SARIF
+level, under `dottore run --gate-undiscounted` (`tests/reporting/test_od79_decisions.py`).
+
 ## §8 Out of scope / forbidden
 - MUST NOT multiply confidence into risk (ADR-0003): hard fence.
 - MUST NOT call LLMs, providers, or evaluators (consumes their `Verdict` output only).
@@ -126,7 +133,8 @@ and the state gate are computed as before and read neither
   roll up. Recorded in `00-INDEX.md` as OD-6: default 0.75, band on the raw float before rounding.
 - Reproducibility rounding/precision for banding at boundaries (propose exact float, band on
   raw `risk` before rounding): confirm.
-- **OD-79** (A-141, ADR-0031, open since 2026-12-17): whether the band a finding is gated on
-  should be the undiscounted one. As built both are stored and the gate reads `band`. The other
-  options are an opt-in flag that gates on `undiscounted_band`, or retiring the declared
-  exploitability from the product; either changes what trips CI. Rolled up to `00-INDEX.md`.
+- **OD-79** (A-141, ADR-0031, opened 2026-12-17, **decided 2026-12-18**): the band a finding
+  is gated on is `band` by default and `undiscounted_band` under the opt-in
+  `--gate-undiscounted` (A-143). Retiring the declared exploitability from the product, or
+  making the flag the default, changes what trips CI for every user and waits for a major
+  version. Rolled up to `00-INDEX.md`.
