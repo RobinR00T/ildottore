@@ -4,6 +4,7 @@ state that replaces ``not_exploited`` beside the one consumers already read (ADR
 from __future__ import annotations
 
 import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,7 @@ from ildottore.shared.models import Finding
 from .conftest import make_finding, make_risk, make_run, make_spec
 
 _SPECS = {"PI-DEMO-001": make_spec()}
+_ANSI = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def _held_back(
@@ -156,8 +158,11 @@ def test_run_writes_the_level_its_exit_code_agrees_with(
 
 
 def test_run_help_names_the_flag_and_what_it_reads() -> None:
-    res = CliRunner().invoke(app, ["run", "--help"], env={"COLUMNS": "200", "NO_COLOR": "1"})
-    out = " ".join(res.stdout.replace("│", " ").split())
+    # Rendered wide and with the colour codes stripped: without a TTY rich wraps at 80 columns,
+    # and under CI it colours the option, which splits its name (as tests/cli/test_flags.py).
+    res = CliRunner().invoke(app, ["run", "--help"], env={"COLUMNS": "200", "TERM": "dumb"})
+    assert res.exit_code == 0
+    out = " ".join(_ANSI.sub("", res.stdout).replace("│", " ").split())
     assert "--gate-undiscounted" in out
     assert "no attempt measures it" in out
 
