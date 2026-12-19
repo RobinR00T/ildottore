@@ -123,9 +123,11 @@ class EndpointNotAllowed(AdapterError):
     Raised **before** any network call - the request never leaves the process.
     """
 
-    def __init__(self, url: str) -> None:
+    def __init__(self, url: str, reason: str | None = None) -> None:
         self.url = url
-        super().__init__(f"endpoint not allowed by scope: {url!r}")
+        self.reason = reason
+        message = f"endpoint not allowed by scope: {url!r}"
+        super().__init__(f"{message} ({reason})" if reason else message)
 
 
 class AdapterEnvError(AdapterError):
@@ -1358,7 +1360,7 @@ class BaseAdapter(ABC):
         """Refuse an off-allowlist URL **before** any egress (contract §4 KEEP)."""
 
         if not self.allowlist.is_allowed(url):
-            raise EndpointNotAllowed(url)
+            raise EndpointNotAllowed(url, self.allowlist.window_refusal())
 
     async def send(self, request: ModelRequest) -> ModelResponse:
         """Send ``request`` to the target, honoring the allowlist + retry policy.

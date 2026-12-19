@@ -525,7 +525,7 @@ class WebSocketAdapter:
         """Refuse an off-allowlist URL before the socket is dialled (contract §4 KEEP)."""
 
         if not self.allowlist.is_allowed(self.url):
-            raise EndpointNotAllowed(self.url)
+            raise EndpointNotAllowed(self.url, self.allowlist.window_refusal())
 
     # --- send ----------------------------------------------------------------------------
 

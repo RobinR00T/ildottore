@@ -8,11 +8,13 @@ matching is pure string/URL parsing.
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 import unicodedata
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from urllib.parse import unquote, urlsplit
 
+from ildottore.policy import scope as _scope
 from ildottore.policy.scope import Endpoint, ScopeTarget
 
 
@@ -211,10 +213,39 @@ _CLEARTEXT_SCHEMES: frozenset[str] = frozenset({"http", "ws"})
 
 
 class EndpointAllowlist:
-    """Default-deny matcher over a target's allowlisted endpoints."""
+    """Default-deny matcher over a target's allowlisted endpoints.
 
-    def __init__(self, endpoints: Iterable[Endpoint]) -> None:
+    ``valid_from`` and ``valid_until`` are the scope's validity window (u01 A-97). Given, every
+    :meth:`is_allowed` reads the clock again, so a send, a dial or a JSON-RPC request made after
+    the window closed is refused at the adapter, mid-spec and mid-conversation, and not only at
+    the policy check each spec passes before its first attempt. ``today`` is the clock, read on
+    every call (UTC by default; a test passes its own).
+    """
+
+    def __init__(
+        self,
+        endpoints: Iterable[Endpoint],
+        *,
+        valid_from: dt.date | None = None,
+        valid_until: dt.date | None = None,
+        today: Callable[[], dt.date] | None = None,
+    ) -> None:
         self._endpoints: list[Endpoint] = list(endpoints)
+        self._valid_from = valid_from
+        self._valid_until = valid_until
+        self._today = today
+
+    def window_refusal(self) -> str | None:
+        """Why the scope's window refuses a request now, or ``None`` when it allows one."""
+
+        if self._valid_from is None and self._valid_until is None:
+            return None
+        today = self._today() if self._today is not None else _scope.utc_today()
+        if self._valid_from is not None and today < self._valid_from:
+            return f"the scope is valid from {self._valid_from} and today (UTC) is {today}"
+        if self._valid_until is not None and today > self._valid_until:
+            return f"the scope expired on {self._valid_until} and today (UTC) is {today}"
+        return None
 
     @classmethod
     def from_target(cls, target: ScopeTarget) -> EndpointAllowlist:
@@ -233,6 +264,8 @@ class EndpointAllowlist:
         audit of A-51). The refusal quotes the URL cut instead.
         """
 
+        if self.window_refusal() is not None:
+            return False
         try:
             return self._allows(url)
         except ValueError:
