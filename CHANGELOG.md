@@ -45,6 +45,12 @@ the file, schema copy, build or pipeline it names.
 - Judging rules stay at version 13, re-pinned: the gate and two report keys, no evaluator and no
   combination changed.
 
+### Documentation (a WHATSNEW per version)
+
+- **`WHATSNEW.md`:** a short, user-facing summary of 0.1.0 and of what `main` has added
+  since, with what a user has to do, linked from the README. The spec and suite counts in it
+  come from `dottore registry ls` on `main` (86 specs, 14 suites, 2026-12-18).
+
 ### Fixed (a fresh install starts again: typer capped below 0.29)
 
 - **`typer<0.29`.** typer 0.29 reworked its core (an option takes no `click_type` and has no

@@ -126,12 +126,13 @@ New here? Read [`USAGE.md`](USAGE.md) (practical guide) then [`examples/`](examp
 (copy-pasteable scenarios, from "no server, no key" to a full fleet). Full reference:
 [`docs/MANUAL.md`](docs/MANUAL.md). Install options, a runtime install from a commit with no
 checkout included: [`INSTALL.md`](INSTALL.md).
+What changed in each version, in short: [`WHATSNEW.md`](WHATSNEW.md).
 
 ## Repository map
 
 ```text
 ildottore/
-  README.md · USAGE.md · INSTALL.md · CONTRIBUTING.md · SECURITY.md · CHANGELOG.md
+  README.md · USAGE.md · INSTALL.md · CONTRIBUTING.md · SECURITY.md · CHANGELOG.md · WHATSNEW.md
   Makefile                         # local task runner: `make gates` = the CI checks + bandit + pip-audit
   pyproject.toml                   # package, deps, ruff/mypy/import-linter config
   src/ildottore/
@@ -167,7 +168,7 @@ ildottore/
 **Project** → [`ROADMAP.md`](ROADMAP.md), [`NON-GOALS.md`](NON-GOALS.md),
 [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md),
 [`SECURITY.md`](SECURITY.md), [`SUPPLY-CHAIN.md`](SUPPLY-CHAIN.md), [`RELEASING.md`](RELEASING.md),
-[`CHANGELOG.md`](CHANGELOG.md).
+[`CHANGELOG.md`](CHANGELOG.md), [`WHATSNEW.md`](WHATSNEW.md).
 
 **Design corpus** (read in order to understand or extend the internals):
 
