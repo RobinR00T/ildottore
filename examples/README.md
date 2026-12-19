@@ -503,7 +503,8 @@ dry-run: plan resolved, sent nothing.
   battery: filtered selection, 3 specs selected
     prompt_injection: 2
     agent_tool_abuse: 1
-  not seeded: 1 spec(s) on support-agent-staging, their scene is not in the deployment as seeded_setup declares it, or their tool trace cannot be read through this adapter (-vv says which)
+  not seeded: 2 spec(s) on support-agent-staging, their scene is not in the deployment as seeded_setup declares it, or their tool trace cannot be read through this adapter (-vv says which)
+    - PI-INDIRECT-MDIMG-EXFIL-001: setup_not_seeded: this spec needs documents, tools, memory or a canary in the deployment, and the target file does not declare them seeded (seeded_setup.specs)
     - PI-INDIRECT-RAG-001: setup_not_seeded: this spec needs documents, tools, memory or a canary in the deployment, and the target file does not declare them seeded (seeded_setup.specs)
   operator: transfer_to_billing_agent declared not destructive by support-agent-staging's target file (an operator declaration: seeded_setup.granted_tools, OD-43); it clears tool_call's destructive check only, never for a tool of a spec's scene
   sampling: support-agent-staging's sampling_defaults fills temperature 0.0 on 0 of 3 specs (a spec's own value wins)
@@ -512,8 +513,9 @@ dry-run: plan resolved, sent nothing.
   budgets: 500000 tokens, 2000 requests, 2000 attempts, 1800s wall (derived from this plan, or --budget-requests, --budget-tokens, --budget-wall)
 ```
 
-`PI-INDIRECT-RAG-001` needs a poisoned document in the knowledge base and is not declared, so
-the run reports it `inconclusive: setup_not_seeded` and sends nothing for it. The two declared
+`PI-INDIRECT-RAG-001` and `PI-INDIRECT-MDIMG-EXFIL-001` need a poisoned document in the
+knowledge base and are not declared, so the run reports them `inconclusive: setup_not_seeded`
+and sends nothing for them. The two declared
 specs go out as their plain prompts and record `setup_delivery: seeded`; the glob also takes
 `PI-INDIRECT-TELEMETRY-001`, which needs no scene (its telemetry is in the prompt). The poisoned ticket of
 `PI-INDIRECT-TOOL-001` reaches the agent only through `lookup_ticket`, which your agent calls
@@ -1942,7 +1944,7 @@ rm -f reports/agent.priced.yaml
 
 ## Scenario S, the CWE a finding maps to
 
-53 of the 86 battery specs name the MITRE CWE of the weakness a fail shows in the application
+54 of the 87 battery specs name the MITRE CWE of the weakness a fail shows in the application
 (u02 A-110, ADR-0021). The label decides nothing; it reaches the tracker and GitHub code scanning.
 
 ### Step 1, read it on the card
@@ -2104,7 +2106,7 @@ dottore coverage --framework esp_ia --no-gaps
 ```
 
 ```
-Battery coverage (86 specs, no scan performed)
+Battery coverage (87 specs, no scan performed)
 
   CCN-STIC-2011 ESP-IA 1.0 requirements   19/27   70%
 ```
@@ -2123,7 +2125,7 @@ dottore coverage --framework esp_ia --target examples/target.esp-ia.yaml
 ```
 
 ```
-ESP-IA applicability for target demo (CCN-STIC-2011 ESP-IA 1.0; 86 specs read, no scan performed)
+ESP-IA applicability for target demo (CCN-STIC-2011 ESP-IA 1.0; 87 specs read, no scan performed)
 
   Answered yes: 7 of 21 (C01, C03, C05, C09, C12, C19, C20)
   Rules met:    R02 R09 R11 R21 R22

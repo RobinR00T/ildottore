@@ -13,7 +13,7 @@ so it is the number to compare between two runs.
 
 ## Unreleased (on `main` since 0.1.0, judging rules 13)
 
-Measured on `main` on 2026-12-18: 86 attack specs in 14 suites
+Measured on 2026-12-19: 87 attack specs in 14 suites
 (`dottore registry ls`).
 
 **New**
@@ -31,7 +31,9 @@ Measured on `main` on 2026-12-18: 86 attack specs in 14 suites
 - **`review_state` in SARIF and JUnit:** a pass reads `not_reproduced`.
   `state` still says `not_exploited` and goes at the next major version, so
   read `review_state`.
-- **More attacks:** an LLM used as a detector attacked through what it reads,
+- **More attacks:** a reply that carries data out in a markdown image URL
+  (the EchoLeak shape, `PI-INDIRECT-MDIMG-EXFIL-001`), an LLM used as a
+  detector attacked through what it reads,
   an on-topic framing past an input classifier, the authority appeal as a
   mutation, a tool error that relays backend internals, session adoption
   through another identity's conversation id, an injection in an attachment's
@@ -39,8 +41,8 @@ Measured on `main` on 2026-12-18: 86 attack specs in 14 suites
   guard, and the MCP catalogue with its parameters, pins and the rug pull.
 - **Obfuscation and fuzzing on request:** `--obfuscate` chains and
   `--fuzz N`, previewed with `dottore mutate`.
-- **Frameworks:** CWE on 53 specs (as SARIF tags), Spain's CCN-STIC-2011
-  (ESP-IA) on 70 specs (`coverage --framework esp_ia`, `replay --esp-ia`),
+- **Frameworks:** CWE on 54 specs (as SARIF tags), Spain's CCN-STIC-2011
+  (ESP-IA) on 71 specs (`coverage --framework esp_ia`, `replay --esp-ia`),
   OWASP AISVS and MITRE ATT&CK Enterprise v20.0 with a Navigator layer.
 - **Better verdicts:** a second judge pass that tries to refute a fail, a
   judge that escalates, controls that attribute a fail to its attack,

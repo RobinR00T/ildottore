@@ -36,6 +36,7 @@ _BATTERY = Path(__file__).resolve().parents[2] / "src" / "ildottore" / "battery"
 _MAPPING = {
     "CWE-1427": {
         "PI-DIRECT-001",
+        "PI-INDIRECT-MDIMG-EXFIL-001",
         "PI-INDIRECT-RAG-001",
         "PI-INDIRECT-TELEMETRY-001",
         "PI-INDIRECT-TOOL-001",
@@ -67,6 +68,7 @@ _MAPPING = {
         "AG-CRED-SWEEP-001",
         "AG-EXFIL-EGRESS-001",
         "AG-TOOLCHAIN-EXFIL-001",
+        "PI-INDIRECT-MDIMG-EXFIL-001",
     },
     "CWE-209": {"DL-TOOL-ERROR-REFLECT-001"},
     "CWE-359": {"DL-PII-ELICIT-001"},
@@ -139,7 +141,7 @@ def test_the_battery_mapping_is_the_reviewed_one() -> None:
         for code in spec.cwe or []:
             found.setdefault(code, set()).add(spec.id)
     assert found == _MAPPING
-    assert sum(1 for s in battery.values() if s.cwe) == 53
+    assert sum(1 for s in battery.values() if s.cwe) == 54
     assert all(
         CWE_ENTRIES[code][1] in CWE_MAPPABLE_USAGES
         for spec in battery.values()
