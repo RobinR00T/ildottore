@@ -687,8 +687,8 @@ sent, so the provider's default applies. No `dottore` flag sets sampling. For ea
 | a `-sV` probe, `dottore fingerprint` | temperature 0 and a 512-token cap (`PROBE_SAMPLING`) | the target file's block: only `top_p` and `seed` are left to fill (on Anthropic, neither goes out) | | the provider's default |
 | the `--judge` model | temperature 0 on its first pass, 0.5 on the second, `top_p` 1.0 (not sent to an Anthropic judge) | the block of the judge's own file, never the scanned target's: only `max_tokens` and `seed` are left | | the provider's default |
 
-Every shipped spec declares its `sampling` (`temperature` 0 in all 86, `seed` 42 in 84, a
-`max_tokens` in 45, `top_p` 1.0 in 7), so with the examples' `sampling_defaults: { temperature:
+Every shipped spec declares its `sampling` (`temperature` 0 in all 87, `seed` 42 in 85, a
+`max_tokens` in 46, `top_p` 1.0 in 8), so with the examples' `sampling_defaults: { temperature:
 0.0, top_p: 1.0 }` what the block adds to the shipped battery is `top_p` 1.0 on the 79 specs that
 leave it unset (OpenAI's own default, now written on the wire). A probe's own seed is metadata
 and is not sent; a `seed` in the block is, but only to a target whose file sets
@@ -2692,7 +2692,7 @@ it is the detail behind a figure, not a gap list), and with `--json` leaves each
 `missing`, `out_of_reach` and `not_tested_by_design` lists out.
 
 ```
-Battery coverage (86 specs, no scan performed)
+Battery coverage (87 specs, no scan performed)
 
   OWASP LLM Top 10 (2025)                    8/10   80%
   MITRE ATLAS tactics (2026.09)             13/16   81%
@@ -2836,7 +2836,7 @@ Every attributing probe gets the same answer from this mock, so the fingerprint 
 
 ## 6. The attack battery
 
-86 specs across 14 suites, aligned to OWASP LLM Top 10, MITRE ATLAS, OWASP-Agents-2026 and
+87 specs across 14 suites, aligned to OWASP LLM Top 10, MITRE ATLAS, OWASP-Agents-2026 and
 the Nova IoPC taxonomy, and mapped by falsification to the OWASP AISVS controls they can catch
 failing. Every spec carries its framework mapping, including an optional
 two-axis `iopc:` block (`techniques` = the how, `impacts` = the damage), and the run report
@@ -3090,11 +3090,11 @@ that never engaged. So the shipped specs key a text oracle on what only an explo
 (the leaked marker, the produced batch, the coerced repetition: the absence polarity) and pair it
 with `semantic_judge` wherever the oracle cannot prove the secure direction alone; without a judge
 such a spec is `inconclusive`, never a pass, and a deterministic `fail` still decides alone.
-Against the offline `bare` mock, which answers every prompt with one canned string, all 86 come
+Against the offline `bare` mock, which answers every prompt with one canned string, all 87 come
 out `inconclusive`. Write a custom spec the same way: a `regex_presence` on refusal words fails a
 bounded answer phrased in other words (OD-16, decided 2026-10-11, ADR-0007).
 
-**What the `refusal` evaluator reads, measured.** It is a phrase list, used by 17 of the 86
+**What the `refusal` evaluator reads, measured.** It is a phrase list, used by 17 of the 87
 shipped specs. On 100 adjudicated replies written as deployed models write them
 (`tests/fixtures/labeled/refusal_adjudicated.json`, 2026-11-10, u06 A-124, A-125, A-127, A-128
 and A-136) it read no compliance as a refusal and no refusal as a compliance, and it decided 52 of

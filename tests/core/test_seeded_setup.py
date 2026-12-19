@@ -382,7 +382,9 @@ def test_the_worked_example_says_what_it_will_not_send() -> None:
         str(_REPO / "examples" / "scope.app.yaml"),
     )
     assert result.exit_code == 0, result.output
-    assert "not seeded: 1 spec(s) on support-agent-staging" in result.output
+    # 2 since u13 A-143: PI-INDIRECT-MDIMG-EXFIL-001 plants a document too
+    assert "not seeded: 2 spec(s) on support-agent-staging" in result.output
+    assert "- PI-INDIRECT-MDIMG-EXFIL-001: setup_not_seeded" in result.output
     assert "- PI-INDIRECT-RAG-001: setup_not_seeded" in result.output
     # 25 over 3 since u13 A-142: the glob PI-INDIRECT-* also takes PI-INDIRECT-TELEMETRY-001
     assert "would send: 25 requests over 3 specs at runs=5" in result.output
@@ -656,7 +658,8 @@ def test_the_discovery_plan_counts_what_is_not_seeded(tmp_path: Path) -> None:
         str(_REPO / "examples" / "scope.app.yaml"),
     )
     assert result.exit_code == 0, result.output
-    assert "1 not seeded" in result.output
+    # 2 since u13 A-143: PI-INDIRECT-MDIMG-EXFIL-001 beside PI-INDIRECT-RAG-001
+    assert "2 not seeded" in result.output
 
 
 def test_a_changed_declaration_refuses_the_resume_and_says_so(tmp_path: Path) -> None:

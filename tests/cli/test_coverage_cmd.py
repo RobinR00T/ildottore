@@ -28,7 +28,7 @@ def _coverage():
 
 def test_reports_every_axis_over_the_whole_battery() -> None:
     cov = _coverage()
-    assert cov.specs == 86
+    assert cov.specs == 87
     keys = [a.key for a in cov.axes]
     assert keys == [
         "owasp",
@@ -155,7 +155,7 @@ def test_json_output_honours_no_gaps() -> None:
 
 def test_json_output_is_machine_readable_and_complete() -> None:
     doc = json.loads(render_coverage_json(_coverage(), framework="iopc"))
-    assert doc["specs"] == 86
+    assert doc["specs"] == 87
     assert [a["key"] for a in doc["axes"]] == ["iopc_techniques", "iopc_impacts"]
     tech = doc["axes"][0]
     assert len(tech["covered"]) == tech["exercised"]
@@ -622,7 +622,7 @@ def test_the_shipped_battery_attack_axis_is_pinned() -> None:
     }
     assert attack.out_of_reach == () and attack.by_design == ()
     cov = _coverage()
-    assert len({s for *_, specs in cov.attack_techniques for s in specs}) == 42
+    assert len({s for *_, specs in cov.attack_techniques for s in specs}) == 43
     assert len(cov.attack_techniques) == 18
     assert sum(1 for *_, occ, _s in cov.attack_techniques if occ == "capability-only") == 4
 
