@@ -184,6 +184,45 @@ def summary_to_wire(summary: RunSummary) -> dict[str, Any]:
             "specs": list(summary.unreadable.specs),
         },
     }
+    # Per-probe yield and cost, the evidence behind each fail, and what the run did not
+    # establish (reporting.evidence): always emitted, optional in report-1.0 for older reports.
+    wire["probe_yield"] = [
+        {
+            "spec_id": row.spec_id,
+            "target_id": row.target_id,
+            "attempts": row.attempts,
+            "exploited": row.exploited,
+            "yield": row.yield_rate,
+            "tokens": row.tokens,
+            "tokens_complete": row.tokens_complete,
+        }
+        for row in summary.probe_yield
+    ]
+    coverage = summary.evidence_coverage
+    wire["evidence_coverage"] = {
+        "by_sources": dict(coverage.by_sources),
+        "artifacts": coverage.artifacts,
+        "hashed_artifacts": coverage.hashed_artifacts,
+        "findings": [
+            {
+                "spec_id": row.spec_id,
+                "target_id": row.target_id,
+                "state": row.state,
+                "sources": list(row.sources),
+                "independent_sources": row.independent_sources,
+                "exploited_attempts": row.exploited_attempts,
+                "successes": row.successes,
+                "trials": row.trials,
+                "artifacts": row.artifacts,
+                "hashed_artifacts": row.hashed_artifacts,
+            }
+            for row in coverage.findings
+        ],
+    }
+    wire["data_gaps"] = [
+        {"spec_id": gap.spec_id, "target_id": gap.target_id, "gap": gap.gap}
+        for gap in summary.data_gaps
+    ]
     if summary.model_comparison is not None:
         wire["model_comparison"] = _comparison_to_wire(summary.model_comparison)
     return wire

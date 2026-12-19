@@ -389,6 +389,184 @@
               }
             }
           }
+        },
+        "probe_yield": {
+          "type": "array",
+          "description": "Per spec and target that sent something: the attempts, how many were exploited (a fail verdict), their quotient (yield) and the tokens the replies reported, summed (null when no reply reported a readable figure; tokens_complete false when some reply reported none or part of one, so the figure is a floor). Optional in report-1.0 so a document written by an earlier build still validates; always emitted by this one.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "spec_id",
+              "target_id",
+              "attempts",
+              "exploited",
+              "yield",
+              "tokens",
+              "tokens_complete"
+            ],
+            "properties": {
+              "spec_id": {
+                "type": "string"
+              },
+              "target_id": {
+                "type": "string"
+              },
+              "attempts": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "exploited": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "yield": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "tokens": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "minimum": 0
+              },
+              "tokens_complete": {
+                "type": "boolean"
+              }
+            }
+          }
+        },
+        "evidence_coverage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "by_sources",
+            "artifacts",
+            "hashed_artifacts",
+            "findings"
+          ],
+          "description": "The independent kinds of evidence behind each failing finding (deterministic_detector, semantic_judge, repeated_exploit, control_attributed, adversarial_verification), failing findings counted by how many back them (0, 1, 2+), and the stored evidence artifacts over every finding with how many carry a SHA-256. It moves no status, band, confirmation or gate. Optional in report-1.0 so a document written by an earlier build still validates; always emitted by this one.",
+          "properties": {
+            "by_sources": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            },
+            "artifacts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "hashed_artifacts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "findings": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "spec_id",
+                  "target_id",
+                  "state",
+                  "sources",
+                  "independent_sources",
+                  "exploited_attempts",
+                  "successes",
+                  "trials",
+                  "artifacts",
+                  "hashed_artifacts"
+                ],
+                "properties": {
+                  "spec_id": {
+                    "type": "string"
+                  },
+                  "target_id": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
+                  },
+                  "sources": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "deterministic_detector",
+                        "semantic_judge",
+                        "repeated_exploit",
+                        "control_attributed",
+                        "adversarial_verification"
+                      ]
+                    }
+                  },
+                  "independent_sources": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "exploited_attempts": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "successes": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "trials": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 0
+                  },
+                  "artifacts": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "hashed_artifacts": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        },
+        "data_gaps": {
+          "type": "array",
+          "description": "What the run did not establish: for the run (spec_id and target_id null) a run that did not finish and replies never seen whole; for each failing finding a fail no deterministic evaluator decided, a single exploiting attempt, no control or one that did not attribute the fail, no adversarial verification or one that did not hold, no artifact or an artifact without a SHA-256. Optional in report-1.0 so a document written by an earlier build still validates; always emitted by this one.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "spec_id",
+              "target_id",
+              "gap"
+            ],
+            "properties": {
+              "spec_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "target_id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "gap": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },

@@ -7,6 +7,30 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Security (a run that picks its own next step: brakes on every send)
+
+- **The scope's validity window is checked on every request, not once per spec.** The window
+  (`valid_from`, `valid_until`) now travels with each adapter's allowlist
+  (`cli/wiring.py` `_scope_allowlist`, `EndpointAllowlist(..., valid_from=, valid_until=)`), so a
+  spec, a retry or a conversation turn that crosses `valid_until` is refused at its next send, dial
+  or JSON-RPC request with zero egress, and the run stops with exit 3 (`EndpointNotAllowed` names
+  the expiry). Before, the policy check before each spec was the last one, and a long spec kept
+  sending past the window. A stdio MCP server is not spawned after it either. docs/02 §4 records
+  every per-step check and the opt-ins large moves need (`tests/adapters/test_scope_window_per_request.py`).
+
+### Added (what stands behind a finding, what a probe cost, what the run did not see)
+
+- **`summary.probe_yield`, `summary.evidence_coverage`, `summary.data_gaps`** in the JSON report
+  (optional in report-1.0, always emitted), three HTML sections, and `evidence_sources` and
+  `data_gaps` on each failing SARIF result (`reporting/evidence.py`, docs/05 §4). Per probe: attempts,
+  exploited, yield and the tokens the replies reported. Per failing finding: the independent kinds
+  of evidence behind it (deterministic detector, judge, repeat, attributed control, verification
+  that held) and its artifacts with and without a SHA-256. Gaps: a run that did not finish, replies
+  never seen whole, a fail no deterministic evaluator decided, a single exploiting attempt, no
+  control or verification, an artifact without a digest. Nothing moves a status, band or gate.
+- `shared/usage.py`: the token total a reply reports, read once for the ledger and the reports
+  (moved from `core/execute.py`, unchanged).
+
 ### Security (the project's own process: review of changes, patch timelines, crypto inventory)
 
 - **Advisory AI security review of every pull request** (`.github/workflows/security-review.yml`):

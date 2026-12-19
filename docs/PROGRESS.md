@@ -5,6 +5,29 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-19 (second pass): brakes per send, evidence coverage, probe yield
+
+- **Why.** Three ideas from writing on agentic offensive tooling: a run that picks its next step
+  must have its scope re-checked in code on every step; spend the strong model only on hard
+  verdicts and stop on a budget; count the independent evidence behind each finding and say
+  what was not checked.
+- **Built.** The scope's validity window on every adapter allowlist (`_scope_allowlist`), so a
+  send past `valid_until` is refused mid-spec with zero egress and the run stops; docs/02 §4 row
+  on pivoting. `reporting/evidence.py`: `summary.probe_yield`, `summary.evidence_coverage`,
+  `summary.data_gaps` in JSON (schema report-1.0, optional keys) and HTML, `evidence_sources` and
+  `data_gaps` on failing SARIF results. `shared/usage.py` (moved, unchanged).
+- **Already held.** Allowlist before every request, no redirects, no crawler; target and pack per
+  spec; identities, conversation ids and side-effect tools behind declarations (S1, S3, S4);
+  deterministic evaluators before the judge and `--judge-escalate` only on what the first judge
+  could not settle; S8 ceilings that halt the run; `confirmed` needs a deterministic fail, with
+  `--control` and `--verify`; evidence content-addressed by SHA-256.
+- **Measured.** Full suite on 2026-12-19: 8,873 passed, 4 skipped, 2 failed, then both fixed
+  and rerun: the judging digest re-pinned at version 11 (24 passed) and the spec-collision test,
+  which asserts on a path the redactor masked in this checkout, 6 passed from a copy elsewhere.
+  New: `tests/adapters/test_scope_window_per_request.py` (6), `tests/reporting/test_evidence_coverage.py` (5).
+- **Open.** A euro ceiling (the ceilings are tokens and requests); a scope file edited during a
+  run is not re-read (the run keeps the one it loaded and records its digest).
+
 ## State, 2026-12-19: security of the project itself (`claude/defenders-2026-12-19`)
 
 - **Why.** Seven defensive practices published for software teams in December 2026 (security

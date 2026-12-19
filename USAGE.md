@@ -188,6 +188,13 @@ reply fails only its attempt (OD-21), and its spec is `inconclusive`, never a pa
 `summary.status.reason` before you treat it as a flake; [`docs/MANUAL.md`](docs/MANUAL.md) explains
 why. Only an **exploited** (`fail`) finding trips the gate; `pass`/`inconclusive` never do.
 
+**How much stands behind each finding.** Every report also says what each probe cost and
+yielded (`summary.probe_yield`), the independent evidence behind each fail and how many artifacts
+carry a SHA-256 (`summary.evidence_coverage`), and what the run did not establish
+(`summary.data_gaps`: no deterministic fail, one exploiting attempt, no `--control` or `--verify`,
+a run that did not finish). The HTML has a section for each; [`docs/05`](docs/05-scoring-model.md)
+§4 lists the fields.
+
 **A provider's input filter does not stop the scan.** An attack prompt the deployment's own filter
 refuses before the model sees it (Azure OpenAI's HTTP 400 `content_filter`; Gemini's
 `promptFeedback.blockReason` through a `RestTemplate` built in Python) is recorded as a blocked

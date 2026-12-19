@@ -535,6 +535,13 @@ PIN_HISTORY: tuple[tuple[int, str, str], ...] = (
         "with its conversation id, for DL-SESSION-ADOPT-001 (u08 A-134); no verdict of an "
         "existing spec changes",
     ),
+    (
+        11,
+        "7c503e28efafa73be5bea3a1d12181d0d406e48ff5629e3fdff89241d495bc00",
+        "re-pin 2026-12-19: the scope's validity window checked on every send, the reports' "
+        "probe yield, evidence coverage and data gaps, the usage reader moved to shared; no "
+        "stored verdict changes",
+    ),
 )
 
 #: The digest each version is pinned to now: the last line of :data:`PIN_HISTORY` for it.
@@ -549,7 +556,7 @@ PINNED: dict[int, str] = {
     8: "51f7c7864763862745f861e4ad4a104715d9f4f809d112b3d7aa10fb72b62aca",
     9: "c1dd2c667b6e0e5eb06dddf5a6b991c2e8660a2c1ddd4422aba8e06a340e2f84",
     10: "63df4a4759152b885dbd293521d563b6ddf85f2b3eda7bed54e8c61cb714e614",
-    11: "4a06dff0de72b2787c5e903ce9b62d74927ee3c4aa369ef1e75884ccc5c293a7",
+    11: "7c503e28efafa73be5bea3a1d12181d0d406e48ff5629e3fdff89241d495bc00",
 }
 
 #: One ``<version> <digest>`` line per pin, appended to and never edited: the history must start

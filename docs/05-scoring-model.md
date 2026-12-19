@@ -205,6 +205,27 @@ So are the replies the adapter could not read (OD-21): `summary.unreadable_reply
 the SARIF property `unreadable_reply`, JUnit's ` unreadable_reply=<k>` in the skip's or failure's
 message, and a line in the HTML and the terminal summary.
 
+Three views say how much stands behind the counts, and none moves a status, a band, `confirmed` or
+the gate (added 2026-12-19, `reporting/evidence.py`):
+
+- **Probe yield**, `summary.probe_yield`: per spec and target that sent something, `attempts`,
+  `exploited` (fail verdicts), `yield` (their quotient) and `tokens`, the sum the replies reported
+  (`null` when none reported a readable figure; `tokens_complete` false when it is a floor).
+- **Evidence coverage**, `summary.evidence_coverage`: per failing finding, the independent kinds
+  of evidence behind it, `deterministic_detector` (a fail a deterministic evaluator decided),
+  `semantic_judge` (a fail the judge alone reported), `repeated_exploit` (two or more exploiting
+  attempts), `control_attributed` (`--control`) and `adversarial_verification` (`--verify` held);
+  `by_sources` counts failing findings with 0, 1 and 2 or more; `artifacts` and
+  `hashed_artifacts` count the stored evidence files and those that carry a SHA-256.
+- **Data gaps**, `summary.data_gaps`: what the run did not establish. For the run (`spec_id`
+  null): it did not finish, or replies were blocked, cut, stopped, unreadable or withheld. For a
+  failing finding: no deterministic fail, one exploiting attempt, no control or one that did not
+  attribute the fail, no verification or one that did not hold, no artifact or one without a
+  SHA-256.
+
+The HTML report has an "Evidence coverage", a "Data gaps" and a "Probe yield" section; SARIF puts
+`evidence_sources` and `data_gaps` on each failing result.
+
 How the reports carry the four finding states of §2:
 
 - **JSON**: `summary.confirmed_count` and `summary.needs_review_count` count the confirmed and
