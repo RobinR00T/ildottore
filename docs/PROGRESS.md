@@ -46,6 +46,26 @@ neighbouring entries can interleave (an older branch merged later sits above a n
 - **Not done.** No live run against a real detector: the fixtures prove the oracle, not a
   deployment.
 
+## State, 2026-12-18: OD-79 decided (`feat/od79-decisions`, u07, u11 and u12 A-143, ADR-0031)
+
+- **Decided by the owner, 2026-12-18.** (1) The gate may read the undiscounted band, by an
+  opt-in flag. (2) A target file declares no exposure or importance. (3) A pass is named
+  `not_reproduced`, beside the name consumers read, which goes at the next major version. (4)
+  The composition rules stay as built.
+- **Built.** `dottore run --gate-undiscounted`: `--fail-on` and the SARIF level read
+  `shared.gate_band.gate_band`, the undiscounted band where a finding has one; the SARIF run
+  says `gate_undiscounted: true`. `reporting.summary.finding_review_state`, written as
+  `properties.review_state` in SARIF and `review_state=` in JUnit. Off by default: no exit
+  code, level or existing key changes without the flag.
+- **Measured** (offline mock, `--runs 5`): `--spec DOS-TOKEN-AMP-001 --fail-on high` exits 1
+  (SARIF `warning`), and 2 with the flag (`error`); `--quick` goes from 8 `error` and 2
+  `warning` to 10 `error`.
+- **Not built.** The flag as the default, or the declared exploitability retired from the
+  product: both change what trips CI for every user, and wait for a major version and for
+  evidence that the flag is used. The removal of `state`.
+- **Open.** Nothing of OD-79. Its two "not now" answers say what would reopen them
+  (`specs/contracts/00-INDEX.md`).
+
 ## State, 2026-12-17: a report says what it measured of exploitability (`feat/measured-exploitability`, u07 and u11 A-141, OD-79, ADR-0031)
 
 - **Why.** The owner asked on 2026-12-17 to apply the defensive reading of OpenAI's "Dynamic
@@ -67,7 +87,7 @@ neighbouring entries can interleave (an older branch merged later sits above a n
   High), 3 compositions, bands as before.
 - **Not built.** An adaptive attack; a priority from exposure and importance (no target file
   declares them); an executed chain. JUnit and the terminal summary are unchanged.
-- **Open (OD-79, the owner's call).** Whether the gate reads the undiscounted band; whether the
+- **Open on 2026-12-17, decided on 2026-12-18 (the entry above).** Whether the gate reads the undiscounted band; whether the
   state key `not_exploited` is renamed; whether a target declares exposure and importance;
   whether the composition rules stay on the spec's category. `main` was merged in on 2026-12-17 (84
   specs, judging rules 13 re-pinned); A-141, OD-79 and ADR-0031 collide with nothing there.

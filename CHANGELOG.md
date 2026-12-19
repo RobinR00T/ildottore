@@ -7,6 +7,44 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Added (OD-79 decided: an opt-in gate on the undiscounted band, and `review_state`: u07, u11 and u12 A-143)
+
+- **Why.** OD-79 left four questions open on 2026-12-17 (ADR-0031). The owner decided them on
+  2026-12-18: the gate may read the undiscounted band, by a flag; a pass is named
+  `not_reproduced`, beside the name consumers read; a target file declares no exposure or
+  importance; the composition rules stay as built.
+- **`dottore run --gate-undiscounted`.** `--fail-on` compares the band with the spec's declared
+  exploitability set aside (`risk.undiscounted_band`, A-141) where a finding has one, and its
+  band where it does not. SARIF then gives a fail that band's level, and the run's `properties`
+  say `gate_undiscounted: true`. It changes the band compared, not which findings count: a pass,
+  an undecided result and an unconfirmed fail gate as before, and no exit code goes down. Off by
+  default: without it every exit code and every SARIF level is what it was.
+- **Measured** on the offline mock, `--runs 5`: `--spec DOS-TOKEN-AMP-001 --fail-on high` exits 1
+  with a SARIF `warning` (Medium, 6.0); with `--gate-undiscounted` it exits 2 with an `error`
+  (High undiscounted, 8.0). On `--quick` (18 specs, 10 fails) the SARIF goes from 8 `error` and 2
+  `warning` to 10 `error`.
+- **`review_state`.** SARIF results carry `properties.review_state` and JUnit prints
+  `review_state=` beside `state`: the same four states, with a pass named `not_reproduced`
+  (`reporting.summary.finding_review_state`).
+
+### Deprecated
+
+- **The state value `not_exploited`** (SARIF `properties.state`, JUnit `state=`). Fixed probes
+  that did not reproduce an exploit do not show a target is not exploitable. Read `review_state`
+  instead; `state` and its vocabulary are removed at the next major version. Nothing a consumer
+  reads today changes in this one.
+
+### Decided, not built (OD-79)
+
+- **No exposure or importance in a target file.** They would be two more declared, unmeasured
+  numbers, which is what A-141 stopped rewarding. Reopen when someone needs a priority the
+  report cannot already give.
+- **The three composition rules stay on the spec's category.** They inform and change no band,
+  state or gate. Whether a spec should declare what it yields and needs is reopened with runs
+  that show the rules give useful candidates or noise.
+- Judging rules stay at version 13, re-pinned: the gate and two report keys, no evaluator and no
+  combination changed.
+
 ### Documentation (a WHATSNEW per version)
 
 - **`WHATSNEW.md`:** a short, user-facing summary of 0.1.0 and of what `main` has added

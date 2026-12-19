@@ -302,6 +302,9 @@ class RunOptions:
     runs_explicit: bool = False
     fail_on: str = "high"
     include_needs_review: bool = False
+    #: ``--gate-undiscounted``: the gate and the SARIF level read the band with the spec's
+    #: declared exploitability set aside, where a finding has one (OD-79).
+    gate_undiscounted: bool = False
     #: ``--fp-ledger``: the labels ledger ``calibrate --record`` appends to; a spec whose recent
     #: labelled fails were mostly false positives is held for review (u08 A-105).
     fp_ledger: Path | None = None
@@ -3460,6 +3463,7 @@ def _execute_run(
         all_findings,
         fail_on=opts.fail_on,
         include_needs_review=opts.include_needs_review,
+        gate_undiscounted=opts.gate_undiscounted,
         error=bool(incomplete),
     )
     return RunOutcome(
@@ -4430,6 +4434,7 @@ def _write_reports(
             planned_specs=planned_specs,
             run_status=run_status,
             include_needs_review=opts.include_needs_review,
+            gate_undiscounted=opts.gate_undiscounted,
         )
         payload = reporter.render(run, findings)
         path.parent.mkdir(parents=True, exist_ok=True)

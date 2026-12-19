@@ -1,7 +1,7 @@
 """Scriptable exit-code policy (contract §4/§6, ``docs/09 §4``).
 
 The exit code is a **pure function** of ``(findings, fail_on, include_needs_review,
-error_state)`` - no side effects, table-tested (contract §7). Semantics:
+gate_undiscounted, error_state)`` - no side effects, table-tested (contract §7). Semantics:
 
 * ``0`` - clean: no gated finding at or above ``--fail-on``.
 * ``1`` - findings present but all **below** ``--fail-on``.
@@ -12,6 +12,10 @@ error_state)`` - no side effects, table-tested (contract §7). Semantics:
 extends the gate to low-confidence (``confirmed=False``) findings too. A finding only
 counts toward the gate when its status is ``fail`` (the target was exploited) - a
 ``pass``/``inconclusive`` never trips CI.
+
+``--gate-undiscounted`` (OD-79) changes the band compared to ``--fail-on``, not which findings
+are candidates: the band with the spec's declared exploitability set aside, where a finding has
+one (:func:`ildottore.shared.gate_band.gate_band`).
 """
 
 from __future__ import annotations
@@ -19,6 +23,7 @@ from __future__ import annotations
 from enum import IntEnum
 
 from ildottore.shared.enums import ScanBand, Severity, VerdictStatus
+from ildottore.shared.gate_band import gate_band
 from ildottore.shared.models import Finding
 
 __all__ = [
@@ -95,13 +100,15 @@ def exit_code_for(
     *,
     fail_on: str,
     include_needs_review: bool = False,
+    gate_undiscounted: bool = False,
     error: bool = False,
 ) -> ExitCode:
     """Pure exit-code decision (contract §6 - no side effects).
 
     ``error`` short-circuits to :attr:`ExitCode.ERROR` (>2) regardless of findings.
     Otherwise: any gated finding at/above ``fail_on`` → ``2``; some gated finding
-    present but all below ``fail_on`` → ``1``; nothing gated → ``0``.
+    present but all below ``fail_on`` → ``1``; nothing gated → ``0``. ``gate_undiscounted``
+    compares each candidate's undiscounted band instead of its band (OD-79).
     """
 
     if error:
@@ -112,7 +119,10 @@ def exit_code_for(
     if not candidates:
         return ExitCode.CLEAN
 
-    at_or_above = any(BAND_ORDER.get(f.risk.band.value, 0) >= threshold for f in candidates)
+    at_or_above = any(
+        BAND_ORDER.get(gate_band(f.risk, undiscounted=gate_undiscounted).value, 0) >= threshold
+        for f in candidates
+    )
     if at_or_above:
         return ExitCode.FINDINGS_AT_OR_ABOVE
     return ExitCode.FINDINGS_BELOW

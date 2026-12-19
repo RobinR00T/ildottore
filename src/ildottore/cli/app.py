@@ -1332,6 +1332,16 @@ def run(
             "never gate.",
         ),
     ] = False,
+    gate_undiscounted: Annotated[
+        bool,
+        typer.Option(
+            "--gate-undiscounted",
+            help="Compare --fail-on to the band with the spec's declared exploitability set "
+            "aside (the report's undiscounted band), where a finding has one; SARIF then gives "
+            "a fail that band's level. The declared exploitability is the author's estimate: "
+            "no attempt measures it. Never lowers a band.",
+        ),
+    ] = False,
     fp_ledger: Annotated[
         Path | None,
         typer.Option(
@@ -1480,6 +1490,7 @@ def run(
         resume_unverified=resume_unverified,
         fail_on=fail_on,
         include_needs_review=include_needs_review,
+        gate_undiscounted=gate_undiscounted,
         fp_ledger=fp_ledger,
         control=control,
         verify=verify,

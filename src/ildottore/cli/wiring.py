@@ -568,13 +568,15 @@ def build_reporter(
     planned_specs: int | None = None,
     run_status: RunStatus | None = None,
     include_needs_review: bool = False,
+    gate_undiscounted: bool = False,
 ) -> Reporter:
     """Instantiate the u11 reporter for ``fmt`` (json|html|sarif|junit).
 
     ``planned_specs``/``run_status`` let a report state what the run intended and whether it
     finished, instead of presenting a budget-truncated campaign as a complete one.
     ``include_needs_review`` is the run's flag: with it, a SARIF fail that needs review keeps
-    its band's level, as it trips ``--fail-on``.
+    its band's level, as it trips ``--fail-on``. ``gate_undiscounted`` is the run's flag too:
+    with it, a SARIF fail's level is that of its undiscounted band, the one the gate compared.
     """
 
     return get_reporter(
@@ -583,6 +585,7 @@ def build_reporter(
         planned_specs=planned_specs,
         run_status=run_status,
         include_needs_review=include_needs_review,
+        gate_undiscounted=gate_undiscounted,
     )
 
 

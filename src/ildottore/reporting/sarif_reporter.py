@@ -28,10 +28,16 @@ import jsonschema
 from ildottore.redactor import log_safe_json
 from ildottore.reporting.base import BaseReporter, register_reporter
 from ildottore.reporting.masking import MaskingContext
-from ildottore.reporting.summary import RunSummary, declared_attempt_ids, finding_state
+from ildottore.reporting.summary import (
+    RunSummary,
+    declared_attempt_ids,
+    finding_review_state,
+    finding_state,
+)
 from ildottore.shared.cwe import cwe_sarif_tag
 from ildottore.shared.enums import ReportFormat, ScanBand
 from ildottore.shared.frameworks import framework_editions
+from ildottore.shared.gate_band import gate_band
 from ildottore.shared.intervals import wilson_interval
 from ildottore.shared.models import AttackSpec, Finding, RiskScore
 from ildottore.shared.provider_filter import (
@@ -133,11 +139,18 @@ def _counts(risk: RiskScore) -> dict[str, Any]:
     }
 
 
-def _result(finding: Finding, rule_index: int, *, include_needs_review: bool) -> dict[str, Any]:
+def _result(
+    finding: Finding,
+    rule_index: int,
+    *,
+    include_needs_review: bool,
+    gate_undiscounted: bool = False,
+) -> dict[str, Any]:
     """Build a SARIF ``result`` for one finding.
 
     ``include_needs_review`` is the run's flag: with it a fail that needs review trips
-    ``--fail-on``, so it keeps its band's level.
+    ``--fail-on``, so it keeps its band's level. ``gate_undiscounted`` is the run's flag too
+    (OD-79): with it the gate compared the undiscounted band, so the level is that band's.
     """
 
     risk = finding.risk
@@ -145,7 +158,9 @@ def _result(finding: Finding, rule_index: int, *, include_needs_review: bool) ->
     # SARIF 3.27.10: a result whose kind is not "fail" has level "none". Every non-fail used to
     # be kind "pass" with a band level, so 41 of 75 specs that were inconclusive or never sent
     # read as passes, with a level the standard forbids for them (audit 2026-10-03, R7).
-    level = band_to_level(risk.band) if kind == "fail" else "none"
+    level = (
+        band_to_level(gate_band(risk, undiscounted=gate_undiscounted)) if kind == "fail" else "none"
+    )
     state = finding_state(finding)
     if state == "needs_review" and level == "error" and not include_needs_review:
         # A fail that is not confirmed (only the judge reported it, or it was not reproduced on
@@ -246,6 +261,9 @@ def _result(finding: Finding, rule_index: int, *, include_needs_review: bool) ->
             ),
             "confidence": risk.confidence,
             "state": state,
+            # The same state in the vocabulary that replaces it at the next major version
+            # (OD-79): a pass is `not_reproduced`, since fixed probes show no more than that.
+            "review_state": finding_review_state(finding),
             "status": finding.status.value,
             "target_id": finding.target_id,
             **({"blocked_by_provider_filter": blocked} if blocked else {}),
@@ -330,7 +348,12 @@ class SarifReporter(BaseReporter):
                 rules.append(_rule(finding.spec_id, self._specs.get(finding.spec_id)))
 
         results = [
-            _result(f, rule_index[f.spec_id], include_needs_review=self._include_needs_review)
+            _result(
+                f,
+                rule_index[f.spec_id],
+                include_needs_review=self._include_needs_review,
+                gate_undiscounted=self._gate_undiscounted,
+            )
             for f in ctx.findings
         ]
 
@@ -355,6 +378,8 @@ class SarifReporter(BaseReporter):
                         "run_status": self._run_status.state,
                         # Why a fail that needs review keeps its band's level (LOW 3).
                         **({"include_needs_review": True} if self._include_needs_review else {}),
+                        # Why a fail's level is its undiscounted band's (OD-79).
+                        **({"gate_undiscounted": True} if self._gate_undiscounted else {}),
                         # Attempts the provider's input filter refused (OD-41), when any were.
                         **_blocked_property(ctx.findings),
                         # What the operator's target file declares not destructive (OD-43).

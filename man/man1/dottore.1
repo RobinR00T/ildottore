@@ -379,6 +379,14 @@ result is at most a warning (a confirmed fail keeps its band's level), so code s
 not fail a check on a finding --fail-on lets through; with this flag it gates, so it keeps its
 band's level too, and the SARIF run's properties say include_needs_review: true.
 .TP
+.B --gate-undiscounted
+Compare --fail-on to the band with the spec's declared exploitability set aside (the
+report's undiscounted band) where a finding has one, and to its band where it does not. The
+declared exploitability is the spec author's estimate: no attempt measures it. The flag
+changes the band compared, not which findings count: a pass, an inconclusive result and an
+unconfirmed fail gate as without it, and no exit code goes down. A fail's SARIF level is then
+that band's, and the SARIF run's properties say gate_undiscounted: true. Off by default.
+.TP
 .B --fp-ledger \fILEDGER\fR
 The labels ledger calibrate --record writes. A spec with more than 30% false positives among
 its last 50 labelled fails (5 at least) is held: its fail is reported and scored, never

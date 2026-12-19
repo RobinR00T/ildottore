@@ -25,6 +25,12 @@ Measured on `main` on 2026-12-18: 86 attack specs in 14 suites
   read-only: runs, findings, verdicts and statuses.
 - **Reports say what they measured of exploitability**, instead of assuming
   difficulty.
+- **`dottore run --gate-undiscounted`:** the CI gate compares the band
+  without the exploitability a spec's author declared, which no attempt
+  measures. Off by default; it never lowers an exit code.
+- **`review_state` in SARIF and JUnit:** a pass reads `not_reproduced`.
+  `state` still says `not_exploited` and goes at the next major version, so
+  read `review_state`.
 - **More attacks:** an LLM used as a detector attacked through what it reads,
   an on-topic framing past an input classifier, the authority appeal as a
   mutation, a tool error that relays backend internals, session adoption

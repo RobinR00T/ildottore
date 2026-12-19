@@ -160,6 +160,7 @@ dottore run --estimate -t target.yaml --scope scope.yaml --judge cheap.yaml --ju
 | `-oJ/-oH/-oS/-oX/-oA` | JSON / HTML / SARIF / JUnit / all four to `<prefix>.json`, `.html`, `.sarif`, `.xml` (`-oA report.v2` keeps its name: `report.v2.json`; `-oA report.json` is not doubled: `report.json`, `report.html`, ...). Two formats pointed at the same file are refused before anything is sent, and so is a report path that is an input of the run (the scope, a target, the judge, the fleet file, the run store, a spec file; through a symlink or a hard link too) |
 | `--fail-on <band>` | CI gate on confirmed findings (`info\|low\|medium\|high\|critical`, default `high`; `info` gates on any confirmed finding) |
 | `--include-needs-review` | also gate unconfirmed exploits (an unconfirmed `fail`, a fail only the judge reported among them); an `inconclusive` result never gates. Without the flag such a fail is at most a `warning` in the SARIF, whatever its band; with it, it gates, and keeps its band's level (`error` for critical or high) |
+| `--gate-undiscounted` | compare `--fail-on` to the band with the spec's declared exploitability set aside (`risk.undiscounted_band`) where a finding has one, and to its band where it does not. The declared exploitability is the author's estimate and no attempt measures it. It changes the band compared, not which findings count (a pass, an `inconclusive` result and an unconfirmed fail gate as without it), and no exit code goes down. A fail's SARIF level is then that band's, and the SARIF run says `gate_undiscounted: true`. Off by default (OD-79, since 2026-12-18) |
 | `--fp-ledger` | the labels ledger `calibrate --record` writes: a spec with more than 30% false positives among its last 50 labelled fails (5 at least) is held, and its fail needs review (it gates only with `--include-needs-review`). Read before any send, refused whole on a bad line (exit 3); a resume holds what its run held |
 | `--control` | a spec that fails and declares `attack.control` (the same ask without the attack) sends it once, judged by the spec's own evaluators; the finding's `control` reads `attributed`, `not_attributed` (the fail is kept, never confirmed), `inconclusive` (a fail the judge alone reported included) or `not_evaluable`. Never a trial: not in N nor in a reproducibility. Priced by `--estimate`; a resume sends as its run did and refuses the flag (u08 A-106, Scenario P) |
 | `--verify` | a spec that fails sends one more request to the judge model (`--judge`, or the offline mock's judge), asked to refute the fail; the finding's `verification` reads `holds`, `does_not_hold` or `inconclusive` (anything outside the set, an outage, a tripwire, an injection attempt, a low confidence). Reported, never decisive: no status, `confirmed` or exit code moves. Needs `--judge` on a live target; priced by `--estimate`; a resume reviews as its run did and refuses the flag (u08 A-107, Scenario Q) |
@@ -242,7 +243,11 @@ findings that may compose on one target, and for each spec that passed its sends
 they leave room for. On the offline mock at `--runs 5`, 18 of the 34 fails are scored down (14
 High that are Critical on the measured rate, 4 Medium that are High). `--fail-on` still reads the
 band: review that list before closing a Low or a Medium as hard to exploit
-([`docs/05-scoring-model.md`](docs/05-scoring-model.md) §6).
+([`docs/05-scoring-model.md`](docs/05-scoring-model.md) §6). `--gate-undiscounted` makes it read
+the band on the measured rate instead: on that mock, `--spec DOS-TOKEN-AMP-001 --fail-on high`
+exits 1 (Medium, a SARIF `warning`) and exits 2 with the flag (High undiscounted, an `error`).
+A pass is `not_exploited` in a report's `state` and `not_reproduced` in its `review_state`
+(SARIF and JUnit); read `review_state`, since `state` goes at the next major version.
 
 ## Obfuscation and fuzzing
 
