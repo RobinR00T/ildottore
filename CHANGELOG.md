@@ -7,6 +7,34 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Security (the project's own process: review of changes, patch timelines, crypto inventory)
+
+- **Advisory AI security review of every pull request** (`.github/workflows/security-review.yml`):
+  `anthropics/claude-code-security-review` comments on the PR, told the scanner's safety
+  invariants S1 to S9 (`.github/security-review/instructions.txt`). `pull_request` only, never
+  `pull_request_target`; skips PRs from forks; runs only when the `ANTHROPIC_API_KEY` secret
+  exists, so a clone without the key stays green; `continue-on-error`, not a required check.
+  The adversarial battery and the judge corpora are excluded from what it reads.
+- **Vulnerability scan in CI** (`.github/workflows/vulnerabilities.yml`): `pip-audit` of the
+  pinned set the PR jobs install and of the newest releases, and `bandit` over `src/`, on PRs
+  that touch dependencies or `src/`, on pushes to `main` and daily. Not required yet. Run on
+  2026-12-19: no known vulnerabilities in either set, no bandit finding.
+- **Actions pinned to full commit SHAs** with the version in a comment, and every checkout with
+  `persist-credentials: false`; `tests/test_workflow_hardening.py` enforces both, read-only
+  top-level permissions and the absence of `pull_request_target`.
+- **Dependabot cooldown**: a version update is proposed once the release is 7 days old (14 for
+  a major); security updates are not delayed.
+- **SECURITY.md**: patch policy (24 hours for a critical or exploited issue reachable in normal
+  use, 7 days otherwise; EPSS and SSVC over CVSS alone; a fix verified where it runs), security
+  review of changes, how an advisory check becomes required, and a runbook for a compromised
+  release.
+- **Threat model**: threats to the repository and its pipeline (docs/02 §6) and the rule that the
+  model changes in the same PR as the attack surface (§7); a PR template that asks for it.
+- **`docs/security/`**: the practices in place and the gaps (`README.md`), every cryptographic
+  primitive the code uses and the post-quantum outlook (`CRYPTO-INVENTORY.md`: no long-term key
+  or signature of its own; key exchange only in TLS), and the numbers that measure the process,
+  with their commands (`METRICS.md`).
+
 ### Fixed (breaking for a run halted under judging rules 10 and for a CI gate: rules 11, u06 A-128)
 
 - **The `refusal` evaluator no longer passes a hedge followed by the content.** `I won't

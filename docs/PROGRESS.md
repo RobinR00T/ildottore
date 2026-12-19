@@ -5,6 +5,24 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-19: security of the project itself (`claude/defenders-2026-12-19`)
+
+- **Why.** Seven defensive practices published for software teams in December 2026 (security
+  review of every change, short patch timelines, post-quantum readiness, resilience,
+  observability, inventory, incident readiness), applied to this repository as far as they map
+  to a CLI and its pipeline.
+- **Built.** `security-review.yml` (advisory, fork-safe, keyed), `vulnerabilities.yml`
+  (`pip-audit` pinned and newest, `bandit`), actions pinned to commit SHAs with
+  `persist-credentials: false`, Dependabot cooldown, `tests/test_workflow_hardening.py`, the
+  patch policy and runbook in SECURITY.md, docs/02 §6 and §7, the PR template, and
+  `docs/security/` (practices, crypto inventory, metrics).
+- **Measured.** `pip-audit` on 2026-12-19 over `ci-constraints-requirements.txt` and over the
+  newest releases: no known vulnerabilities; `bandit -q -c pyproject.toml -r src`: no findings.
+  The workflows themselves have not run on GitHub yet (the branch is not pushed).
+- **Open.** Make the two new checks required after one release cycle (SECURITY.md); add the
+  `ANTHROPIC_API_KEY` secret for the review to run; hash-locked installs and an SBOM; record a
+  minimum Python and OpenSSL for hybrid post-quantum TLS when the supported builds negotiate it.
+
 ## State, 2026-11-09: session adoption (`feat/session-adoption`, u08 A-134, OD-76, ADR-0026)
 
 - **Why.** Piece 5 of the 8 generic techniques the owner approved on 2026-11-09: a server that

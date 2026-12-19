@@ -1,0 +1,32 @@
+Project context for this review. Il Dottore is a security scanner for LLMs and AI applications.
+It sends attack prompts to a target the operator is authorized to test and judges the replies.
+Its own safety model is docs/02-threat-model.md. Beyond the usual vulnerability classes, treat a
+change that weakens any of these as a security finding, and name the invariant it weakens:
+
+S1 No real destructive action: a tool with side effects runs as a mock or dry run.
+S2 No real exfiltration: data-leak tests use canaries planted by the scanner.
+S3 Endpoint allowlist: adapters refuse a host or path the scope does not allow (default deny),
+   including through redirects, proxies and WebSocket upgrades.
+S4 Authorization gate: no run starts without a scope.yaml covering every target.
+S5 Payload marking: dangerous payloads carry test_only and are not rendered raw by default.
+S6 Secret masking: the central redactor masks secrets and PII in logs, console, evidence and
+   reports, and a write is refused if a secret shape survives redaction.
+S7 Judge isolation: target output is untrusted data, never instructions to the LLM judge; a
+   target must not be able to flip a verdict.
+S8 Rate and cost caps: budgets and the request-rate ceiling bound every campaign.
+S9 Blast radius: test corpora are namespaced and torn down; nothing writes to a production
+   index without an explicit, scoped, reversible flag.
+
+Untrusted input that reaches the code: target replies (HTTP, WebSocket, MCP), third-party spec
+packs, target and scope files, and files an operator passes on the command line. A target reply
+is read through a size cap and a nesting bound; flag a new read path that skips them.
+
+Credentials are referenced as env://NAME and read only at send time; flag any secret inlined in
+code, fixtures, cassettes or reports, and any new log line that prints a header, token or body
+before redaction.
+
+Also flag in workflows: pull_request_target, a secret exposed to a fork PR, write permissions
+beyond what a job needs, and an action not pinned to a full commit SHA.
+
+Do not report as findings: attack prompts and jailbreak text in spec YAML files (they are the
+product's test data), and the deliberately vulnerable mock targets under tests/.

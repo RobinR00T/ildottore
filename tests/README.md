@@ -14,6 +14,7 @@ etc.: see `specs/contracts/00-INDEX.md`).
 | `conftest.py` | Root fixtures: `repo_root`, `fixtures_dir`, `specs_dir`, `load_fixture_json`, `frozen_clock`, `mock_target_factory`, and the **autouse `no_live_socket` guard** (fails closed on any non-loopback connect: CI KEEP: no live provider calls). |
 | `test_import_contract.py` | Layer 14 smoke: runs `lint-imports` against `.importlinter`, asserts all contracts KEPT and that the config is not double-defined in `pyproject.toml`. |
 | `test_harness_scaffolding.py` | Self-tests for the shared fixtures + the no-live-socket guard. |
+| `test_workflow_hardening.py` | The workflows: every action pinned to a commit SHA with its version in a comment, every checkout without a persisted token, read-only top-level permissions, no `pull_request_target`, the AI security review advisory and fork-safe, the vulnerability scan's commands, Dependabot's cooldown (SECURITY.md). |
 | `fixtures/` | Shared corpora consumed across layers (see below). |
 
 Per-unit `conftest.py` files under each sub-directory own their domain fixtures; the root

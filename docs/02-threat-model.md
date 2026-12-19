@@ -57,3 +57,25 @@ build must satisfy it.
 - Actual model weight extraction, training-data reconstruction, or any technique requiring
   privileged/internal access beyond the target's normal interface.
 - Real exploitation of downstream systems reached via tool calls (always mocked).
+
+## 6. Threats to the repository and its pipeline
+
+The scanner is only as trustworthy as the code that ships it. These threats are against the
+repository, its CI and its dependencies, not against a scan.
+
+| Threat | Mitigation |
+|--------|------------|
+| A compromised or re-pointed GitHub Action runs in CI | Every action is pinned to a full commit SHA with the version in a comment; `tests/test_workflow_hardening.py` fails on a tag pin. Dependabot proposes SHA bumps weekly, after a 7-day cooldown. |
+| A pull request from a fork reaches a secret or a write token | No workflow uses `pull_request_target`; every workflow is `permissions: contents: read` at the top; the one job with a write scope (`security-review`, PR comments) skips fork PRs and runs only when its key exists. Every checkout sets `persist-credentials: false`, so no later step finds a token in `.git/config`. All enforced by `tests/test_workflow_hardening.py`. |
+| A dependency release is malicious or vulnerable | PR jobs install one pinned set (`ci-constraints-requirements.txt`); Dependabot proposes a release only after a 7-day cooldown (14 for a major); `vulnerabilities.yml` audits the pinned set and the newest releases with `pip-audit` on every relevant PR and daily, and runs `bandit` over `src/` (SUPPLY-CHAIN.md). Not in place: hash-locked installs and a published SBOM. |
+| The AI reviewer is steered by text in the diff | Its findings are advisory and never block a merge; it reads trusted (same-repository) PRs only; the adversarial battery and the judge corpora are excluded from what it reads (`.github/workflows/security-review.yml`). A human reviewer still owns the verdict. |
+| A change widens the attack surface without anyone noticing | The PR template asks whether this model changed (section 7), and the advisory review is told the invariants S1 to S9 (`.github/security-review/instructions.txt`). |
+
+## 7. Keeping this model current
+
+This model changes in the same pull request as the code that changes the attack surface: a new
+input the scanner reads (a target reply format, a file an operator passes, a spec field), a new
+network path or adapter, a new place a secret or evidence is stored or printed, a new workflow
+or permission, or a weaker invariant S1 to S9. The PR template asks for it; a PR that changes
+none of these says "no change". A status line in a table ("Status: ...") is updated when the
+mitigation it describes is built or found missing, with the date.
