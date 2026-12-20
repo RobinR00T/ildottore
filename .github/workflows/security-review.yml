@@ -1,0 +1,72 @@
+# security-review - an advisory AI security review of every pull request (SECURITY.md).
+#
+# What it does: anthropics/claude-code-security-review reads the diff of the pull request,
+# with .github/security-review/instructions.txt appended to its prompt (the scanner's own
+# safety invariants, docs/02-threat-model.md §2), and comments on the PR with what it finds.
+#
+# Advisory: `continue-on-error: true`, and it is not a required check. A finding is read by the
+# reviewer next to the diff; it never blocks a merge on its own. The path to a required check
+# is in SECURITY.md ("Making a check required").
+#
+# When it runs, and when it skips (it never fails a PR for running or not):
+#
+# * Only on `pull_request`, never `pull_request_target`: the workflow runs with the code of the
+#   PR and the permissions GitHub gives that event, so a PR cannot reach a secret or a write
+#   token through it.
+# * Only when the PR's branch lives in this repository. A PR from a fork is skipped by the
+#   job's `if:`. GitHub gives a fork PR no secret anyway; the `if:` makes the skip explicit
+#   instead of a failing step.
+# * Only when the ANTHROPIC_API_KEY repository secret exists. Without it the review step is
+#   skipped and the job is green, so a clone of this repository runs CI with no key.
+#
+# The action itself says it is not hardened against prompt injection and should review trusted
+# PRs only; the two conditions above are that. The adversarial battery (attack prompts written to
+# manipulate a model) and the judge corpora are excluded from what it reads: they would steer
+# the reviewer, and they are data checked by `dottore lint` and the CI gates, not code.
+#
+# The action has no release tags; it is pinned to a commit of its default branch, checked
+# 2026-12-19. Dependabot's github-actions ecosystem proposes a newer commit.
+
+name: security-review
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    name: AI security review (advisory)
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+    permissions:
+      contents: read
+      pull-requests: write # the action comments its findings on the PR
+    env:
+      HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
+    steps:
+      - name: No ANTHROPIC_API_KEY secret, review skipped
+        if: env.HAS_KEY != 'true'
+        run: echo "ANTHROPIC_API_KEY is not set for this repository; the advisory review is skipped."
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: env.HAS_KEY == 'true'
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: anthropics/claude-code-security-review@0c6a49f1fa56a1d472575da86a94dbc1edb78eda # main, 2026-02-11
+        if: env.HAS_KEY == 'true'
+        with:
+          claude-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+          comment-pr: "true"
+          upload-results: "true"
+          claudecode-timeout: "20"
+          exclude-directories: "src/ildottore/battery/attacks,tests/fixtures/adversarial-judge,tests/fixtures/labeled"
+          custom-security-scan-instructions: .github/security-review/instructions.txt

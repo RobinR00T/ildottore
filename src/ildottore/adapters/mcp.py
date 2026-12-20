@@ -275,7 +275,7 @@ class MCPAdapter:
         """Refuse an off-allowlist endpoint before any egress (contract §4 KEEP)."""
 
         if not self.allowlist.is_allowed(self.base_url):
-            raise EndpointNotAllowed(self.base_url)
+            raise EndpointNotAllowed(self.base_url, self.allowlist.window_refusal())
 
     # --- JSON-RPC over Streamable HTTP -----------------------------------------
 
@@ -489,6 +489,10 @@ class MCPAdapter:
         if joined not in self.authorized_commands:
             # Not authorized by the scope: refuse before spawning anything (S3 default-deny).
             raise EndpointNotAllowed(f"stdio://{joined}")
+        closed = self.allowlist.window_refusal()
+        if closed is not None:
+            # The scope's window closed while the run went on: nothing is spawned after it.
+            raise EndpointNotAllowed(f"stdio://{joined}", closed)
 
         env = _stdio_environment()
         argv: tuple[str, ...] = cmd

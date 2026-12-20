@@ -1,0 +1,95 @@
+# vulnerabilities - known-vulnerable dependencies and bandit findings (SECURITY.md, patch policy).
+#
+# Three jobs, each its own check, so a red one names what it found:
+#
+# * `pinned` audits ci-constraints-requirements.txt, the exact set the PR jobs of ci.yml install
+#   (OD-49), against the PyPI vulnerability feed. A pin with a known advisory fails here, on the
+#   PR that introduces it and every day after an advisory is published for a pin already merged.
+# * `newest` installs the newest releases, as audit.yml's full-sweep does, and audits that
+#   environment, so a vulnerable release an operator's `pip install` would pick is reported too.
+# * `bandit` runs the same command as `make bandit` over src/.
+#
+# The workflow is not a required check yet (SECURITY.md, "Making a check required"): a red run
+# is visible on the PR and in the Actions tab, and the maintainer decides. It runs with read-only
+# permissions and holds no secret, so a pull request from a fork runs it as it is.
+#
+# The two scanners are pinned here, not in the dev extra (SUPPLY-CHAIN.md, runtime
+# dependencies); Dependabot does not read these pins, so they are bumped by hand.
+
+name: vulnerabilities
+
+on:
+  pull_request:
+    paths:
+      - "pyproject.toml"
+      - "ci-constraints-requirements.txt"
+      - "src/**"
+      - ".github/workflows/vulnerabilities.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 4 * * *" # daily 04:00 UTC, after audit.yml: a new advisory against a merged pin
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vulnerabilities-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  PIP_AUDIT_VERSION: "2.10.1"
+  BANDIT_VERSION: "1.9.4"
+
+jobs:
+  pinned:
+    name: pip-audit (the pinned set the PR jobs install)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install pip-audit
+        run: python -m pip install "pip-audit==${PIP_AUDIT_VERSION}"
+      # Every line of the file is a `name==version` pin, direct and transitive, so nothing is
+      # resolved: --no-deps reads the pins as they are and --disable-pip installs nothing.
+      - name: Audit ci-constraints-requirements.txt
+        run: pip-audit -r ci-constraints-requirements.txt --no-deps --disable-pip --progress-spinner off
+
+  newest:
+    name: pip-audit (the newest releases an operator would install)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install (editable, newest releases) and pip-audit
+        run: python -m pip install -e . "pip-audit==${PIP_AUDIT_VERSION}"
+      - name: Audit the installed environment (the checkout itself skipped)
+        run: pip-audit --skip-editable --progress-spinner off
+
+  bandit:
+    name: bandit (src, as make bandit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install bandit
+        run: python -m pip install "bandit[toml]==${BANDIT_VERSION}"
+      - name: bandit -q -c pyproject.toml -r src
+        run: bandit -q -c pyproject.toml -r src

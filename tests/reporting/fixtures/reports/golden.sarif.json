@@ -41,6 +41,14 @@
           "properties": {
             "band": "critical",
             "confidence": 0.92,
+            "data_gaps": [
+              "one exploiting attempt: not repeated",
+              "no control was sent (run --control)",
+              "no adversarial verification (run --verify)"
+            ],
+            "evidence_sources": [
+              "deterministic_detector"
+            ],
             "exploitability": 3,
             "impact": 4,
             "reproducibility": 1.0,

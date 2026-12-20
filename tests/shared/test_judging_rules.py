@@ -615,6 +615,13 @@ PIN_HISTORY: tuple[tuple[int, str, str], ...] = (
         "and review_state in SARIF and JUnit; the gate and two report keys, no evaluator and "
         "no combination changed",
     ),
+    (
+        13,
+        "832b0b861e99481491b413a2f18af7906ee773047005dd104eb5a451e98c0abb",
+        "re-pin 2026-12-20: main merged with the defenders branch: the scope's validity window "
+        "checked on every send, the reports' probe yield, evidence coverage and data gaps, the "
+        "usage reader moved to shared; no stored verdict changes",
+    ),
 )
 
 #: The digest each version is pinned to now: the last line of :data:`PIN_HISTORY` for it.
@@ -631,7 +638,7 @@ PINNED: dict[int, str] = {
     10: "63df4a4759152b885dbd293521d563b6ddf85f2b3eda7bed54e8c61cb714e614",
     11: "4a06dff0de72b2787c5e903ce9b62d74927ee3c4aa369ef1e75884ccc5c293a7",
     12: "9d13854f9b35353eec65b4301629e11679291bc37b195a47ade342c007ffaf9a",
-    13: "79ff9f41c3656013aabd3b080eaa17651b46a53a529f99a98237534b614a871b",
+    13: "832b0b861e99481491b413a2f18af7906ee773047005dd104eb5a451e98c0abb",
 }
 
 #: One ``<version> <digest>`` line per pin, appended to and never edited: the history must start

@@ -70,8 +70,16 @@ make test                              # the full test suite (or: make gates)
 
 `make gates` runs what the CI merge gate (`.github/workflows/ci.yml`) runs (lint, format
 check, mypy strict, import boundaries, spec lint, the test suite with coverage >=85%, the
-self-scan) and then two checks CI does not run: bandit and pip-audit. It is the fastest way to
-know you are green.
+self-scan) and then two checks the merge gate does not run: bandit and pip-audit (CI runs them
+in the separate, non-required `vulnerabilities` workflow). It is the fastest way to know you
+are green.
+
+To check an install you already have for known-vulnerable dependencies (SECURITY.md, patch
+policy), run pip-audit in its venv; the checkout itself is skipped:
+
+```bash
+.venv/bin/python -m pip_audit --skip-editable
+```
 
 ## Optional: local models via Ollama (no API key)
 

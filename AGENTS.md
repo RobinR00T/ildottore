@@ -100,7 +100,8 @@ Full method: `docs/00-ai-build-playbook.md`.
   doubt, confirm with `pwd` + `git rev-parse --show-toplevel` before asserting anything.
 - **Run the WHOLE gate wall, never a subset.** `ruff check` is NOT `ruff format --check`, and
   neither is the coverage gate. A "all green" claim is only true after `make gates`, which runs
-  every check of `.github/workflows/ci.yml` plus bandit and pip-audit (CI runs neither). Twice
+  every check of `.github/workflows/ci.yml` plus bandit and pip-audit (which CI runs in its own,
+  non-required `vulnerabilities` workflow, not in the merge gate). Twice
   a green claim was wrong because only `ruff check` had been run. The same wall needs the same
   tools: ruff, mypy, import-linter and the type stubs are pinned exactly in the `dev` extra, so
   after a bump (or in an old venv) re-install them before trusting a local lint (2026-10-24: CI's
@@ -156,7 +157,8 @@ Full method: `docs/00-ai-build-playbook.md`.
     check, mypy strict, import-linter, spec lint, the full test suite with coverage ≥85% and the
     self-scan, which is what `.github/workflows/ci.yml` runs (CI splits the tests into ordered
     gates by directory; `make` runs them in one coverage pass), then bandit and pip-audit, which
-    CI does not run and the `[dev]` extra does not install (`pip install bandit pip-audit`).
+    the merge gate does not run (the separate `vulnerabilities` workflow does, not required) and
+    the `[dev]` extra does not install (`pip install bandit pip-audit`).
     `.github/workflows/audit.yml` re-runs it every night at the newest releases (regression,
     self-scan, and a static, test and coverage sweep). `make fix` autofixes format+lint. Do
     not hand-run a subset.

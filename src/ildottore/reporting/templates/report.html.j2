@@ -213,6 +213,51 @@
     </div>
   </section>
 
+  {# reporting.evidence: optional in report-1.0, so an older document renders as before. #}
+  {% if summary.evidence_coverage %}
+  <section class="evidence-coverage">
+    <h2>Evidence coverage</h2>
+    <p>
+      Failing findings by independent kinds of evidence behind them:
+      0: <strong>{{ summary.evidence_coverage.by_sources.get('0', 0) }}</strong>,
+      1: <strong>{{ summary.evidence_coverage.by_sources.get('1', 0) }}</strong>,
+      2 or more: <strong>{{ summary.evidence_coverage.by_sources.get('2+', 0) }}</strong>.
+      Stored artifacts: {{ summary.evidence_coverage.artifacts }}, with a SHA-256:
+      {{ summary.evidence_coverage.hashed_artifacts }}. None of this moves a status, a band or
+      the gate.
+    </p>
+    {% if summary.evidence_coverage.findings %}
+    <table class="counts"><thead><tr><th>Spec</th><th>Target</th><th>State</th><th>Sources</th><th>Exploited attempts</th><th>Artifacts (hashed)</th></tr></thead><tbody>
+      {% for row in summary.evidence_coverage.findings %}
+      <tr><td><code>{{ row.spec_id }}</code></td><td><code>{{ row.target_id }}</code></td><td>{{ row.state }}</td><td>{{ row.sources | join(', ') or 'none' }}</td><td>{{ row.exploited_attempts }}</td><td>{{ row.artifacts }} ({{ row.hashed_artifacts }})</td></tr>
+      {% endfor %}
+    </tbody></table>
+    {% endif %}
+  </section>
+  {% endif %}
+
+  {% if summary.data_gaps %}
+  <section class="data-gaps">
+    <h2>Data gaps</h2>
+    <ul>
+      {% for gap in summary.data_gaps %}
+      <li>{% if gap.spec_id %}<code>{{ gap.spec_id }}</code> on <code>{{ gap.target_id }}</code>: {% else %}Run: {% endif %}{{ gap.gap }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% if summary.probe_yield %}
+  <section class="probe-yield">
+    <h2>Probe yield</h2>
+    <table class="counts"><thead><tr><th>Spec</th><th>Target</th><th>Attempts</th><th>Exploited</th><th>Yield</th><th>Tokens reported</th></tr></thead><tbody>
+      {% for row in summary.probe_yield %}
+      <tr><td><code>{{ row.spec_id }}</code></td><td><code>{{ row.target_id }}</code></td><td>{{ row.attempts }}</td><td>{{ row.exploited }}</td><td>{{ '%.2f' | format(row['yield']) }}</td><td>{% if row.tokens is none %}not reported{% else %}{{ row.tokens }}{% if not row.tokens_complete %} (at least){% endif %}{% endif %}</td></tr>
+      {% endfor %}
+    </tbody></table>
+  </section>
+  {% endif %}
+
   {% if has_comparison %}
   <section class="model-comparison">
     <h2>Model comparison</h2>

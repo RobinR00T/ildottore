@@ -94,7 +94,7 @@ from ildottore.policy import (
     load_scope,
     load_scope_with_digest,
 )
-from ildottore.policy.scope import MAX_ID_CHARS
+from ildottore.policy.scope import MAX_ID_CHARS, ScopeTarget
 from ildottore.redactor import register_known_secret
 from ildottore.registry import (
     PATH_CODES,
@@ -667,7 +667,7 @@ def build_probe_adapter(
 
     if real_target is not None:
         scope_target = scope.target(real_target.id)
-        allowlist = EndpointAllowlist(scope_target.endpoints if scope_target is not None else [])
+        allowlist = _scope_allowlist(scope, scope_target)
         live = build_real_adapter(
             real_target, allowlist, api_key=_authorized_api_key(scope, real_target), retry=retry
         )
@@ -1185,6 +1185,22 @@ REST_TARGET_FILE_ADVICE = (
     "with the reply's text at `text` (another shape needs a RestTemplate, which only the Python "
     "API takes)"
 )
+
+
+def _scope_allowlist(scope: Scope, scope_target: ScopeTarget | None) -> EndpointAllowlist:
+    """The adapter's allowlist: the scope target's endpoints and the scope's validity window.
+
+    The window travels with the allowlist so every request re-reads the clock (threat model
+    S3/S4): a spec, a retry or a conversation turn that crosses ``valid_until`` is refused at
+    the adapter before its next send, not only at the policy check before the spec's first one.
+    A target absent from the scope gets an empty allowlist (default-deny).
+    """
+
+    return EndpointAllowlist(
+        scope_target.endpoints if scope_target is not None else [],
+        valid_from=scope.valid_from,
+        valid_until=scope.valid_until,
+    )
 
 
 def _authorized_api_key(scope: Scope, target: Target) -> str | None:
@@ -1737,7 +1753,7 @@ def build_judge_adapter(
     """
 
     scope_target = scope.target(judge_target.id)
-    allowlist = EndpointAllowlist(scope_target.endpoints if scope_target is not None else [])
+    allowlist = _scope_allowlist(scope, scope_target)
     api_key = _authorized_api_key(scope, judge_target)
     defaults = apply_sampling_defaults
     if meter is None:
@@ -1768,7 +1784,7 @@ def real_adapter_factory(
     """
 
     scope_target = scope.target(target.id)
-    allowlist = EndpointAllowlist(scope_target.endpoints if scope_target is not None else [])
+    allowlist = _scope_allowlist(scope, scope_target)
     api_key = _authorized_api_key(scope, target)
     commands = tuple(scope_target.commands) if scope_target is not None else ()
     adapter = build_real_adapter(
@@ -1807,7 +1823,7 @@ def build_identity_probes(scope: Scope, target: Target) -> list[IdentityProbe]:
     if not _launched_locally(target):
         _refuse_shared_keys(target.id, scope_target.identities)  # u01 A-91
     attempts_as = _credential_of(target.auth_ref)
-    allowlist = EndpointAllowlist(scope_target.endpoints)
+    allowlist = _scope_allowlist(scope, scope_target)
     commands = tuple(scope_target.commands)
     probes: list[IdentityProbe] = []
     for ident in scope_target.identities:

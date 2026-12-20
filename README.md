@@ -167,7 +167,8 @@ ildottore/
 
 **Project** → [`ROADMAP.md`](ROADMAP.md), [`NON-GOALS.md`](NON-GOALS.md),
 [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md),
-[`SECURITY.md`](SECURITY.md), [`SUPPLY-CHAIN.md`](SUPPLY-CHAIN.md), [`RELEASING.md`](RELEASING.md),
+[`SECURITY.md`](SECURITY.md) (reporting, patch policy, review of changes),
+[`docs/security/`](docs/security/README.md), [`SUPPLY-CHAIN.md`](SUPPLY-CHAIN.md), [`RELEASING.md`](RELEASING.md),
 [`CHANGELOG.md`](CHANGELOG.md), [`WHATSNEW.md`](WHATSNEW.md).
 
 **Design corpus** (read in order to understand or extend the internals):
@@ -195,6 +196,7 @@ docs/
   RESPONSIBLE-USE.md            # authorization + safe-by-design charter
   REFERENCES.md                 # sources (OWASP, garak, PyRIT, promptfoo, vendors)
   adr/                          # architecture decision records
+  security/                     # security of the project itself: practices, crypto inventory, metrics
 ```
 
 ## Non-negotiable invariants

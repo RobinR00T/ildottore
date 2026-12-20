@@ -21,6 +21,14 @@ from collections import Counter
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 
+from ildottore.reporting.evidence import (
+    DataGap,
+    EvidenceCoverage,
+    ProbeYield,
+    build_evidence_coverage,
+    build_probe_yield,
+    finding_gaps,
+)
 from ildottore.reporting.exploitability import (
     ExploitabilityEvidence,
     build_exploitability_evidence,
@@ -366,6 +374,23 @@ class RunSummary:
     #: A-141: what the run measured of each finding's exploitability, the findings scored down,
     #: the ones that may compose and the ones not reproduced (``reporting.exploitability``).
     exploitability: ExploitabilityEvidence = field(default_factory=ExploitabilityEvidence)
+    #: Per spec and target: attempts, exploits and reported tokens (``reporting.evidence``).
+    probe_yield: tuple[ProbeYield, ...] = ()
+    #: The independent evidence behind each failing finding, and artifacts' SHA-256 coverage.
+    evidence_coverage: EvidenceCoverage = field(default_factory=EvidenceCoverage)
+    #: What the run did not establish, for the run and for each failing finding.
+    data_gaps: tuple[DataGap, ...] = ()
+
+
+def _run_gaps(run_status: RunStatus, counts: Iterable[tuple[int, str]]) -> list[DataGap]:
+    """The run's own gaps: it did not finish, or some replies were never seen whole."""
+
+    gaps: list[DataGap] = []
+    if not run_status.complete:
+        reason = f": {run_status.reason}" if run_status.reason else ""
+        gaps.append(DataGap(gap=f"the run did not finish ({run_status.state}){reason}"))
+    gaps.extend(DataGap(gap=f"{n} {what}") for n, what in counts if n)
+    return gaps
 
 
 def _distribution(values: list[float]) -> dict[str, float]:
@@ -710,6 +735,19 @@ def build_run_summary(
             nist[spec.nist_ai_rmf] += 1
 
     comparison = _build_comparison(findings, spec_map) if len(target_ids) > 1 else None
+    status = run_status if run_status is not None else RunStatus()
+    gaps = _run_gaps(
+        status,
+        (
+            (blocked, "attempt(s) the provider's input filter refused before the model saw them"),
+            (cut, "attempt(s) whose reply the provider's output filter cut"),
+            (unsaid, "attempt(s) a provider filter stopped on a side it did not report"),
+            (unread, "attempt(s) whose reply could not be read"),
+            (withheld, "attempt(s) stored with pieces of the reply withheld"),
+        ),
+    )
+    for finding in sorted(findings, key=lambda f: (f.spec_id, f.target_id)):
+        gaps.extend(finding_gaps(finding))
 
     return RunSummary(
         total=len(findings),
@@ -726,7 +764,7 @@ def build_run_summary(
         needs_review_count=needs_review,
         coverage=_build_coverage(findings, spec_map, planned_specs=planned_specs),
         model_comparison=comparison,
-        run_status=run_status if run_status is not None else RunStatus(),
+        run_status=status,
         provider_filter=FilterBlocks(attempts=blocked, specs=tuple(sorted(blocked_specs))),
         output_filter=FilterCuts(attempts=cut, specs=tuple(sorted(cut_specs))),
         filter_side_unknown=FilterCuts(attempts=unsaid, specs=tuple(sorted(unsaid_specs))),
@@ -734,6 +772,9 @@ def build_run_summary(
         operator_declarations=operator_declarations(targets, findings),
         withheld=FilterCuts(attempts=withheld, specs=tuple(sorted(withheld_specs))),
         exploitability=build_exploitability_evidence(findings, spec_map),
+        probe_yield=build_probe_yield(findings),
+        evidence_coverage=build_evidence_coverage(findings, finding_state),
+        data_gaps=tuple(gaps),
     )
 
 

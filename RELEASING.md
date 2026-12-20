@@ -19,6 +19,8 @@ package yet. This is the process for cutting a tagged, GPG-signed release on Git
    date.
 3. Docs and counts are accurate (README / MANUAL spec+suite counts, `ROADMAP.md`).
 4. No em/en dashes in the diff (house rule; check the added lines with Python, not a zsh grep).
+5. The `vulnerabilities` workflow is green on `main`, and the numbers of
+   `docs/security/METRICS.md` are taken; any that moved go in the release notes.
 
 ## Branch, sign, merge
 

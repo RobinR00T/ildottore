@@ -25,6 +25,10 @@ This is the product's extensibility story (`docs/06`). To add an attack:
 3. Every module ships tests satisfying `docs/07`. Coverage ≥ 85% in aggregate (OD-13: the gate is
    aggregate; no per-package threshold is enforced). `lint-imports` green.
 4. Log any human-decision fork in the contract §9. Missing decision → an ADR (`docs/adr/`).
+5. If the change widens the attack surface (a new input, network path, adapter, place a secret
+   or evidence is stored or printed, workflow or permission), update `docs/02-threat-model.md`
+   in the same PR; the PR template asks. A PR from a branch of this repository also gets an
+   advisory AI security review; answer its findings in the PR (SECURITY.md).
 
 ## Two rules about oracles, learned the expensive way
 

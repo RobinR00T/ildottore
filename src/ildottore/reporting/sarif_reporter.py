@@ -27,6 +27,7 @@ import jsonschema
 
 from ildottore.redactor import log_safe_json
 from ildottore.reporting.base import BaseReporter, register_reporter
+from ildottore.reporting.evidence import evidence_sources, finding_gaps
 from ildottore.reporting.masking import MaskingContext
 from ildottore.reporting.summary import (
     RunSummary,
@@ -35,7 +36,7 @@ from ildottore.reporting.summary import (
     finding_state,
 )
 from ildottore.shared.cwe import cwe_sarif_tag
-from ildottore.shared.enums import ReportFormat, ScanBand
+from ildottore.shared.enums import ReportFormat, ScanBand, VerdictStatus
 from ildottore.shared.frameworks import framework_editions
 from ildottore.shared.gate_band import gate_band
 from ildottore.shared.intervals import wilson_interval
@@ -276,6 +277,9 @@ def _result(
             **({"control": finding.control.outcome.value} if finding.control else {}),
             # The judge's second pass over a failing finding (u08 A-107), when `--verify` ran it.
             **({"verification": finding.verification.state.value} if finding.verification else {}),
+            # The independent evidence behind a fail and what it does not establish
+            # (reporting.evidence): on failing results only, so a pass reads as before.
+            **_corroboration(finding),
         },
     }
     return result
@@ -322,6 +326,17 @@ def _blocked_property(findings: list[Finding]) -> dict[str, int]:
         "evidence_withheld": sum(len(withheld_attempt_ids(f.attempts)) for f in findings),
     }
     return {key: count for key, count in counts.items() if count}
+
+
+def _corroboration(finding: Finding) -> dict[str, Any]:
+    """``evidence_sources`` and ``data_gaps`` of a failing finding; nothing for any other."""
+
+    if finding.status is not VerdictStatus.FAIL:
+        return {}
+    return {
+        "evidence_sources": list(evidence_sources(finding)),
+        "data_gaps": [gap.gap for gap in finding_gaps(finding)],
+    }
 
 
 class SarifReporter(BaseReporter):
