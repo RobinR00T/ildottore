@@ -7,6 +7,13 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Fixed (CI, 2026-12-20)
+
+- **`vulnerabilities`, job `newest`.** It failed on its first run on main: the runner's own
+  setuptools 79.0.1 (GHSA-xmj3-9gf7-h52w, fixed in 84.1.0). setuptools is not a dependency of
+  ildottore (the build backend is hatchling), so the job now upgrades the runner's pip and
+  setuptools before installing and auditing, and the audit reports what ildottore pulls in.
+
 ### Added (OD-79 decided: an opt-in gate on the undiscounted band, and `review_state`: u07, u11 and u12 A-143)
 
 - **Why.** OD-79 left four questions open on 2026-12-17 (ADR-0031). The owner decided them on
