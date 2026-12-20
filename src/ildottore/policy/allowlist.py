@@ -241,11 +241,7 @@ class EndpointAllowlist:
         if self._valid_from is None and self._valid_until is None:
             return None
         today = self._today() if self._today is not None else _scope.utc_today()
-        if self._valid_from is not None and today < self._valid_from:
-            return f"the scope is valid from {self._valid_from} and today (UTC) is {today}"
-        if self._valid_until is not None and today > self._valid_until:
-            return f"the scope expired on {self._valid_until} and today (UTC) is {today}"
-        return None
+        return _scope.window_refusal(self._valid_from, self._valid_until, today)
 
     @classmethod
     def from_target(cls, target: ScopeTarget) -> EndpointAllowlist:

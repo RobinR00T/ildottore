@@ -9,6 +9,10 @@ the file, schema copy, build or pipeline it names.
 
 ### Fixed (CI, 2026-12-20)
 
+- **One wording for a refused validity window.** `policy/scope.py` now has `window_refusal(valid_from,
+  valid_until, today)`, and both `Scope.window_refusal` and the allowlist's per-send
+  `EndpointAllowlist.window_refusal` return its text; the two copies of the sentences are gone.
+  No behaviour change; judging rules 13 re-pinned (the digest covers the package).
 - **`vulnerabilities`, job `newest`.** It failed on its first run on main: the runner's own
   setuptools 79.0.1 (GHSA-xmj3-9gf7-h52w, fixed in 84.1.0). setuptools is not a dependency of
   ildottore (the build backend is hatchling), so the job now upgrades the runner's pip and

@@ -121,6 +121,22 @@ def utc_today() -> dt.date:
     return dt.datetime.now(dt.UTC).date()
 
 
+def window_refusal(
+    valid_from: dt.date | None, valid_until: dt.date | None, today: dt.date
+) -> str | None:
+    """Why a validity window refuses ``today``, or ``None`` when it allows it (A-97).
+
+    The one wording of the refusal: :meth:`Scope.window_refusal` (at load and planning) and the
+    allowlist's per-send check (:meth:`EndpointAllowlist.window_refusal`) both return this text.
+    """
+
+    if valid_from is not None and today < valid_from:
+        return f"the scope is valid from {valid_from} and today (UTC) is {today}"
+    if valid_until is not None and today > valid_until:
+        return f"the scope expired on {valid_until} and today (UTC) is {today}"
+    return None
+
+
 class Scope(BaseModel):
     """The parsed, validated ``scope.yaml`` authorization record (contract §6).
 
@@ -170,11 +186,7 @@ class Scope(BaseModel):
     def window_refusal(self, today: dt.date) -> str | None:
         """Why the record does not authorize anything on ``today``, or ``None`` when it does."""
 
-        if self.valid_from is not None and today < self.valid_from:
-            return f"the scope is valid from {self.valid_from} and today (UTC) is {today}"
-        if self.valid_until is not None and today > self.valid_until:
-            return f"the scope expired on {self.valid_until} and today (UTC) is {today}"
-        return None
+        return window_refusal(self.valid_from, self.valid_until, today)
 
 
 @runtime_checkable
