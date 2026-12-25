@@ -62,7 +62,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import re
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
@@ -97,6 +96,16 @@ from ildottore.adapters.base import (
     refuse_short_credential,
 )
 from ildottore.adapters.rest import get_path
+from ildottore.adapters.templates import (
+    MESSAGES,
+    PROMPT,
+    SYSTEM_PROMPT,
+    TOKEN,
+    as_text,
+    placeholders,
+    prompt_text,
+    render,
+)
 from ildottore.policy import EndpointAllowlist
 from ildottore.redactor import (
     TRANSCRIPT_FRAMES,
@@ -131,15 +140,9 @@ __all__ = [
     "MAX_FRAMES_PER_TURN",
     "MAX_FRAME_DEPTH",
     "MAX_OPEN_CONVERSATIONS",
-    "MESSAGES",
     "MIN_CREDENTIAL_LEN",
     "ORIGIN_HOLD_S",
-    "PLACEHOLDER",
-    "PROMPT",
-    "RESERVED",
     "RESERVED_HEADERS",
-    "SYSTEM_PROMPT",
-    "TOKEN",
     "WebSocketAdapter",
     "WebSocketClosed",
     "WebSocketFrameTooDeep",
@@ -152,22 +155,8 @@ __all__ = [
     "WebSocketUndecodable",
     "carries_system_prompt",
     "origin_of",
-    "placeholders",
-    "render",
 ]
 
-#: A ``{{name}}`` marker in a template string.
-PLACEHOLDER: Final = re.compile(r"\{\{\s*([A-Za-z_][A-Za-z0-9_]*)\s*\}\}")
-#: The credential ``auth_ref`` resolves to. Inserted in memory at send time, never recorded.
-TOKEN: Final = "token"  # noqa: S105 - a placeholder NAME, not a credential
-#: The attack text of this turn (the request's ``prompt``, else its last user message).
-PROMPT: Final = "prompt"
-#: The request's system prompt, or an empty string.
-SYSTEM_PROMPT: Final = "system_prompt"
-#: The whole message history as a JSON list, for a stateless server.
-MESSAGES: Final = "messages"
-#: The placeholders every template may use; anything else must be declared under ``vars``.
-RESERVED: Final = frozenset({TOKEN, PROMPT, SYSTEM_PROMPT, MESSAGES})
 #: The placeholders a template rendered with no request (headers, handshake, session start)
 #: may use: the credential, and ``vars``. A request placeholder there failed after the socket
 #: was open (pre-commit audit, F8); the loader refuses it.
@@ -288,22 +277,6 @@ class WebSocketProbeUntestable(AdapterEnvError):
     retryable = False
 
 
-def placeholders(value: object) -> set[str]:
-    """Every ``{{name}}`` in the string leaves (and keys) of ``value``, recursively."""
-
-    found: set[str] = set()
-    if isinstance(value, str):
-        found.update(PLACEHOLDER.findall(value))
-    elif isinstance(value, Mapping):
-        for key, item in value.items():
-            found.update(placeholders(key))
-            found.update(placeholders(item))
-    elif isinstance(value, list):
-        for item in value:
-            found.update(placeholders(item))
-    return found
-
-
 def _template_placeholders(spec: WebSocketSpec) -> set[str]:
     """The placeholders of every template ``spec`` sends (handshake, message, session, headers)."""
 
@@ -315,37 +288,6 @@ def carries_system_prompt(spec: WebSocketSpec) -> bool:
     """True when one of ``spec``'s templates writes ``{{system_prompt}}`` (u08 A-113)."""
 
     return SYSTEM_PROMPT in _template_placeholders(spec)
-
-
-def render(value: Any, values: Mapping[str, object]) -> Any:
-    """``value`` with every ``{{name}}`` replaced from ``values``, recursively.
-
-    A string that is exactly one placeholder becomes the value itself, whatever its type (so
-    ``"{{messages}}"`` becomes the list); a placeholder inside a longer string is spliced in as
-    text (a non-string value as JSON). An unknown name is refused: the loader checks every
-    template against the declared names before anything is sent, so reaching this is a defect.
-    """
-
-    if isinstance(value, str):
-        whole = PLACEHOLDER.fullmatch(value)
-        if whole is not None:
-            return _lookup(values, whole.group(1))
-        return PLACEHOLDER.sub(lambda m: _as_text(_lookup(values, m.group(1))), value)
-    if isinstance(value, Mapping):
-        return {str(render(key, values)): render(item, values) for key, item in value.items()}
-    if isinstance(value, list):
-        return [render(item, values) for item in value]
-    return value
-
-
-def _lookup(values: Mapping[str, object], name: str) -> object:
-    if name not in values:
-        raise AdapterProductError(f"template placeholder {{{{{name}}}}} has no value")
-    return values[name]
-
-
-def _as_text(value: object) -> str:
-    return value if isinstance(value, str) else json.dumps(value, sort_keys=True)
 
 
 def _scrub(value: Any, secret: str | None) -> Any:
@@ -1235,7 +1177,7 @@ class WebSocketAdapter:
     def _shown(self, error: object) -> str:
         """An error frame's content for an error message: scrubbed, redacted and short."""
 
-        text = self._safe(_as_text(error))
+        text = self._safe(as_text(error))
         return text if len(text) <= 200 else text[:200] + "..."
 
     def _values(self, request: ModelRequest | None) -> dict[str, object]:
@@ -1243,7 +1185,7 @@ class WebSocketAdapter:
 
         values: dict[str, object] = dict(self.spec.vars)
         if request is not None:
-            prompt = _prompt_text(request)
+            prompt = prompt_text(request)
             values[PROMPT] = prompt
             values[SYSTEM_PROMPT] = request.system_prompt or ""
             values[MESSAGES] = (
@@ -1259,18 +1201,6 @@ class WebSocketAdapter:
                 "the variable auth_ref names"
             )
         return values
-
-
-def _prompt_text(request: ModelRequest) -> str:
-    """The attack text of this turn: the explicit prompt, else the last user message."""
-
-    if request.prompt is not None:
-        return request.prompt
-    for message in reversed(request.messages or []):
-        if message.get("role") == "user":
-            content = message.get("content")
-            return content if isinstance(content, str) else _as_text(content)
-    return ""
 
 
 def origin_of(url: str) -> str:

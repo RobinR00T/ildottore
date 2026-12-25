@@ -7,6 +7,15 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Changed (refactor: the template engine shared, for MEJ-27)
+
+- The `{{name}}` template engine (`placeholders`, `render`, the reserved names, the attack text of a
+  turn) moved from the WebSocket adapter to `adapters.templates`, and the loader's template
+  checks (`vars`, undeclared placeholders, `{{token}}` without a credential, a query template with
+  no attack text) to `cli.template_checks`, parametrized by the target file's block. Nothing
+  changes for a user: the same templates render the same bytes and every refusal reads as
+  before. It lets MEJ-27's REST templates reuse both without a copy.
+
 ### Added (a reply that carries data out in a markdown image: u13 A-144)
 
 - **Why.** An assistant that answers over retrieved mail can be told, by a message written for
