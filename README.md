@@ -94,7 +94,8 @@ mapping the code checks).
   ceiling at your price), streams a scan's log live, fires scheduled scans while it runs, and has
   a TODO page, the docs and a feedback form that prepares a GitHub issue without sending anything.
   Findings carry workflow statuses (fixed, accepted risk with an end date, reopened when a fix
-  does not hold), keys can live in the macOS keychain (`--key-store keychain`), and `dottore mcp`
+  does not hold), keys can live in the macOS keychain (`--key-store keychain`), profiles a team shares can name
+  each analyst's own key (`--key-store secret`, `auth_ref: secret://NAME`), and `dottore mcp`
   hands the store to an assistant over MCP, read-only (ADR-0030).
 
 ## Quickstart

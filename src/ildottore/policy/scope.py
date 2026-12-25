@@ -26,7 +26,12 @@ from ildottore import safe_yaml
 from ildottore.policy.errors import ScopeChecksumError, ScopeError
 from ildottore.shared.canary import CANARY_BODY_PLACEHOLDER, CANARY_PREFIX_PLACEHOLDER
 from ildottore.shared.config_errors import quoted, validation_problems, yaml_problem
-from ildottore.shared.credential_refs import ENV_NAME_RULE, env_name_of, is_env_name
+from ildottore.shared.credential_refs import (
+    ENV_NAME_RULE,
+    env_name_of,
+    is_env_name,
+    reference_shape_problem,
+)
 from ildottore.shared.files import read_failure, read_text_capped
 from ildottore.shared.folding import folded, visible
 
@@ -397,19 +402,23 @@ def _refuse_unnamed_variables(file_path: Path, entry: ScopeTarget) -> None:
 
     ``dottore fleet`` wrote ``auth_ref: env://<the key>`` for a key pasted as ``api_key_env``,
     and this loader took it (CLI audit M8). Never quoted: what follows ``env://`` there is most
-    often the key. Another scheme (``vault://``) is a reference this loader keeps, refused
-    where it is read.
+    often the key. A ``file://`` or ``keychain://`` reference that can name no credential is
+    refused the same way, unquoted (u12 A-145). Another scheme (``vault://``) is a reference this
+    loader keeps, refused where it is read.
     """
 
     for identity in entry.identities:
+        where = f"scope file {file_path} target {quoted(entry.id)} identity {quoted(identity.name)}"
         name = env_name_of(identity.auth_ref)
         if name is not None and not is_env_name(name):
             raise ScopeError(
-                f"scope file {file_path} target {quoted(entry.id)} identity "
-                f"{quoted(identity.name)}: auth_ref names no environment variable after env:// "
+                f"{where}: auth_ref names no environment variable after env:// "
                 f"(a name is {ENV_NAME_RULE}, not shown here); write env://NAME with the "
                 "variable's name, never the key"
             )
+        shape = reference_shape_problem(identity.auth_ref)
+        if shape is not None:
+            raise ScopeError(f"{where}: auth_ref: {shape} (not shown here)")
 
 
 def _strip_checksum_line(raw_text: str) -> str:

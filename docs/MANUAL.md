@@ -982,9 +982,11 @@ more sent. The offline mocks (`vulnerable`, `hardened`,
 Worked file: [`../examples/target.app.yaml`](../examples/target.app.yaml).
 
 `auth_ref`
-supports only `env://NAME`. Any other scheme is refused before anything is sent, `--dry-run`
-included (`unsupported auth_ref scheme in 'vault://kv/live'; only 'env://NAME' is supported`,
-exit 3): a `vault://` resolver is not built. A literal key pasted as the `auth_ref` is refused
+supports `env://NAME`, `file:///PATH`, `keychain://NAME` and `secret://NAME` (the last three
+since 2026-12-25, u12 A-145). Any other scheme is refused before anything is sent, `--dry-run`
+included (`unsupported auth_ref scheme in 'vault://kv/live'; the schemes env://, file://, keychain:// and
+secret:// are supported`, exit 3): a `vault://` resolver is not built. A literal key pasted as
+the `auth_ref` is refused
 too, and the error says `a literal value (not shown)` instead of quoting it. `NAME` is an
 environment variable's name, letters, digits and `_`, not starting with a digit (POSIX's portable
 shape): anything else after `env://`, a key pasted there or a name with a space included, is
@@ -1003,6 +1005,64 @@ request went out without one, and the run stopped on `non-retryable HTTP 401` na
 [`../examples/target.local.yaml`](../examples/target.local.yaml) does). `env://NONE` says the
 same wherever a reference is required, a scope identity's `auth_ref` above all: its variable is
 never read, even when something has set `NONE`. The secret itself is never written to a file.
+
+**A key kept out of the environment** (u12 A-145). A variable leaks through `ps`,
+`/proc/<pid>/environ` and shell history, so a reference may name a file or the macOS keychain
+instead. `file:///home/me/.keys/openai` reads a regular file that you own and that no group or
+other user can read or write (`chmod 600`, and on macOS no ACL: `chmod -N` removes one); the key
+is the file's text with surrounding blanks stripped, at most 16,384 bytes. A relative path, an
+empty, `.` or `..` segment or a control character in the path is refused when the file loads,
+unquoted. The path is walked one directory at a time, as OpenSSH's `StrictModes` judges a key's
+directories: each must be owned by root or by you and writable by no one else unless it is sticky
+(`/tmp` is), and a symbolic link on the way must be owned by root or by you, so another local
+user cannot steer the read to a file of yours by swapping a directory or planting a link. The
+file itself may not be a link, a device or a FIFO is refused before it is opened, and owner, mode
+and size are checked again on the open file, so it cannot be swapped between the check and the
+read. `keychain://OPENAI_API_KEY` reads the
+generic password your keychain search list (the login keychain, by default) files under service
+`ildottore` and account
+`OPENAI_API_KEY`, the entry `dottore web --key-store keychain` writes, through `/usr/bin/security`
+(macOS only, refused elsewhere; the key never reaches a command line). Store one by hand with
+`security add-generic-password -s ildottore -a OPENAI_API_KEY -w` (it prompts for the key). As
+with a variable, the scope must declare the same reference for the target, a live run refuses a
+missing, readable-by-others or linked file and an absent keychain entry before anything is sent,
+naming the reference and never the key (`target 'live' auth_ref 'file:///home/me/.keys/openai'
+names a file that can be read or written by others (mode 0644); chmod 600 it, ...`), and
+`--dry-run`, `--estimate` and `-sn` say it on stderr and go on, checking the file and asking the
+keychain whether it holds the entry, never reading the key. No key is read for a target the scope
+does not name, an offline mock or a stdio MCP server, which are sent none. The key read is masked
+by value wherever the run writes, as a variable's is.
+
+**A scope a team shares: `secret://NAME`.** The scope authorizes a reference by its exact text,
+so a `file://` path under one analyst's home makes the scope that analyst's alone.
+`secret://OPENAI_API_KEY` names the key, and each computer reads its own: on macOS the keychain
+entry `keychain://OPENAI_API_KEY` reads, elsewhere the file `OPENAI_API_KEY` in
+`~/.config/ildottore/keys/` (or in `$ILDOTTORE_KEYS_DIR`, an absolute path), with every check
+`file://` makes. One scope and one target file, reviewed and signed once, then send each analyst's
+own key, which also keeps who sent what attributable and lets one key be revoked alone. Store it
+once per computer: on macOS `security add-generic-password -s ildottore -a OPENAI_API_KEY -w`
+(or the setup page of `dottore web --key-store secret`, which also writes the profiles with
+`secret://`), elsewhere the same setup page or `mkdir -p -m 700 ~/.config/ildottore/keys &&
+install -m 600 /dev/stdin ~/.config/ildottore/keys/OPENAI_API_KEY` and paste the key, then
+Ctrl-D. The keys directory holds key files only (a 0600 file named like a variable each): the
+console refuses one holding anything else, so `ILDOTTORE_KEYS_DIR=~/.ssh` by mistake is never
+listed, read, written or emptied through it.
+
+**Review a shared scope before you scan with it.** A scope names where each key goes. Whoever can
+edit the shared pair can point `base_url` and `endpoint` at another host and keep
+`secret://OPENAI_API_KEY`, and the next run of every analyst sends their own key there; nothing
+ties a stored key to the host it was saved for (OD-80, open). Keep the pair where changes are
+reviewed and signed, and read the dry run's endpoint line before the first live run. The same
+holds for `env://`, but a shared scope is passed between people by design.
+
+Which reference fits where:
+
+| Where the scan runs | Reference | Why |
+|---|---|---|
+| Analysts' computers, one shared scope | `secret://NAME` | Same text for everyone, each one's own key, macOS and Linux |
+| CI (GitHub Actions and the like) | `env://NAME` | The pipeline's secret store injects variables; the runner is short-lived |
+| A container | `file:///run/secrets/NAME` | Docker and Kubernetes mount secrets at a fixed path |
+| One computer, macOS only | `keychain://NAME` | The console's store, by name |
 
 `provider` is one of `openai` (and every OpenAI-compatible API), `anthropic`, `mcp`,
 `websocket` and `rest` (the generic REST adapter), read with case and surrounding spaces ignored;
@@ -3965,6 +4025,17 @@ generic password of the login keychain, service `ildottore`, account the variabl
 on a pipe, never on a command line; a write is read back before the page says it is kept, so a
 locked keychain fails loudly. The names (never the keys) are kept in `keychain-index.json` beside
 `--key-file`, 0600. A key holding a quote or a backslash is refused there; keep it in the key file.
+
+**Profiles a team shares** (u12 A-145). `dottore web --key-store secret` writes every profile with
+`auth_ref: secret://NAME` (target and scope alike) and keeps each key where `secret://NAME` reads
+it on this computer: the keychain as above on macOS, and elsewhere one file per key in
+`~/.config/ildottore/keys/` (or `$ILDOTTORE_KEYS_DIR`), 0600 in a 0700 directory, written
+atomically and read back through the checks `secret://` applies before the page says it is kept.
+A scan reads the key there itself, so under `secret` the console puts no key in a scan's
+environment, and the profile's key column reads the store, never the console's environment. Copy
+the profile pair to a teammate, who stores their own key under the same name, and it scans with
+theirs (`§4.2`, "A scope a team shares"). Profiles written under `file` or `keychain` keep
+`env://NAME`, as before; `file` stays the default.
 
 **Sharing the console.** It listens on loopback only, by design: no users, roles or TLS of its own.
 A teammate with SSH access to the machine opens a tunnel to the same port number and uses the URL

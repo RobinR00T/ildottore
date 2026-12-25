@@ -73,6 +73,7 @@
   <li>Un registro de auditoría (<code>audit.jsonl</code>) con cada plan, arranque, parada, etiqueta, perfil, clave, ajuste, programación e informe. Nunca lleva el valor de una clave.</li>
   <li>Solo loopback, a propósito. Para entrar desde otra máquina, abre un túnel SSH al mismo número de puerto (<code>ssh -L 8765:127.0.0.1:8765 host</code>); un proxy u otra dirección no están soportados.</li>
   <li>Las claves van en el fichero de claves, o en el llavero de macOS con <code>dottore web --key-store keychain</code>; una clave nunca va en una línea de comandos.</li>
+  <li>En equipo, arranca la consola con <code>--key-store secret</code>: los perfiles nombran la clave <code>secret://NOMBRE</code> y cada equipo lee la suya (el llavero de macOS, o un fichero 0600 por clave en <code>~/.config/ildottore/keys</code>), así que un perfil compartido escanea con la clave de cada analista.</li>
 </ul>
 
 <h2 id="cli">Equivalencias con la CLI</h2>

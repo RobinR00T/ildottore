@@ -520,6 +520,10 @@ And since u12 A-139 (ADR-0030, OD-78 closed):
   the labels ledger `run --fp-ledger` reads. The Statuses page lists them all.
 - **Keys in the macOS keychain**, if you prefer: `dottore web --key-store keychain` (service
   `ildottore`); the 0600 key file stays the default.
+- **Profiles a team shares**: `dottore web --key-store secret` writes them with
+  `auth_ref: secret://NAME` and keeps the key where `secret://` reads it on this computer (the
+  macOS keychain, or one 0600 file per key in `~/.config/ildottore/keys`). Copy the profiles to a
+  teammate who stores their own key under the same name, and they scan with theirs.
 - **Sharing the console**: it stays on loopback. A teammate with SSH access opens a tunnel to the
   same port number and uses the token you pass them:
 

@@ -13,6 +13,12 @@ which keeps it in a key file readable by its owner only (0600, never through a s
 A key is never shown again, never logged and never put on a command line: the console passes it to
 a scan's child process in its environment, exactly where ``dottore run`` reads it in a terminal. A
 variable already set in the console's own environment wins over a stored key.
+
+**A team's profiles** (``--key-store secret``, u12 A-145). The profile names the key as
+``secret://NAME`` instead, and the key is kept where ``secret://`` reads it on this computer: the
+macOS keychain, or elsewhere one file per key in ``~/.config/ildottore/keys`` (0600, the
+directory 0700), :class:`SecretDirStore`. A scan reads it there itself, so no key is put in its
+environment, and a profile copied to a teammate's computer reads the teammate's own key.
 """
 
 from __future__ import annotations
@@ -28,7 +34,8 @@ from typing import Final
 
 from pydantic import ValidationError
 
-from ildottore.cli.fleet import FleetTarget, profile_documents
+from ildottore.cli.credentials import key_file_names, read_credential_file
+from ildottore.cli.fleet import FleetTarget, KeyScheme, profile_documents
 from ildottore.cli.wiring import load_target
 from ildottore.policy.scope import load_scope
 from ildottore.shared.credential_refs import NO_CREDENTIAL_NAME, is_env_name
@@ -40,6 +47,7 @@ __all__ = [
     "KeyStore",
     "Preset",
     "ProfileForm",
+    "SecretDirStore",
     "save_profile",
     "write_private",
 ]
@@ -149,11 +157,17 @@ def write_private(path: Path, data: bytes) -> None:
     os.replace(tmp, path)
 
 
-def save_profile(form: ProfileForm, *, targets_dir: Path, scopes_dir: Path) -> tuple[Path, Path]:
-    """Validate and write ``form``'s target and scope profiles; return their paths."""
+def save_profile(
+    form: ProfileForm, *, targets_dir: Path, scopes_dir: Path, scheme: KeyScheme = "env"
+) -> tuple[Path, Path]:
+    """Validate and write ``form``'s target and scope profiles; return their paths.
+
+    ``scheme`` is how both files name the key: ``env://NAME``, or ``secret://NAME`` under
+    ``--key-store secret`` (u12 A-145).
+    """
 
     entry = _entry(form)
-    target_bytes, scope_bytes = profile_documents(entry)
+    target_bytes, scope_bytes = profile_documents(entry, scheme=scheme)
     target_path = targets_dir / f"{entry.id}.yaml"
     scope_path = scopes_dir / f"{entry.id}.yaml"
     existing = [p for p in (target_path, scope_path) if p.exists() or p.is_symlink()]
@@ -272,3 +286,48 @@ class KeyStore:
             if not merged.get(name):
                 merged[name] = key
         return merged
+
+
+class SecretDirStore(KeyStore):
+    """One file per key in ``directory``: the files ``secret://NAME`` reads where there is no
+    macOS keychain (``cli.credentials.secret_keys_dir``, u12 A-145).
+
+    The directory is judged before a key is written into it (owner, others' write, links, and
+    key files only: :func:`~ildottore.cli.credentials.key_file_names`). A key is written 0600,
+    atomically and never through a link, then read back through the checks ``secret://``
+    applies, and removed again if it does not read back, so a key the console says it kept is one
+    a scan can read. A scan reads the file itself: no key is put in its environment.
+    """
+
+    def _names(self) -> set[str]:
+        return set(key_file_names(self.path))
+
+    def _read(self) -> dict[str, str]:
+        return {name: self._get(name) for name in key_file_names(self.path)}
+
+    def _get(self, name: str) -> str:
+        return read_credential_file(str(self.path / name)).strip()
+
+    def _put(self, name: str, key: str) -> None:
+        self.path.mkdir(parents=True, exist_ok=True, mode=0o700)
+        key_file_names(self.path)  # judged before the key is written into it
+        target = self.path / name
+        write_private(target, key.encode("utf-8"))
+        try:
+            kept = self._get(name) == key
+        except ValueError:
+            kept = False
+        if not kept:
+            target.unlink(missing_ok=True)
+            raise ValueError(f"the key file of {name} did not read back; it was removed")
+
+    def _remove(self, name: str) -> bool:
+        if name not in self._names():  # a regular key file: never a link or a directory
+            return False
+        (self.path / name).unlink(missing_ok=True)
+        return True
+
+    def child_environment(self, environ: Mapping[str, str]) -> dict[str, str]:
+        """``environ`` as it is: a scan reads ``secret://`` from the files itself."""
+
+        return dict(environ)

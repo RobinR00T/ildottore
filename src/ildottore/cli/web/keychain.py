@@ -19,48 +19,21 @@ service :data:`SERVICE`, account the variable's name, through the system's own `
 from __future__ import annotations
 
 import json
-import subprocess  # nosec B404 - a fixed binary and argv, never a shell
-import sys
-from collections.abc import Callable
 from pathlib import Path
-from typing import Final
 
+from ildottore.cli.credentials import (
+    SECURITY,
+    SERVICE,
+    Runner,
+    keychain_available,
+    keychain_password,
+    run_security,
+)
 from ildottore.cli.web.setup import KeyStore, write_private
 from ildottore.shared.credential_refs import is_env_name
 from ildottore.shared.files import read_text_capped
 
 __all__ = ["SECURITY", "SERVICE", "KeychainStore", "keychain_available"]
-
-#: The keychain service every key is filed under.
-SERVICE: Final = "ildottore"
-#: The system's keychain tool; an absolute path, so ``PATH`` cannot swap it.
-SECURITY: Final = "/usr/bin/security"
-#: Seconds a keychain call may take (a locked keychain can prompt; the console does not wait).
-TIMEOUT_S: Final = 15.0
-
-#: ``(argv, stdin) -> (exit status, stdout)``; tests pass a fake, never the real keychain.
-Runner = Callable[[list[str], str | None], tuple[int, str]]
-
-
-def _run(argv: list[str], stdin: str | None) -> tuple[int, str]:
-    try:
-        done = subprocess.run(  # noqa: S603 # nosec B603 - fixed binary and argv, no shell
-            argv,
-            input=stdin,
-            capture_output=True,
-            text=True,
-            timeout=TIMEOUT_S,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise ValueError(f"the keychain did not answer: {type(exc).__name__}") from None
-    return done.returncode, done.stdout
-
-
-def keychain_available() -> bool:
-    """Whether this computer has the macOS keychain tool."""
-
-    return sys.platform == "darwin" and Path(SECURITY).is_file()
 
 
 class KeychainStore(KeyStore):
@@ -68,7 +41,7 @@ class KeychainStore(KeyStore):
 
     def __init__(self, index: Path, *, runner: Runner | None = None) -> None:
         super().__init__(index)
-        self._runner = runner or _run
+        self._runner = runner or run_security
 
     # -- the names ---------------------------------------------------------------------------
 
@@ -90,11 +63,7 @@ class KeychainStore(KeyStore):
     # -- the keychain ------------------------------------------------------------------------
 
     def _get(self, name: str) -> str | None:
-        code, out = self._runner(
-            [SECURITY, "find-generic-password", "-s", SERVICE, "-a", name, "-w"], None
-        )
-        value = out.rstrip("\n")
-        return value if code == 0 and value else None
+        return keychain_password(name, self._runner)
 
     def _read(self) -> dict[str, str]:
         found = {}

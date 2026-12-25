@@ -73,6 +73,7 @@
   <li>An audit log (<code>audit.jsonl</code>) of every plan, start, stop, label, profile, key, setting, schedule and report. It never holds a key's value.</li>
   <li>Loopback only, by design. To reach it from another machine, open an SSH tunnel to the same port number (<code>ssh -L 8765:127.0.0.1:8765 host</code>); a proxy or another address is unsupported.</li>
   <li>Keys go in the key file, or in the macOS keychain with <code>dottore web --key-store keychain</code>; a key is never on a command line.</li>
+  <li>For a team, start the console with <code>--key-store secret</code>: profiles name the key <code>secret://NAME</code> and each computer reads its own (the macOS keychain, or one 0600 file per key in <code>~/.config/ildottore/keys</code>), so a shared profile scans with each analyst's own key.</li>
 </ul>
 
 <h2 id="cli">CLI equivalents</h2>

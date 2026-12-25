@@ -633,9 +633,12 @@ API keys the setup page stores, 0600 (default ~/.config/ildottore/keys.json).
 .B --lang \fIen|es\fR
 The console's language.
 .TP
-.B --key-store \fIfile|keychain\fR
+.B --key-store \fIfile|keychain|secret\fR
 Where API keys are kept: the 0600 key file (default), or the macOS keychain (service ildottore,
 through /usr/bin/security, the key never on a command line); keychain is refused elsewhere.
+secret writes profiles that name the key secret://NAME and keeps it where secret:// reads it
+(the macOS keychain, else one 0600 file per key in ~/.config/ildottore/keys), so profiles a team
+shares scan with each analyst's own key; no key is put in a scan's environment.
 .SS "mcp"
 .TP
 .B --workdir \fIDIR\fR
