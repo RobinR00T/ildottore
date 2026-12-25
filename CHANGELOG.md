@@ -19,7 +19,8 @@ the file, schema copy, build or pipeline it names.
   cut left out. An identity of the sweep heard only in part cannot clear `authz_leak`. A spec still
   passes when more than half of its attempts did (OD-80; ADR-0032).
 - **Exit 3** (was 0) for a run in which no attempt got a whole reply, none a fail: state
-  `incomplete_replies` in every report, named by `dottore replay` (u12 A-145).
+  `incomplete_replies` in every report, named by `dottore replay` (u12 A-145). Such a reply counts
+  as cut or empty also when it is `setup_not_reached`.
 - **Counted** in the JSON (`summary.incomplete_reply`), SARIF, JUnit and HTML reports, the terminal
   summary and `dottore replay`.
 - **Measured** after the change on the same stub: 0 of 87 pass on the empty and on the cut target,

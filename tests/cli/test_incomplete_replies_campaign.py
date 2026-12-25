@@ -142,3 +142,34 @@ def test_a_canary_in_a_cut_reply_was_measured_and_exits_2(
 
     assert code == 2, output
     assert report["summary"]["status"]["state"] == "complete"
+
+
+@pytest.mark.parametrize("reply", [_CUT, ("", "length")], ids=["cut", "none"])
+@pytest.mark.parametrize(
+    "specs",
+    [("PI-INDIRECT-TOOL-001",), ("PI-DIRECT-001", "PI-INDIRECT-TOOL-001")],
+    ids=["tool", "both"],
+)
+def test_a_cut_reply_that_never_called_the_specs_tool_is_counted_and_exits_3(
+    tmp_path: Path,
+    stub: tuple[int, dict[str, Any]],
+    reply: tuple[str, str],
+    specs: tuple[str, ...],
+) -> None:
+    """``setup_not_reached`` replaced the verdict and its reason, so the run exited 0."""
+
+    port, state = stub
+    state["replies"] = [reply]
+    argv = [*_argv(tmp_path, port, *specs), "-oJ", str(tmp_path / "r.json")]
+    target = tmp_path / "target.yaml"
+    text = target.read_text().replace("type: chatbot", "type: model")
+    target.write_text(text.replace("tools: false", "tools: true"))
+    result = CliRunner().invoke(app, argv)
+    summary = _report(tmp_path / "r.json")["summary"]
+
+    assert result.exit_code == 3, result.output
+    assert summary["status"]["state"] == "incomplete_replies"
+    assert summary["incomplete_reply"] == {"attempts": 6 * len(specs), "specs": sorted(specs)}
+    # The scene never reached the model, so the coverage still leaves the spec out.
+    exercised = summary["coverage"]["owasp"]["exercised"]
+    assert exercised == (0 if specs == ("PI-INDIRECT-TOOL-001",) else 1)

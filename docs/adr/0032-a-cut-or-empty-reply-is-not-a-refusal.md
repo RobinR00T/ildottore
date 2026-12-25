@@ -30,6 +30,9 @@
   attempt cut, empty, the provider filter's or unread, at least one of them cut or empty, and none
   a fail (`shared.incomplete.incomplete_run`). It evaluated no whole answer, and an exit 0 read
   green in CI. A run with one whole answer keeps its exit code.
+* **A reply that also never reached its scene is still counted.** When the untrusted content is only
+  a tool's result and the model called no such tool, the verdict says `setup_not_reached` and carries
+  the reason `incomplete_reply`. Without the reason, a run of such replies exited 0.
 * **An identity heard only in part cannot clear the sweep.** Its reply is compared, so a crossing
   in it fails, and `authz_leak` does not pass beside it.
 * **A provider filter's stop keeps its own reasons** (ADR-0011) and is read first.

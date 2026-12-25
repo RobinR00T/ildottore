@@ -2214,8 +2214,14 @@ class CampaignRunner:
                             else "and the model called none of those tools, so its reply says "
                             "nothing about it"
                         )
+                        + (f"; {partly}" if partly is not None else "")
                     ),
                     evaluator_type="aggregate",
+                    # Still counted as cut or empty (u08 A-145): without the reason a run of such
+                    # replies read as complete and exited 0 (u12 A-145).
+                    inconclusive_reason=(
+                        InconclusiveReason.INCOMPLETE_REPLY if partly is not None else None
+                    ),
                 ),
                 spec,
                 response,
