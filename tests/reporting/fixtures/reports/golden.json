@@ -455,6 +455,10 @@
       ],
       "scored_down": []
     },
+    "incomplete_reply": {
+      "attempts": 0,
+      "specs": []
+    },
     "model_comparison": {
       "category_rollups": {
         "LLM01": {

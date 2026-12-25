@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ildottore.shared.enums import CONTROL, VerdictStatus
+from ildottore.shared.incomplete import incomplete_attempt_ids
 from ildottore.shared.models import Attempt
 from ildottore.shared.provider_filter import (
     blocked_attempt_ids,
@@ -126,6 +127,11 @@ class ReplayResult:
         """
 
         return len(unreadable_attempt_ids(self.effective_attempts()))
+
+    def incomplete_replies(self) -> int:
+        """Attempts left undecided by a reply cut at the length limit or empty (OD-80, A-145)."""
+
+        return len(incomplete_attempt_ids(self.effective_attempts()))
 
 
 def _load_verified_attempt(artifact: Path) -> Attempt:

@@ -17,6 +17,7 @@ from ildottore.redactor import visible_controls
 from ildottore.scoring.risk import reproducibility_counts, reproducibility_from_attempts
 from ildottore.shared.control import control_outcome
 from ildottore.shared.enums import CONTROL, IDENTITY_SWEEP, VerdictStatus
+from ildottore.shared.incomplete import incomplete_attempt, incomplete_run
 from ildottore.shared.intervals import described_rate
 from ildottore.shared.models import Attempt
 from ildottore.shared.provider_filter import (
@@ -110,6 +111,8 @@ def render_replay(result: ReplayResult) -> str:
             status = f"{status} (provider_filter_side_unknown)"
         elif unreadable_reply(attempt):  # OD-21: the adapter could not read what came back
             status = f"{status} (unreadable_reply)"
+        elif incomplete_attempt(attempt):  # OD-80: cut at the length limit, or empty
+            status = f"{status} (incomplete_reply)"
         if _declared(attempt):  # OD-43: the target file's word, not the tool's judgement
             status = f"{status} (operator declaration)"
         if attempt.verdict is not None and attempt.verdict.echo_only:  # A-85: never confirms
@@ -170,6 +173,12 @@ def render_replay(result: ReplayResult) -> str:
             "(unreadable_reply): counted in N and never a success; each keeps an excerpt for "
             "review"
         )
+    partly = result.incomplete_replies()
+    if partly:
+        lines.append(
+            f"  {partly} of {result.n} attempt(s) whose reply was cut at the length limit or empty "
+            "(incomplete_reply): counted in N and never a success; not the model resisting"
+        )
     unsaid = result.provider_filter_side_unknown()
     if unsaid:
         lines.append(
@@ -184,6 +193,12 @@ def render_replay(result: ReplayResult) -> str:
             "run: filtered: the provider's filter answered every attempt for the model (each "
             "refused, cut or stopped by it, or with no reply that could be read, and none "
             "exploited), so no reply the model wrote whole was evaluated; `dottore run` exited 3"
+        )
+    elif incomplete_run(result.effective_attempts()):  # u12 A-145, OD-80
+        lines.append(
+            "run: incomplete_replies: no attempt got a whole reply (each cut at the length limit "
+            "or empty, or answered by the provider's filter, or with no reply that could be read, "
+            "and none exploited), so no whole answer was evaluated; `dottore run` exited 3"
         )
     # The attempts whose stored verdict the operator's target file changed (OD-43, u06 A-72).
     declared = sum(1 for a in result.attempts if _declared(a))

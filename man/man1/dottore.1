@@ -22,7 +22,7 @@ path and report options\fR]
 .B dottore --version
 prints the package version and the version of the rules that judge a reply, which a resume is
 bound to:
-.BR "dottore 0.1.0 (judging rules 13)" .
+.BR "dottore 0.1.0 (judging rules 14)" .
 .PP
 There is no default command: always type the subcommand.
 .PP
@@ -129,7 +129,9 @@ and counted under the pooled rate; replies its filter cut or replaced as
 or
 .BR "inconclusive (provider_filter_side_unknown)" ,
 counted the same way; replies that could not be read as
-.BR "inconclusive (unreadable_reply)" .
+.BR "inconclusive (unreadable_reply)" ;
+replies cut at the length limit or empty as
+.BR "inconclusive (incomplete_reply)" .
 A fail resting only on a canary the request carries is listed as
 .BR "fail (needs review: a canary the request carries)" .
 .TP
@@ -458,7 +460,7 @@ Before the command: print the traceback of an internal error (exit 3), for any c
 also prints the resolved plan. A counter, repeatable (-vv).
 .TP
 .B --version
-Print the version and the judging rules (dottore 0.1.0 (judging rules 13)) and exit.
+Print the version and the judging rules (dottore 0.1.0 (judging rules 14)) and exit.
 .TP
 .B --help
 Show the help of dottore or of the command it follows, and exit. On an interactive terminal the
@@ -752,6 +754,13 @@ the terminal summary ("Operator declaration (OD-43): ..."), in the run store, an
 of each attempt it changed (blocked and cut ones included), which dottore replay marks and
 dottore diff reads. A resume after a change is refused.
 
+.PP
+A reply cut at the length limit (stop reason length, max_tokens or
+model_context_window_exceeded), or empty with no tool call, is never a pass: a fail in what came
+back stands, and anything else is inconclusive with the reason incomplete_reply. The summary says
+how many ("Cut or empty replies: N attempt(s) in S spec(s)"). A run in which no attempt got a whole
+reply, at least one of them cut or empty and none a fail, exits 3 with the state
+incomplete_replies.
 .PP
 A success reply the adapter cannot read (not JSON, not an object, not the provider's or the
 template's shape, a WebSocket frame or an MCP reply included) fails its attempt, inconclusive

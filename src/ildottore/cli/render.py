@@ -182,6 +182,7 @@ def coverage_lines(
     cut = summary.output_filter
     unsaid = summary.filter_side_unknown
     unread = summary.unreadable
+    partly = summary.incomplete
     withheld = summary.withheld
     return [
         (
@@ -278,6 +279,18 @@ def coverage_lines(
                 "and a resume sends them again"
             ]
             if unread.attempts
+            else []
+        ),
+        # OD-80 (u08 A-145): no pass, so said: a run full of them wants a higher max_tokens.
+        *(
+            [
+                f"Cut or empty replies: {partly.attempts} attempt(s) in {len(partly.specs)} "
+                "spec(s) ("
+                + ", ".join(partly.specs)
+                + ") got a reply cut at the length limit or empty, with nothing in it that failed; "
+                "inconclusive, not the model resisting: raise max_tokens if there are many"
+            ]
+            if partly.attempts
             else []
         ),
         # A-77 (u08's half): the evidence store could not prove a reply's pieces masked as one

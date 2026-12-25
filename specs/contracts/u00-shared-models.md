@@ -283,6 +283,8 @@ text; an empty needle is refused. Still no `ildottore` import.
   added `unreadable_reply`, 2026-10-11: a success reply the adapter could not read as the
   provider's, OD-21, u08 A-74, with `shared/unreadable.py`, which reads it from a stored attempt:
   the verdict's reason, else the error's mark ` [unreadable_reply]`, and names the
-  `request.metadata` key `unreadable_reply` under which the attempt keeps a bounded excerpt.)
+  `request.metadata` key `unreadable_reply` under which the attempt keeps a bounded excerpt; ADR-0032
+  added `incomplete_reply`, 2026-12-25: a reply cut at the length limit or empty in which nothing
+  failed, OD-80, u08 A-145, with `shared/incomplete.py`.)
 - Whether `ModelFingerprint` lives in `shared.models` (proposed, since u09 + u08 planner both
   consume it) or moves to `fingerprint/`: propose shared (it is a cross-unit wire shape).

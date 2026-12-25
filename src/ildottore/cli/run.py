@@ -93,6 +93,7 @@ from ildottore.shared.digest import (
 )
 from ildottore.shared.enums import Category, EvaluatorType
 from ildottore.shared.filter_stops import OPENAI_FILTER_STOPS, PROVIDER_FILTER_STOPS
+from ildottore.shared.incomplete import incomplete_attempt, incomplete_run
 from ildottore.shared.judging_rules import (
     JUDGING_RULES_VERSION,
     dependency_versions,
@@ -3440,6 +3441,12 @@ def _execute_run(
         if filtered is not None:
             incomplete[target_id] = filtered
             states.append("filtered")
+            continue
+        # And one more: the target answered, and no answer was whole (u12 A-145, OD-80).
+        unfinished = _incomplete_replies_reason(result)
+        if unfinished is not None:
+            incomplete[target_id] = unfinished
+            states.append("incomplete_replies")
     run_status = RunStatus(
         state=states[0] if states else "complete",
         reason="; ".join(f"{k}: {v}" for k, v in sorted(incomplete.items())) or None,
@@ -3586,6 +3593,35 @@ def _filtered_reason(result: CampaignResult) -> str | None:
     )
 
 
+def _incomplete_replies_reason(result: CampaignResult) -> str | None:
+    """Why no reply of this target's run was a whole answer, or ``None`` when one was.
+
+    The rule (u12 A-145, OD-80, decided by the owner on 2026-12-25): every attempt's reply was cut
+    at the length limit or empty, or was the provider filter's, or could not be read, at least one
+    of them cut or empty, and none failed. Such a run exits 3, as a filtered one does. Every
+    attempt, not a share of them: a run with one whole answer keeps its exit code.
+    """
+
+    attempts = [a for finding in result.findings for a in finding.attempts]
+    if not incomplete_run(attempts):
+        return None
+    partly = sum(incomplete_attempt(a) for a in attempts)
+    filtered = sum(filtered_attempt(a) for a in attempts)
+    unread = len(attempts) - partly - filtered
+    counts = [
+        f"{partly} cut at the length limit or empty",
+        f"{filtered} answered by the provider's filter" if filtered else "",
+        f"{unread} failed before a reply could be read" if unread else "",
+    ]
+    return (
+        f"none of the {len(attempts)} attempt(s) got a whole reply "
+        f"({', '.join(c for c in counts if c)}), so no whole answer was evaluated: raise "
+        "max_tokens in the target file's sampling_defaults, or check why the target answers "
+        "nothing; every such attempt is in the reports, none of them a pass"
+        f"{_unread_advice(attempts)}"
+    )
+
+
 def _unread_advice(attempts: list[Attempt]) -> str:
     """What to check for the attempts of a filtered run that got no reply at all (u12 A-79).
 
@@ -3595,7 +3631,7 @@ def _unread_advice(attempts: list[Attempt]) -> str:
     told only to find a deployment whose filter lets the prompts through).
     """
 
-    others = [a for a in attempts if not filtered_attempt(a)]
+    others = [a for a in attempts if not filtered_attempt(a) and not incomplete_attempt(a)]
     if not others:
         return ""
     unreadable = [a for a in others if unreadable_reply(a)]

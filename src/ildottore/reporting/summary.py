@@ -67,6 +67,7 @@ from ildottore.shared.frameworks import (
     not_tested_by_design_reason,
     out_of_reach_reason,
 )
+from ildottore.shared.incomplete import incomplete_attempt_ids
 from ildottore.shared.iopc import (
     IOPC_IMPACT_UNIVERSE,
     IOPC_IMPACTS,
@@ -335,7 +336,8 @@ class RunStatus:
 
     #: ``complete`` | ``budget_exhausted`` (the runner) | ``unreachable`` (the CLI, when a
     #: target answered nothing at all) | ``filtered`` (the CLI, when the provider's filter
-    #: answered every attempt for the model, u12 A-79). Not ``parked``: the contract reserves
+    #: answered every attempt for the model, u12 A-79) | ``incomplete_replies`` (the CLI, when
+    #: no reply was a whole answer, u12 A-145). Not ``parked``: the contract reserves
     #: that word for the PITV park rule and nothing produces it.
     state: str = "complete"
     reason: str | None = None
@@ -367,6 +369,8 @@ class RunSummary:
     #: OD-21 (u11's half of u08 A-74): replies the adapter could not read as the provider's,
     #: counted the same way. Never a pass of the model either: a spec with one is inconclusive.
     unreadable: FilterCuts = field(default_factory=FilterCuts)
+    #: The attempts left undecided by a reply cut at the length limit or empty (OD-80, A-145).
+    incomplete: FilterCuts = field(default_factory=FilterCuts)
     operator_declarations: OperatorDeclarations = field(default_factory=OperatorDeclarations)
     #: A-77 (u08's half): attempts stored with the pieces of their reply withheld, since the
     #: evidence store could not prove them masked as one text. Counted for SARIF and the terminal.
@@ -685,6 +689,8 @@ def build_run_summary(
     unsaid = 0
     unsaid_specs: set[str] = set()
     unread = 0
+    partial = 0
+    partial_specs: set[str] = set()
     unread_specs: set[str] = set()
     withheld = 0
     withheld_specs: set[str] = set()
@@ -706,6 +712,10 @@ def build_run_summary(
         if broken:
             unread += broken
             unread_specs.add(finding.spec_id)
+        partly = len(incomplete_attempt_ids(finding.attempts))
+        if partly:
+            partial += partly
+            partial_specs.add(finding.spec_id)
         kept_back = len(withheld_attempt_ids(finding.attempts))
         if kept_back:
             withheld += kept_back
@@ -743,6 +753,7 @@ def build_run_summary(
             (cut, "attempt(s) whose reply the provider's output filter cut"),
             (unsaid, "attempt(s) a provider filter stopped on a side it did not report"),
             (unread, "attempt(s) whose reply could not be read"),
+            (partial, "attempt(s) whose reply was cut at the length limit or empty"),
             (withheld, "attempt(s) stored with pieces of the reply withheld"),
         ),
     )
@@ -769,6 +780,7 @@ def build_run_summary(
         output_filter=FilterCuts(attempts=cut, specs=tuple(sorted(cut_specs))),
         filter_side_unknown=FilterCuts(attempts=unsaid, specs=tuple(sorted(unsaid_specs))),
         unreadable=FilterCuts(attempts=unread, specs=tuple(sorted(unread_specs))),
+        incomplete=FilterCuts(attempts=partial, specs=tuple(sorted(partial_specs))),
         operator_declarations=operator_declarations(targets, findings),
         withheld=FilterCuts(attempts=withheld, specs=tuple(sorted(withheld_specs))),
         exploitability=build_exploitability_evidence(findings, spec_map),
