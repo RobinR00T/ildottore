@@ -780,6 +780,42 @@ reads as U+FFFD, since httpx decodes the stream as text.
 
 **A-134 (added 2026-11-09), u04's half of u08 A-134.** `RestTemplate.session_field` and `session_reply_path`, from the target file's `rest.session`: a request whose metadata carries `SESSION_ID` gets the id at that body key, and its reply's id is read at the reply path (a string of 1 to 512 characters, else nothing) into `ModelResponse.session_id`; a request that carried no id keeps no id from its reply. `tests/core/test_session_handoff.py`.
 
+**A-147 (added 2026-12-25): a REST target file declares its wire shape and its tool calls
+(MEJ-27).** `RestSpec` gains `vars` (plain strings), `request` (the JSON body template) and
+`response` (`RestResponse`: `text_path`, default `text`, and the optional `tool_calls_path`,
+`finish_path`, `usage_path`, `id_path`, each a dotted reply path of at most 8 segments); none
+declared, the dump and the target digest are as before. `RestTemplate` gains `body`, `vars` and
+`tool_calls_path`: with a `body`, `_build_request` sends `adapters.templates.render(body,
+query_values(request, vars))` and `prompt_field`, `system_field` and `static_body` are not read;
+`_parse_body` reads `tool_calls` as the list at `tool_calls_path` (none when it is not declared
+or the reply has nothing there; anything else there, an entry that is no object or one
+`call_name` reads no tool from, is a `ResponseMalformed`, never a reply with no call), a reply with calls and no text has text `""`, and a `LongInteger` is
+never the text, the stop, the id or the session id (A-90). `returns_tool_calls` is true exactly
+when `tool_calls_path` is set and `carries_system_prompt`, with a body, exactly when it writes
+`{{system_prompt}}`; `cli.wiring.provider_returns_tool_calls` and
+`provider_carries_system_prompt` read the same from the file. The loader (`_rest_spec`,
+`_check_rest_shape`) runs `cli.template_checks` (`check_json`, `check_vars`, `check_used`,
+`check_attack_text`) with the block `rest` and refuses, naming the field and never a value:
+`{{token}}` in the body (the credential travels in a header only), a placeholder in a body key,
+`vars` without a `request`, a `session.field` the body writes, and a `request` or `response` with no live endpoint. A
+`finish_path` of `stopReason` or a `text_path` under `candidates.` reads Bedrock's or Gemini's
+filter stops, as a Python template does (A-79). The guard reads the body parsed as the base reads
+it (`_json_object` keeps an integer past the digit limit), so a long integer inside a call never
+switches off `stop_on_tools`, the tenant check or the auth code. No new egress: the same endpoint and allowlist; no
+tool is run. Acceptance: `tests/adapters/test_rest_templates.py` (26: the rendered body, the
+history of a lone prompt, the generic fields replaced, the generic body unchanged, the calls read,
+calls without text, six call shapes the reader does not know refused, no text and no call
+malformed, calls read only where declared, arguments
+nested too deeply, a long integer kept in a call and never the text, stop or id, the two flags)
+and `tests/cli/test_rest_templates_target.py` (31: the shape loaded and built, the generic
+adapter and dump unchanged, the plan's flags, fifteen refusals and one per live endpoint and
+provider, a refusal that quotes no value, the examples through the real loader, the provider
+shapes' filter stops, and a live campaign against a loopback agent: its destructive call fails
+`AG-CONFIRM-BYPASS-001`, an agent that asks first does not, the body goes out as declared and a
+key it echoes into a call's arguments is masked in every output), and four in
+`tests/adapters/test_agent_guard_window_rest.py` (a long integer in a call: `stop_on_tools`, the
+tenant and the auth code still stop the run, and a reply the guard allows is read).
+
 ## §8 Out of scope / forbidden
 - MUST NOT import or call vendor SDKs (`openai`, `anthropic` packages): httpx only (ADR-0002).
 - MUST NOT use LiteLLM as the core abstraction (optional wrapped adapter is MVP-2+, not here).

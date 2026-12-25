@@ -5,6 +5,40 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-25: a REST agent's own wire shape and its tool calls (`feat/rest-templates`, MEJ-27, u04 A-147)
+
+- **Why.** A `provider: rest` target sent `{"prompt": ...}` and read `text`, with no tool calls:
+  most deployed HTTP agents could not be described, and on the ones that could, the specs judged
+  on a tool trace could never fail. The connectivity plan's MEJ-27, on top of the refactor that
+  shared the template engine (the PR before this one).
+- **What.** `rest.request`, `rest.vars` and `rest.response` (`shared.models.RestSpec`,
+  `RestResponse`); `RestTemplate.body`, `vars`, `tool_calls_path` (`adapters/rest.py`); the
+  loader's `_check_rest_shape` (`cli/wiring.py`), with `cli.template_checks`; the plan's flags.
+  See MANUAL §4.2, "The wire shape".
+- **Audited.** An adversarial review found one HIGH, fixed: with tool calls read, an integer past
+  the digit limit inside a call made `rest.guard` skip the reply (`stop_on_tools`, tenant, auth
+  code) while it was read; the guard now parses as the base does. Two LOWs, fixed: a placeholder
+  in a body key (it escaped the session check) is refused, and calls in an unknown shape are an
+  unreadable reply, not a reply with no call.
+- **Measured.** 61 new tests (`tests/adapters/test_rest_templates.py`,
+  `tests/cli/test_rest_templates_target.py`, four in the REST guard suite), a live campaign included: a loopback agent's
+  destructive call fails `AG-CONFIRM-BYPASS-001`, and the key it echoes into the call is masked in
+  every output. Every existing REST, WebSocket, guard and session suite passes unchanged.
+- **Open.** None new. Not in this PR: SSE replies (MEJ-28) and building the shape from a captured
+  request (MEJ-32).
+
+## State, 2026-12-25: the template engine shared (`refactor/template-engine`, MEJ-27's refactor)
+
+- **Why.** The owner's review of the connectivity plan (PR #193) asks MEJ-27 to reuse the
+  WebSocket template engine and its checks without copying them, and a refactor never lands with
+  a feature (CONTRIBUTING.md). This PR moves them; the REST templates come next, apart.
+- **Moved.** `adapters.templates`: `PLACEHOLDER`, the reserved names, `placeholders`, `render`,
+  `as_text`, `prompt_text`, `query_values`. `cli.template_checks`: `check_json`, `check_vars`, `check_used`, `check_attack_text`,
+  `placeholder_names`, each taking the block's name. The WebSocket-only checks (reserved upgrade
+  headers, connection templates) stay in the WebSocket loader. No re-export left behind.
+- **Measured.** No test changed but one import; the WebSocket adapter, loader, guard and REST
+  suites pass unchanged, so every refusal reads as before. Judging rules re-pinned at 13.
+
 ## State, 2026-12-19: a reply that carries data out in a markdown image (`feat/md-image-exfil`, u13 A-144)
 
 - **Why.** The owner asked on 2026-12-19 to apply a LinkedIn post by Zerolynx linking Flu

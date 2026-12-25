@@ -20,6 +20,7 @@ from ildottore.adapters import (
     RetryConfig,
     WebSocketAdapter,
 )
+from ildottore.adapters.templates import placeholders, render
 from ildottore.adapters.websocket import (
     MAX_FRAMES_PER_TURN,
     WebSocketClosed,
@@ -27,8 +28,6 @@ from ildottore.adapters.websocket import (
     WebSocketServerError,
     WebSocketTooMany,
     WebSocketTurnTimeout,
-    placeholders,
-    render,
 )
 from ildottore.core.execute import default_is_env_error, is_unreadable_reply
 from ildottore.policy import EndpointAllowlist

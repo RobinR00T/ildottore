@@ -806,18 +806,57 @@ class RestSession(_Frozen):
             raise ValueError("rest.session.field must not be 'prompt', the prompt's own key")
 
 
-class RestSpec(_Frozen):
-    """The ``rest:`` block of a ``provider: rest`` target: its ``guard`` (u04 A-98) and where a
-    conversation id travels (``session``, u04 A-134).
+#: A dotted path in a REST reply, as ``get_path`` reads it.
+_RestReplyPath = Annotated[str, Field(pattern=_REPLY_PATH_PATTERN)]
 
-    The reply shape of a target file's REST target is the generic one (the text at ``text``);
-    this block adds what a deployed agent behind plain HTTP needs, the same ``guard`` a
-    WebSocket target declares. An HTTP 401 or 403 is an authentication failure; ``auth.code_path``
-    and ``stop_on_tools.path`` are read in the JSON reply body.
+
+class RestResponse(_Frozen):
+    """``rest.response``: where a REST target's reply holds each part (u04 A-147, MEJ-27).
+
+    ``text_path`` is the model's answer (``text`` when left out, the generic shape);
+    ``tool_calls_path`` the list of tool calls an agent asks to run, read only when declared (a
+    seeded spec judged on its tool trace is sent only then, OD-18 B); ``finish_path``,
+    ``usage_path`` and ``id_path`` the stop reason, the token usage and the reply's id.
+    """
+
+    text_path: _RestReplyPath = "text"
+    tool_calls_path: _RestReplyPath | None = None
+    finish_path: _RestReplyPath | None = None
+    usage_path: _RestReplyPath | None = None
+    id_path: _RestReplyPath | None = None
+
+
+class RestSpec(_Frozen):
+    """The ``rest:`` block of a ``provider: rest`` target: its ``guard`` (u04 A-98), where a
+    conversation id travels (``session``, u04 A-134) and the wire shape (u04 A-147, MEJ-27).
+
+    Left out, ``request`` and ``response`` keep the generic shape: ``{"prompt": ...}`` sent, the
+    text read at ``text``. ``request`` is the JSON body of every query, a template written with
+    the WebSocket block's placeholders (``{{prompt}}``, ``{{messages}}``, ``{{system_prompt}}``
+    and the block's own ``vars``, plain values never rendered); the credential is never in it,
+    ``auth`` places it in a header. ``response`` says where the reply holds each part. This block
+    also holds what a deployed agent behind plain HTTP needs, the same ``guard`` a WebSocket
+    target declares. An HTTP 401 or 403 is an authentication failure; ``auth.code_path`` and
+    ``stop_on_tools.path`` are read in the JSON reply body.
     """
 
     guard: WebSocketGuard | None = None
     session: RestSession | None = None
+    vars: dict[str, str] = Field(default_factory=dict)
+    request: JsonDict | None = None
+    response: RestResponse | None = None
+
+    @model_serializer(mode="wrap")
+    def _without_undeclared_shape(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """The dump as before A-147 when the file declares no wire shape (same digest)."""
+
+        dumped: dict[str, Any] = handler(self)
+        for key in ("request", "response"):
+            if dumped.get(key) is None:
+                dumped.pop(key, None)
+        if not dumped.get("vars"):
+            dumped.pop("vars", None)
+        return dumped
 
 
 #: A pinned entry of an MCP server's catalogue: ``tool:``, ``resource:`` or ``prompt:`` and the

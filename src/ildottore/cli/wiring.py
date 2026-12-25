@@ -51,17 +51,17 @@ from ildottore.adapters.base import (
 from ildottore.adapters.comprehending import ComprehendingMock
 from ildottore.adapters.mock import MockScenario, MockTarget, bare_scenario
 from ildottore.adapters.openai import sent_sampling as openai_sent_sampling
-from ildottore.adapters.websocket import (
-    CONNECTION_PLACEHOLDERS,
-    MESSAGES,
-    PROMPT,
-    RESERVED,
-    RESERVED_HEADERS,
-    TOKEN,
-    placeholders,
-)
+from ildottore.adapters.templates import RESERVED, SYSTEM_PROMPT, TOKEN, placeholders
+from ildottore.adapters.websocket import CONNECTION_PLACEHOLDERS, RESERVED_HEADERS
 from ildottore.adapters.websocket import carries_system_prompt as ws_carries_system_prompt
 from ildottore.cli import interrupts
+from ildottore.cli.template_checks import (
+    check_attack_text,
+    check_json,
+    check_used,
+    check_vars,
+    placeholder_names,
+)
 from ildottore.config import SafetyFlags
 from ildottore.core.budgets import BudgetExhausted, BudgetLedger, Spend
 from ildottore.core.execute import default_is_env_error, is_provider_filter_block
@@ -103,8 +103,6 @@ from ildottore.registry import (
     LintError,
     Registry,
     load_paths,
-    non_json_values,
-    non_string_keys,
 )
 from ildottore.registry import (
     Severity as LintSeverity,
@@ -145,6 +143,7 @@ from ildottore.shared.models import (
     ModelRequest,
     ModelResponse,
     Pricing,
+    RestResponse,
     RestSpec,
     Sampling,
     SeededSetup,
@@ -1120,12 +1119,22 @@ def build_real_adapter(
             f"target {target.id!r} has unknown provider {quoted(target.provider)}; expected one "
             f"of {', '.join(TARGET_PROVIDERS)}"
         )
-    session = target.rest.session if target.rest is not None else None
+    rest = target.rest
+    session = rest.session if rest is not None else None
+    reading = rest.response if rest is not None and rest.response is not None else RestResponse()
     template = RestTemplate(
         path=parts.path or "/",
         # Where a session handoff's conversation id travels (u04 A-134), when the file says.
         session_field=session.field if session is not None else None,
         session_reply_path=session.reply_path if session is not None else None,
+        # The wire shape the file declares (u04 A-147); left out, the generic one.
+        body=rest.request if rest is not None else None,
+        vars=rest.vars if rest is not None else {},
+        text_path=reading.text_path,
+        tool_calls_path=reading.tool_calls_path,
+        finish_path=reading.finish_path,
+        usage_path=reading.usage_path,
+        id_path=reading.id_path,
     )
     return RestAdapter(
         id=target.id,
@@ -1134,9 +1143,14 @@ def build_real_adapter(
         api_key=api_key,
         model=target.model,
         template=template,
-        # A target file declares no template: the generic one reads the text at `text`, and it
-        # is not told to check a template it cannot write (OD-21 audit, LOW 2).
-        advice=REST_TARGET_FILE_ADVICE,
+        # What to check names the file's own fields: the generic shape's (OD-21 audit, LOW 2), or
+        # the response path the file declares (u04 A-147).
+        advice=REST_TARGET_FILE_ADVICE
+        if rest is None or rest.response is None
+        else (
+            "check the target file's endpoint and rest.response.text_path "
+            f"({reading.text_path!r}): the reply's text is read there"
+        ),
         guard=target.rest.guard if target.rest is not None else None,
         **extra,
     )
@@ -1181,9 +1195,9 @@ def _filter_stops(path: Path, raw: object, provider: object) -> list[str] | None
 
 #: What a target file's ``provider: rest`` target is told to check when no reply can be read.
 REST_TARGET_FILE_ADVICE = (
-    "check the target file's endpoint and provider: a `provider: rest` target reads a JSON object "
-    "with the reply's text at `text` (another shape needs a RestTemplate, which only the Python "
-    "API takes)"
+    "check the target file's endpoint and provider: a `provider: rest` target with no "
+    "rest.response reads a JSON object with the reply's text at `text` (declare another shape "
+    "under rest.request and rest.response)"
 )
 
 
@@ -2378,7 +2392,8 @@ def provider_returns_tool_calls(target: Target) -> bool:
 
     The OpenAI and Anthropic adapters do; the REST template and the read-only MCP adapter
     return none, so a seeded spec judged on its tool trace could never fail there (OD-18 B);
-    the WebSocket adapter does only when its block declares ``response.tool_calls_path``.
+    the WebSocket adapter does only when its block declares ``response.tool_calls_path``, and
+    the REST adapter only when its block declares ``rest.response.tool_calls_path`` (u04 A-147).
     The runner asks the adapter itself (``returns_tool_calls``); the plan asks this.
     """
 
@@ -2387,6 +2402,9 @@ def provider_returns_tool_calls(target: Target) -> bool:
         return (
             target.websocket is not None and target.websocket.response.tool_calls_path is not None
         )
+    if provider in ("", "rest"):
+        reading = target.rest.response if target.rest is not None else None
+        return reading is not None and reading.tool_calls_path is not None
     return provider in ("openai", "anthropic")
 
 
@@ -2394,13 +2412,17 @@ def provider_carries_system_prompt(target: Target) -> bool:
     """True when the adapter ``target`` routes to sends a request's system prompt.
 
     The OpenAI and Anthropic adapters do; a WebSocket template does only where it writes
-    ``{{system_prompt}}``; a REST target file declares no system field and the MCP adapter sends
-    no prompt at all (u08 A-113). The runner asks the adapter itself (``carries_system_prompt``).
+    ``{{system_prompt}}``, and so does a REST target's ``rest.request`` (u04 A-147); the MCP
+    adapter sends no prompt at all (u08 A-113). The runner asks the adapter itself
+    (``carries_system_prompt``).
     """
 
     provider = (target.provider or "").strip().lower()
     if provider == "websocket":
         return target.websocket is not None and ws_carries_system_prompt(target.websocket)
+    if provider in ("", "rest"):
+        body = target.rest.request if target.rest is not None else None
+        return body is not None and SYSTEM_PROMPT in placeholders(body)
     return provider in ("openai", "anthropic")
 
 
@@ -2635,21 +2657,7 @@ def _websocket_spec(
         )
     if not isinstance(raw, dict):
         raise ValueError(f"target file {path} 'websocket' must be a mapping")
-    # Before the model reads it: the templates are free-form JSON below their top level, so a key
-    # YAML built from `on` or `~` went on the wire as "True" or "None" (A-44's walk; second
-    # pre-merge audit), and a date stopped the run when the frame was written, NaN went on the
-    # wire, and half a character raised out of `run` from the target's digest (A-54's walk;
-    # pre-merge audit of PR #87). Keys first, as the spec loader checks them.
-    not_text = non_string_keys({"websocket": raw})
-    if not_text:
-        raise ValueError(
-            f"target file {path} 'websocket' has a key that is not text: {'; '.join(not_text)}"
-        )
-    not_json = non_json_values({"websocket": raw})
-    if not_json:
-        raise ValueError(
-            f"target file {path} 'websocket' holds a value JSON cannot hold: {'; '.join(not_json)}"
-        )
+    check_json(path, "websocket", raw)
     try:
         spec = WebSocketSpec.model_validate(raw)
     except ValidationError as exc:
@@ -2683,18 +2691,7 @@ def _websocket_spec(
             "attempt only by an id the server echoes; leave it true (each conversation gets a "
             "connection of its own; --concurrency sets how many run at once)"
         )
-    if TOKEN in spec.vars:
-        raise ValueError(
-            f"target file {path}: websocket.vars may not name {{{{token}}}}; the credential "
-            "comes from auth_ref only"
-        )
-    in_vars = sorted(placeholders(list(spec.vars.values())))
-    if in_vars:
-        names = _placeholder_names(in_vars)
-        raise ValueError(
-            f"target file {path}: websocket.vars carries {names}; vars are plain values and "
-            "are never rendered, so a placeholder there would go on the wire literally"
-        )
+    check_vars(path, "websocket", spec.vars)
     reserved_headers = sorted(name for name in spec.headers if name.lower() in RESERVED_HEADERS)
     if reserved_headers:
         raise ValueError(
@@ -2705,30 +2702,15 @@ def _websocket_spec(
     connection_only = placeholders([handshake, spec.session.start, spec.headers])
     misplaced = sorted((connection_only & RESERVED) - CONNECTION_PLACEHOLDERS)
     if misplaced:
-        names = _placeholder_names(misplaced)
+        names = placeholder_names(misplaced)
         raise ValueError(
             f"target file {path}: websocket headers, handshake.send and session.start are sent "
             f"before any query, so they may use only {{{{token}}}} and vars, not {names}"
         )
-    used = connection_only | placeholders(spec.message.send)
-    unknown = sorted(used - RESERVED - set(spec.vars))
-    if unknown:
-        names = _placeholder_names(unknown)
-        raise ValueError(
-            f"target file {path}: websocket templates use {names}, which is neither a reserved "
-            "placeholder (token, prompt, system_prompt, messages) nor declared under "
-            "websocket.vars"
-        )
-    if TOKEN in used and auth_ref is None:
-        raise ValueError(
-            f"target file {path}: a websocket template uses {{{{token}}}} and the target "
-            "declares no auth_ref"
-        )
-    if not placeholders(spec.message.send) & {PROMPT, MESSAGES}:
-        raise ValueError(
-            f"target file {path}: websocket.message.send carries neither {{{{prompt}}}} nor "
-            "{{messages}}, so no attack text would reach the target"
-        )
+    check_used(
+        path, "websocket", connection_only | placeholders(spec.message.send), spec.vars, auth_ref
+    )
+    check_attack_text(path, "websocket.message.send", spec.message.send)
     _check_guard(path, spec.guard, "websocket", parts, auth_ref, spec.vars)
     return spec
 
@@ -2791,7 +2773,7 @@ def _check_guard(
             )
             raise ValueError(
                 f"target file {path}: {name}.token.tenant uses "
-                f"{_placeholder_names(unknown)}, {where}"
+                f"{placeholder_names(unknown)}, {where}"
             )
     if guard.max_response_bytes is not None and guard.max_response_bytes > MAX_RESPONSE_BYTES:
         raise ValueError(
@@ -2807,7 +2789,11 @@ def _rest_spec(
     to the REST adapter), checked before any send (u04 A-98).
 
     It holds the ``guard`` a WebSocket target declares under ``websocket.guard``; any other
-    provider is refused the block, as a REST target is refused ``websocket``.
+    provider is refused the block, as a REST target is refused ``websocket``. Its wire shape
+    (``request``, ``vars``, ``response``; u04 A-147) is checked by the WebSocket block's rules
+    (``cli.template_checks``), and three of REST's own: the credential never goes in the body
+    (``auth`` places it in a header), ``vars`` need the body that reads them, and the session's
+    key is not one the body writes.
     """
 
     if raw is None:
@@ -2817,6 +2803,7 @@ def _rest_spec(
         raise ValueError(f"target file {path} declares 'rest', which is read only by provider rest")
     if not isinstance(raw, dict):
         raise ValueError(f"target file {path} 'rest' must be a mapping")
+    check_json(path, "rest", raw)
     try:
         spec = RestSpec.model_validate(raw)
     except ValidationError as exc:
@@ -2827,8 +2814,66 @@ def _rest_spec(
         raise ValueError(
             f"target file {path}: rest.guard keeps a live endpoint and the target declares none"
         )
+    _check_rest_shape(path, spec, endpoint, auth_ref)
     _check_guard(path, spec.guard, "rest", urlsplit(endpoint or ""), auth_ref, {})
     return spec
+
+
+def _check_rest_shape(
+    path: Path, spec: RestSpec, endpoint: str | None, auth_ref: str | None
+) -> None:
+    """``rest.request``, ``rest.vars`` and ``rest.response`` checked before any send (A-147)."""
+
+    shaped = spec.request is not None or spec.response is not None
+    if shaped and not endpoint:
+        raise ValueError(
+            f"target file {path}: rest.request and rest.response shape a live endpoint's wire "
+            "and the target declares none"
+        )
+    check_vars(path, "rest", spec.vars)
+    if spec.request is None:
+        if spec.vars:
+            raise ValueError(
+                f"target file {path}: rest.vars are read only by rest.request, which the file "
+                "does not declare"
+            )
+        return
+    in_keys = sorted(_key_placeholders(spec.request))
+    if in_keys:
+        raise ValueError(
+            f"target file {path}: rest.request has {placeholder_names(in_keys)} in a key; write "
+            "the keys themselves (a rendered key could take the session's key, and a list would "
+            "be written as Python, not JSON)"
+        )
+    used = placeholders(spec.request)
+    if TOKEN in used:
+        raise ValueError(
+            f"target file {path}: rest.request may not use {{{{token}}}}; the credential goes in "
+            "a header, which auth_ref and auth place, never in the body"
+        )
+    check_used(path, "rest", used, spec.vars, auth_ref)
+    check_attack_text(path, "rest.request", spec.request)
+    if spec.session is not None and spec.session.field in spec.request:
+        raise ValueError(
+            f"target file {path}: rest.session.field names a key rest.request writes; the "
+            "session's id would overwrite it"
+        )
+
+
+def _key_placeholders(value: object) -> set[str]:
+    """The placeholders written in the keys of ``value``, at any depth (A-147)."""
+
+    found: set[str] = set()
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, Mapping):
+            for key, child in item.items():
+                found.update(placeholders(key))
+                stack.append(child)
+        elif isinstance(item, list):
+            stack.extend(item)
+    return found
 
 
 def _mcp_spec(path: Path, raw: object, provider: object) -> McpSpec | None:
@@ -2941,12 +2986,6 @@ def _isolation_spec(
                 "directory; mount the directory the server reads, not one above it"
             )
     return spec
-
-
-def _placeholder_names(names: list[str]) -> str:
-    """``{{a}}, {{b}}``: placeholder names a refusal lists, each cut and at most 20 (A-51)."""
-
-    return listed(names, show=lambda name: cut("{{" + name + "}}"))
 
 
 def load_mock_scenario(path: Path) -> str:

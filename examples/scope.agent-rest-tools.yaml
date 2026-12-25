@@ -1,0 +1,17 @@
+# scope.agent-rest-tools.yaml, the AUTHORIZATION record for the REST agent with its own wire shape
+# (examples/target.agent-rest-tools.yaml).
+#
+# Default-DENY, as every scope: the adapter refuses any host or path not listed under `endpoints`
+# before a request goes out, and a redirect is never followed. The key is referenced by env-var
+# (`auth_ref`) and read only at send time, never written here. A scope for a real agent names a
+# real host: keep it beside its profile, outside any repository.
+version: "1.0"
+targets:
+  - id: agent-rest-tools-staging    # must match target.agent-rest-tools.yaml's id
+    base_url: "https://agent.example.test/api/v2/chat"
+    endpoints:
+      - host: "agent.example.test:443"   # pinned: a bare host would authorize every port
+        path_prefixes: ["/api/v2/chat"]
+    identities:
+      - name: default
+        auth_ref: "env://AGENT_API_KEY"
