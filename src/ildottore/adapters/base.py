@@ -41,6 +41,7 @@ from urllib.parse import unquote, urlsplit
 
 import httpx
 
+from ildottore.adapters import sse
 from ildottore.policy import EndpointAllowlist
 from ildottore.redactor import (
     KNOWN_SECRET_MIN_LEN,
@@ -291,12 +292,7 @@ _STREAM_PROTOCOL_PATHS: Final = (
     *("type", "event", "object", "id", "model", "created", "created_at"),
     *("system_fingerprint", "done", "done_reason"),
 )
-#: What ends a line of an event stream: CRLF, LF or CR, and nothing else (WHATWG HTML, "Server-sent
-#: events", 9.2.6). ``str.splitlines`` also ends one at U+2028 or U+0085, which JSON may hold raw.
-_SSE_LINE_BREAK: Final = re.compile(r"\r\n|\r|\n")
 _NDJSON_LINE_BREAK: Final = re.compile(r"\r?\n")
-_SSE_DATA: Final = "data"
-_BOM: Final = "\ufeff"
 
 
 def _lines(text: str, breaks: re.Pattern[str]) -> list[list[str]]:
@@ -498,11 +494,6 @@ def _written_head(
     return _withheld_notice(window) + "".join(line + ending for line, ending in kept)
 
 
-#: The fields of an event stream a cut excerpt keeps (WHATWG HTML, 9.2.6): every other line is
-#: none the reader reads.
-_SSE_FIELDS: Final = frozenset({_SSE_DATA, "event", "id", "retry"})
-
-
 def _a_field(line: str) -> bool:
     """Whether a cut excerpt keeps ``line``: a blank line, a JSON line, or a field of
     :data:`_SSE_FIELDS`.
@@ -511,11 +502,12 @@ def _a_field(line: str) -> bool:
     `main`'s excerpt from the text before it, which the cut excerpt withholds: plain-text data
     ending in ``password:`` or ``token=``, then the value as a comment, showed the value where
     `main` masked it through the label (sixth pre-merge audit, 5 of 17 forms). A field begins
-    with its name, which no rule reads as a label's separator.
+    with its name, which no rule reads as a label's separator. The fields are the format's own
+    (:data:`ildottore.adapters.sse.FIELDS`): every other line is none the reader reads.
     """
 
-    text = line.removeprefix(_BOM)
-    return not text or text[:1] in "{[" or text.partition(":")[0] in _SSE_FIELDS
+    text = line.removeprefix(sse.BOM)
+    return not text or text[:1] in "{[" or text.partition(":")[0] in sse.FIELDS
 
 
 def _main_reach(head: str, offsets: list[int], redactor: Redactor) -> int:
@@ -567,24 +559,24 @@ def _sse_masked(text: str, redactor: Redactor) -> str | None:
 
     window, settled = _stream_window()
     head, cut = _head(text, window)
-    lines = _lines(head, _SSE_LINE_BREAK)
+    lines = _lines(head, sse.LINE_BREAK)
     events: list[list[int]] = []
     current: list[int] = []
     for index, (line, _) in enumerate(lines):
-        line = line.removeprefix(_BOM) if index == 0 else line
+        line = line.removeprefix(sse.BOM) if index == 0 else line
         if not line:
             if current:
                 events.append(current)
                 current = []
-        elif not line.startswith(":") and line.partition(":")[0] == _SSE_DATA:
+        elif (read := sse.field(line)) is not None and read[0] == sse.DATA:
             current.append(index)
     if current:
         events.append(current)
 
     def value(index: int) -> str:
-        field = lines[index][0].removeprefix(_BOM) if index == 0 else lines[index][0]
-        data = field.partition(":")[2]
-        return data[1:] if data.startswith(" ") else data
+        line = lines[index][0].removeprefix(sse.BOM) if index == 0 else lines[index][0]
+        read = sse.field(line)
+        return "" if read is None else read[1]
 
     units: list[_Unit] = []
     for event in events:
@@ -606,11 +598,11 @@ def _sse_masked(text: str, redactor: Redactor) -> str | None:
         if after == before:
             continue
         first, ending = event[0], lines[event[0]][1] or "\n"
-        prefix = _BOM if first == 0 and lines[0][0].startswith(_BOM) else ""
+        prefix = sse.BOM if first == 0 and lines[0][0].startswith(sse.BOM) else ""
         original = "\n".join(value(index) for index in event)
         written = _written(kind, after, original).split("\n")
         lines[first] = [
-            prefix + ending.join(f"{_SSE_DATA}: {piece}" for piece in written),
+            prefix + ending.join(f"{sse.DATA}: {piece}" for piece in written),
             lines[first][1],
         ]
         for index in event[1:]:
@@ -687,7 +679,7 @@ def _split_masked(body: bytes | str, redactor: Redactor) -> bytes | str:
         parsed = well_formed_json(bounded_loads(body))
     except ValueError:
         text = body if isinstance(body, str) else bytes(body).decode("utf-8", "replace")
-        streamed = _sse_masked(text, redactor) if _SSE_DATA in text else None
+        streamed = _sse_masked(text, redactor) if sse.DATA in text else None
         if streamed is None:
             streamed = _ndjson_masked(text, redactor)
         return body if streamed is None else streamed

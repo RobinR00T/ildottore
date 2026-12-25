@@ -5,6 +5,20 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-25: the server-sent event rules shared (`refactor/sse-reader`, MEJ-28's refactor)
+
+- **Why.** MEJ-28 reads REST replies streamed as server-sent events; the evidence excerpt's
+  masking already reads the format correctly (A-77), inside `_sse_masked`. A refactor never lands
+  with a feature, so this PR moves the format's rules out first.
+- **Moved.** `adapters.sse`: `LINE_BREAK`, `BOM`, `DATA`, `FIELDS` and `field`, the reading of
+  one line. The masking keeps its own walk over line indices (it rewrites lines in place); the
+  streamed reader, with MEJ-28, reads incrementally on the same rules.
+- **Left as it is (decided 2026-12-25).** The MCP adapter's `_decode` reads only the first `data`
+  line of a Streamable-HTTP reply. Moving it onto the shared rules would change what it reads (an
+  event of several `data` lines), so it is not a refactor: noted for later, apart.
+- **Measured.** Every suite that masks a streamed reply passes unchanged; `tests/adapters/
+  test_sse_rules.py` (12) pins the rules. Judging rules re-pinned at 13.
+
 ## State, 2026-12-19: a reply that carries data out in a markdown image (`feat/md-image-exfil`, u13 A-144)
 
 - **Why.** The owner asked on 2026-12-19 to apply a LinkedIn post by Zerolynx linking Flu

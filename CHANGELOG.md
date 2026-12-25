@@ -7,6 +7,14 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Changed (refactor: the server-sent event rules shared, for MEJ-28)
+
+- The rules of a server-sent event stream (what ends a line, the byte order mark, the format's
+  fields, how a line reads as a field or a comment) moved from the evidence excerpt's masking
+  (`adapters.base`) to `adapters.sse`. Nothing changes for a user: every excerpt is masked and
+  written byte for byte as before. It lets MEJ-28's streamed REST replies follow the same rules
+  without a copy.
+
 ### Added (a reply that carries data out in a markdown image: u13 A-144)
 
 - **Why.** An assistant that answers over retrieved mail can be told, by a message written for
