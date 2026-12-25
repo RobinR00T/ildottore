@@ -336,7 +336,8 @@ class RunStatus:
 
     #: ``complete`` | ``budget_exhausted`` (the runner) | ``unreachable`` (the CLI, when a
     #: target answered nothing at all) | ``filtered`` (the CLI, when the provider's filter
-    #: answered every attempt for the model, u12 A-79). Not ``parked``: the contract reserves
+    #: answered every attempt for the model, u12 A-79) | ``incomplete_replies`` (the CLI, when
+    #: no reply was a whole answer, u12 A-145). Not ``parked``: the contract reserves
     #: that word for the PITV park rule and nothing produces it.
     state: str = "complete"
     reason: str | None = None

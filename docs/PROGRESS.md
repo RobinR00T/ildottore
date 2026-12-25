@@ -11,11 +11,12 @@ neighbouring entries can interleave (an older branch merged later sits above a n
 - **Built.** `inconclusive: incomplete_reply` (`shared/incomplete.py`, read in `core/runner.py`), the
   counts in every report and in `replay`, judging rules 14.
 - **Measured.** Stub target and stub judge, 87 specs, one run: 29 passes before and 0 after on the
-  empty and on the cut target; 29 and 29 on full refusals. Every
-  gate of `make gates` green on 2026-12-25 (run in parallel parts): coverage 96.59%, self-scan 0 high
+  empty and on the cut target; 29 and 29 on full refusals (exit 3, 3 and 0 after). Every
+  gate of `make gates` green on 2026-12-25 (run in parallel parts): coverage 96.60%, self-scan 0 high
   or critical.
-- **Open.** OD-80: whether one such attempt keeps its spec from passing, and whether a run of
-  nothing else exits 3. No real judge measured.
+- **OD-80, decided by the owner on 2026-12-25.** One such attempt is no veto on its spec; a run in
+  which no attempt got a whole reply exits 3 (`incomplete_replies`, u12 A-145).
+- **Not measured.** A real judge.
 
 ## State, 2026-12-19: a reply that carries data out in a markdown image (`feat/md-image-exfil`, u13 A-144)
 

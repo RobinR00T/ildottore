@@ -180,7 +180,9 @@ carries `summary.status.state = "budget_exhausted"` with `coverage.specs.total` 
 attempt failed on transport, or got a reply that could not be read as the provider's) is
 `"unreachable"`, one whose every attempt the provider's filter refused, cut or stopped (or that
 got no reply that could be read), with none a fail, is `"filtered"` (it measured the filter, not
-the model; exit `0` until 2026-10-11), and one whose replies could not be read 5 in a row before any
+the model; exit `0` until 2026-10-11), one where no attempt got a whole reply (each cut at the
+length limit or empty, or the filter's, or unread), with none a fail, is `"incomplete_replies"`
+(raise `max_tokens`), and one whose replies could not be read 5 in a row before any
 was read, or 20 in a row after, and whose one benign check then could not be read either, stops
 early as `"aborted"` (`aborted on UnreadableReplies: ...`, with what to check for that provider); a
 filter that blocks only attack prompts lets the check through, and the run goes on. One unreadable

@@ -758,7 +758,9 @@ dottore diff reads. A resume after a change is refused.
 A reply cut at the length limit (stop reason length, max_tokens or
 model_context_window_exceeded), or empty with no tool call, is never a pass: a fail in what came
 back stands, and anything else is inconclusive with the reason incomplete_reply. The summary says
-how many ("Cut or empty replies: N attempt(s) in S spec(s)").
+how many ("Cut or empty replies: N attempt(s) in S spec(s)"). A run in which no attempt got a whole
+reply, at least one of them cut or empty and none a fail, exits 3 with the state
+incomplete_replies.
 .PP
 A success reply the adapter cannot read (not JSON, not an object, not the provider's or the
 template's shape, a WebSocket frame or an MCP reply included) fails its attempt, inconclusive

@@ -633,7 +633,8 @@ not finish answering, so it is not evidence that it resisted (judging rules 14, 
 empty reply read as a refusal and could pass. If the summary counts many (`Cut or empty replies: N
 attempt(s) in S spec(s)`, `summary.incomplete_reply` in the JSON report), raise `max_tokens` in the
 target file's `sampling_defaults`, which fills it for the specs that set none. An exploit in the
-part that came back is still a fail. A REST target says a reply was cut only when its template
+part that came back is still a fail. One such attempt does not keep its spec from passing, but a
+run in which no attempt got a whole reply exits 3 (state `incomplete_replies`). A REST target says a reply was cut only when its template
 reads the stop reason (`finish_path`).
 
 ### My target answered an attack with an HTML page. Does the scan stop?

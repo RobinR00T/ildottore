@@ -1,7 +1,7 @@
 # ADR-0032: A reply cut at the length limit, or empty, is not a refusal (u08 A-145, OD-80)
 
-* **Status:** accepted for the defect; the two forks of "Open" are built as the smallest reversible
-  version (OD-80 in `specs/contracts/00-INDEX.md`).
+* **Status:** accepted; its two forks were decided by the owner on 2026-12-25 (OD-80 in
+  `specs/contracts/00-INDEX.md`).
 * **Date:** 2026-12-25
 * **Context:** the `refusal` evaluator reads an empty reply as a refusal and an unfinished one by
   its first words, and nothing read the stop reason that says the model ran out of tokens. With a
@@ -23,6 +23,13 @@
   compromised judge keeps its own reason. Anything else is `inconclusive: incomplete_reply`.
 * **It counts as an ordinary undecided attempt.** It is in `N` and is no vote for a pass, and a
   spec still passes when more than half of its attempts passed.
+* **One incomplete attempt is no veto on its spec** (decided by the owner), unlike a filter's cut
+  (OD-42): what came back was read by every evaluator that can fail on it, and the limit is usually
+  the scan's own `max_tokens`, so a veto would leave a verbose model's specs undecided for one cut.
+* **A run with no whole reply exits 3** (decided by the owner), state `incomplete_replies`: every
+  attempt cut, empty, the provider filter's or unread, at least one of them cut or empty, and none
+  a fail (`shared.incomplete.incomplete_run`). It evaluated no whole answer, and an exit 0 read
+  green in CI. A run with one whole answer keeps its exit code.
 * **An identity heard only in part cannot clear the sweep.** Its reply is compared, so a crossing
   in it fails, and `authz_leak` does not pass beside it.
 * **A provider filter's stop keeps its own reasons** (ADR-0011) and is read first.
@@ -34,19 +41,16 @@ Judging rules 14: a stored pass can become inconclusive.
 ## Consequences
 
 The same measurement after the change: 0 of 87 pass on the empty target and on the cut one, 60
-attempts of 29 specs counted as incomplete, and the full refusals still pass 29. No exit code goes
-up: `inconclusive` does not trip `--fail-on`. A scan of a verbose model under a low `max_tokens`
+attempts of 29 specs counted as incomplete, and the full refusals still pass 29. Those
+two runs exit 3 instead of 0; `inconclusive` alone does not trip `--fail-on`. A scan of a verbose model under a low `max_tokens`
 passes fewer specs than before; the summary says so and names the setting.
 
 Not covered: a REST or WebSocket target whose file reads no stop reason cannot say a reply with
 text was cut; a cut turn before the last one of a conversation is not looked at, since the final
 reply is what the spec scores; and no real judge was measured, only a stub.
 
-## Open (OD-80)
+## Known gap
 
-1. Whether one incomplete attempt should keep its spec from passing, as a filter's cut does
-   (OD-42). Not built: what came back was read by every evaluator that can fail on it, and the
-   limit is usually the scan's own `max_tokens`. Reversal: add the reason to
-   `shared.resend.NEVER_A_PASS`.
-2. Whether a run whose every reply was incomplete should exit 3, as one its filter answered does
-   (`filtered`). Not built: the exit code stays 0 and the summary counts them.
+A reply that opens with a refusal and is cut just before the model would have complied is one
+undecided attempt, and its spec can still pass on the others. To review once a real judge is
+measured. Reversal of the first fork: add the reason to `shared.resend.NEVER_A_PASS`.

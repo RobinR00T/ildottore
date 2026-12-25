@@ -2319,6 +2319,19 @@ four read-only tools (`list_runs`, `list_findings`, `run_labels`, `workflow_stat
 no write, no evidence body; results redacted; a line over 1 MiB, a batch or an unknown method
 refused. Tested by `tests/cli/test_web_od78.py` (17 tests).
 
+**A-145 (u08's clause; this unit's half, added 2026-12-25, OD-80, decided by the owner) A run in
+which no attempt got a whole reply is not complete, and exits 3.** `_incomplete_replies_reason`
+(`cli/run.py`), read after `_filtered_reason`, makes it `incomplete_replies` when every attempt was
+cut at the length limit or empty, or was the provider filter's, or got no reply that could be read,
+at least one was cut or empty, and none is a `fail`. The run prints `error: run on <id> did not
+complete: none of the <n> attempt(s) got a whole reply (<k> cut at the length limit or empty, <k>
+answered by the provider's filter, <k> failed before a reply could be read: the non-zero ones), so
+no whole answer was evaluated: raise max_tokens in the target file's sampling_defaults, or check
+why the target answers nothing; ...`, with the advice of A-79 for unread ones. The rule is
+`shared.incomplete.incomplete_run`, which `dottore replay` applies too (`run: incomplete_replies:`).
+A run with one whole reply keeps its exit code. The terminal summary counts the cut and empty
+replies (`Cut or empty replies: ...`). Checked by `tests/cli/test_incomplete_replies_campaign.py`.
+
 ## §8 Out of scope / forbidden
 - MUST NOT implement attack/mutation/evaluation/scoring/reporting/fingerprint logic (u05-u11,
   u13): only wire and call them. MUST NOT own `cli/lint.py` (u02) or edit any spec YAML.

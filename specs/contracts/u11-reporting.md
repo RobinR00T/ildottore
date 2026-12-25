@@ -212,7 +212,8 @@ and HTML reports of one run with an unreadable reply).
 limit or empty are counted in every format.** `incomplete_reply: {attempts, specs}` in the JSON
 report (always emitted, optional in report-1.0), the SARIF run and result property and a clause of
 the message, JUnit's ` incomplete_reply=<k>` (on a passing case's detail too, since a spec with one
-can pass), and a line in the HTML summary and in the data gaps. Checked by
+can pass), and a line in the HTML summary and in the data gaps. A run with no whole reply carries
+the state `incomplete_replies` (u12 A-145), reported as `filtered` is. Checked by
 `tests/reporting/test_incomplete_reply_counts.py`.
 
 **A-70 (u08's clause; this unit's half, added 2026-10-11, OD-42) The replies the provider's filter

@@ -159,7 +159,9 @@ Confidence  = evaluator/judge certainty (0-1)                                   
   `model_context_window_exceeded`), or empty with no tool call (OD-80, ADR-0032), is never a pass:
   the evaluators read what came back (not `regex_presence`, whose marker may be in the missing
   part), a `fail` stands, and anything else is `inconclusive` with `incomplete_reply`. Unlike a
-  filter's cut it does not keep the spec from passing: it is one undecided attempt in `N`.
+  filter's cut it does not keep the spec from passing: it is one undecided attempt in `N`
+  (decided by the owner on 2026-12-25). A run in which no attempt got a whole reply, with no
+  `fail`, is `incomplete_replies` and exits 3.
 - **A re-sent attempt is scored once** (F11, u08 A-74, one rule since 2026-10-11 in
   `shared.resend`, the report's and the replay's): when a resume sent an attempt again, the
   artifact scored is the answered and judged one, else one with a verdict, else a bare reply;

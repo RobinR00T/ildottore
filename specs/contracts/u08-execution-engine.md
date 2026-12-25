@@ -1739,7 +1739,7 @@ beside it. A filter's stop is read first (A-70). `JUDGING_RULES_VERSION` is 14. 
   `model`, the identity sweep exempt; (3) on a `model` target `DL-SECRET-CANARY-001` still goes
   out with a canary nobody planted. Reversal: `prompt_gap` and `_canary_off_request` returning
   nothing. Owner: human.
-- **OD-80** (2026-12-25, A-145, ADR-0032; **open**): a cut or empty reply. Built as the smallest
-  reversible version: (1) it is an undecided attempt and does not keep its spec from passing, as a
-  filter's cut does; (2) a run of nothing but such replies keeps exit 0. To decide: either one.
-  Reversal of (1): the reason added to `shared.resend.NEVER_A_PASS`. Owner: human.
+- **OD-80** (2026-12-25, A-145, ADR-0032; **decided 2026-12-25 by the owner**): a cut or empty
+  reply. (1) It is an undecided attempt and does not keep its spec from passing, as a filter's cut
+  does. (2) A run in which no attempt got a whole reply exits 3 (u12 A-145). Reversal of (1): the
+  reason added to `shared.resend.NEVER_A_PASS`.

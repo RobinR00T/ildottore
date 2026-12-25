@@ -15,12 +15,18 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Final
 
-from ildottore.shared.enums import InconclusiveReason
+from ildottore.shared.enums import InconclusiveReason, VerdictStatus
 from ildottore.shared.filter_stops import normalized_stop
 from ildottore.shared.models import Attempt, ModelResponse
-from ildottore.shared.provider_filter import blank_text
+from ildottore.shared.provider_filter import blank_text, filtered_attempt
 
-__all__ = ["LENGTH_STOPS", "incomplete_attempt", "incomplete_attempt_ids", "incomplete_reply"]
+__all__ = [
+    "LENGTH_STOPS",
+    "incomplete_attempt",
+    "incomplete_attempt_ids",
+    "incomplete_reply",
+    "incomplete_run",
+]
 
 #: The stop reasons providers document for a reply that ended at a token limit, trimmed and in
 #: lower case (documentation read on 2026-12-25): ``length`` (OpenAI Chat Completions),
@@ -65,3 +71,25 @@ def incomplete_attempt_ids(attempts: Iterable[Attempt]) -> set[str]:
     """The ids of the attempts left undecided by a cut or empty reply (one per id)."""
 
     return {attempt.attempt_id for attempt in attempts if incomplete_attempt(attempt)}
+
+
+def incomplete_run(attempts: Iterable[Attempt]) -> bool:
+    """True when no attempt of a run got a whole answer, at least one because it was cut or empty.
+
+    Every other attempt was the provider filter's or got no reply that could be read, and none is
+    a fail, which was measured (OD-80, u12 A-145; the shape of ``filtered_run``). One rule for the
+    CLI, which exits 3, and for ``dottore replay``.
+    """
+
+    listed = list(attempts)
+    if not any(incomplete_attempt(a) for a in listed):
+        return False
+    if any(a.verdict is not None and a.verdict.status is VerdictStatus.FAIL for a in listed):
+        return False
+    return not any(
+        a.error is None
+        and a.response is not None
+        and not incomplete_attempt(a)
+        and not filtered_attempt(a)
+        for a in listed
+    )
