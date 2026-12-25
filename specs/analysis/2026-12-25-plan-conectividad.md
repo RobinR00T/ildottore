@@ -5,7 +5,7 @@
 | **Fecha** | 2026-12-25 |
 | **Base** | `main` en `5a98002` (`make gates` en verde ese día, cobertura 96,60 %) |
 | **Estado** | **Propuesta para revisión del propietario.** No toma ninguna decisión ni asigna números de ADR, OD ni A-xx: eso lo hace el propietario si acepta una propuesta |
-| **Relación** | Desarrolla MEJ-14 (adaptadores nativos) y MEJ-16 (publicación 0.2.0) del plan de mejora (`specs/analysis/2026-10-17-analisis-ildottore.md`, rama `susej_dev`). Numeración: sigue desde MEJ-27 |
+| **Relación** | Desarrolla dos puntos de un análisis anterior que no está en `main`, resumidos aquí para que este documento se sostenga solo: **MEJ-14, adaptadores nativos** (Bedrock, Gemini, Azure OpenAI y un perfil `vllm`/`hf-local`; abierto: desde entonces llegaron `agent_guard` e `isolation`, no esos proveedores) y **MEJ-16, publicar 0.2.0** en PyPI con firma y procedencia (abierto: el paquete sigue en `0.1.0`). Numeración: sigue desde MEJ-27 |
 | **Cómo se ha obtenido** | Lectura de `adapters/`, `cli/wiring.py`, `shared/models.py`, `docs/MANUAL.md` §4.2 y §5, `docs/12`, `docs/16`, `ROADMAP.md` y `NON-GOALS.md`; comprobación en un `.venv` de que httpx y websockets toman el proxy del entorno |
 
 La pregunta de partida: **¿puede Il Dottore conectarse a los entornos donde hoy se despliegan
@@ -33,7 +33,7 @@ comprobable y la decisión que necesita del propietario.
 | REST genérico (aplicaciones propias) | 🟡 | Desde un fichero de objetivo el cuerpo es fijo `{"prompt": ...}` y la respuesta se lee en `text`: no hay plantilla (`cli/wiring.py`, "A target file declares no template") |
 | Agente por REST: llamadas a herramientas | 🔴 | El adaptador REST no lee llamadas a herramientas (`adapters/rest.py:297-299`, `returns_tool_calls = False`), así que `tool_call`, `tool_sequence` y `kill_chain_progression` no ven nada en un agente REST |
 | Agentes por WebSocket | ✅ | Plantillas completas, `guard`, sesión (`docs/MANUAL.md` §4.2) |
-| Streaming por SSE (`text/event-stream`) | ⬜ | `capabilities.streaming` se declara pero ningún adaptador HTTP lo consume; solo el WebSocket lee fragmentos |
+| Streaming por SSE (`text/event-stream`) | 🟡 | Los adaptadores de modelo (`openai`, `anthropic`) y el REST no consumen SSE aunque `capabilities.streaming` se declare. El adaptador MCP sí lee respuestas `text/event-stream` de Streamable HTTP (`adapters/mcp.py`, `_decode`), y el WebSocket lee fragmentos |
 | MCP por HTTP y stdio | ✅ | Solo lectura, rug pull, aislamiento en contenedor |
 | A2A, LangServe, Bedrock Agents, Copilot Studio, Dialogflow CX | ⬜ | Sin perfil ni adaptador |
 | Interfaces web sin API (cookies, CSRF) | ⬜ | Sin flujo de sesión |
@@ -107,6 +107,10 @@ flujo, no solo un tubo (MEJ-30, MEJ-32, MEJ-33, MEJ-37, MEJ-38, MEJ-44).
   por turno (como `timeout_seconds` del WebSocket) y puntúa el texto ensamblado.
 - **Unidad.** u04.
 - **Superficie.** Lectura de un flujo sin longitud: aplicar "Bound every untrusted read" (`AGENTS.md` §3).
+- **Reutilizar.** Antes de escribir un lector nuevo, comprobar si el parseo de eventos del
+  adaptador MCP (`adapters/mcp.py`, `_decode`) y el enmascarado de SSE de la evidencia
+  (`adapters/base.py`, `_sse_masked`) se pueden extraer a una pieza común (en un PR de refactor
+  aparte, antes de la funcionalidad).
 - **Aceptación.** Test con un servidor SSE local que trocea la respuesta, otro que no envía el
   final (inconclusive por tiempo, no pass) y otro que supera el tope (rechazado, no truncado).
 
@@ -298,3 +302,27 @@ en el mismo PR).
 | Q5 | Entrega de inyección indirecta: ¿dentro del carácter del proyecto? | Sí, limitada por el scope y desactivada por defecto |
 | Q6 | Integración con Burp y Caido: ¿en este repositorio o aparte? | Aparte, hablando con `dottore web` |
 | Q7 | ¿Quién toma cada propuesta? | Nosotros podemos empezar por MEJ-29 y MEJ-27 |
+
+---
+
+## 7. Respuestas del propietario (2026-12-25)
+
+Respondidas en el PR #193. Fusionar este documento acepta la dirección, no cada propuesta.
+
+| | Decisión |
+|---|---|
+| Q0 | El orden vale: MEJ-29, luego MEJ-27; después MEJ-28 y MEJ-32 |
+| Q1 | Loopback por defecto; otro host solo si el scope lo declara |
+| Q2 | Un comando aparte, y cuenta como envío: se aplican el scope y el presupuesto |
+| Q3 | Extras opcionales; la instalación base no cambia |
+| Q4 | Listener propio en loopback primero; ningún servicio de terceros por defecto; ADR antes de código |
+| Q5 | Abierta: decide tras ver el ADR y el cambio de `docs/02`; si entra, desactivada por defecto y limitada por el scope |
+| Q6 | Un repositorio aparte que hable con `dottore web` |
+| Q7 | Nosotros tomamos MEJ-29 y MEJ-27, un PR cada una |
+
+**Para MEJ-29:** `env://` sigue funcionando para que ningún fichero de objetivo existente se rompa;
+un fichero que no sea 0600 o no sea del usuario se rechaza antes de leerlo; la actualización de
+`docs/02` y el test del redactor van en el mismo PR.
+
+**Lo que amplía la superficie de ataque** (MEJ-30, 31, 35, 39, 40, 41 y 44) necesita su propio
+ADR antes de cualquier código.
