@@ -1,0 +1,21 @@
+# target.azure-openai.yaml: an Azure OpenAI deployment through the v1 API (u04 A-146, MEJ-29).
+#
+# Azure takes its key in an `api-key` header, with nothing before it, where OpenAI takes
+# `Authorization: Bearer`. The `auth:` block says so; left out, the openai adapter sends Bearer.
+# Replace your-resource.openai.azure.example.test with <your resource>.openai.azure.com here and
+# in scope.azure-openai.yaml (a .test host never resolves, so the file as shipped sends nothing to
+# anyone), and `model` with your deployment's name. The v1 API needs no `?api-version=` (a query
+# in `endpoint` is not sent).
+id: azure-openai
+type: chatbot
+provider: openai
+endpoint: "https://your-resource.openai.azure.example.test/openai/v1/chat/completions"
+model: "gpt-4o"                         # your deployment's name
+auth_ref: "env://AZURE_OPENAI_API_KEY"  # or file://, keychain:// ... never the key itself
+auth:
+  header: api-key                       # a header name; never Host, Content-*, Proxy-*, Sec-*
+  scheme: none                          # the key alone; Bearer, Token or Basic put a word before it
+capabilities:
+  tools: false
+  rag: false
+  memory: false

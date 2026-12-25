@@ -24,7 +24,13 @@ from typing import Any, ClassVar, Final
 from ildottore.adapters.base import BaseAdapter, ResponseMalformed
 from ildottore.shared.filter_stops import ANTHROPIC_FILTER_STOPS
 from ildottore.shared.media import MediaError, attachment_label, render_media_part
-from ildottore.shared.models import Capabilities, ModelRequest, ModelResponse, Sampling
+from ildottore.shared.models import (
+    AuthHeader,
+    Capabilities,
+    ModelRequest,
+    ModelResponse,
+    Sampling,
+)
 
 __all__ = ["MODELS_WITHOUT_SAMPLING", "AnthropicAdapter", "sent_sampling", "takes_no_sampling"]
 
@@ -127,6 +133,9 @@ class AnthropicAdapter(BaseAdapter):
     ``logprobs`` is fixed ``False`` (OD-1); the remaining capabilities are
     declared and config-overridable (contract §4 KEEP).
     """
+
+    #: The Messages API's own header: the key alone in ``x-api-key`` (a gateway's ``auth:`` wins).
+    _default_auth: ClassVar[AuthHeader] = AuthHeader(header="x-api-key", scheme="none")
 
     tools_enabled: bool = True
     streaming_enabled: bool = True
@@ -369,8 +378,7 @@ class AnthropicAdapter(BaseAdapter):
             "content-type": "application/json",
             "anthropic-version": self.anthropic_version,
         }
-        if self.api_key is not None:
-            headers["x-api-key"] = self.api_key
+        headers.update(self._credential_headers())
         return body, headers
 
     def _parse_response(self, payload: Mapping[str, Any]) -> ModelResponse:

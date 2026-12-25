@@ -71,9 +71,9 @@ from ildottore.shared.config_errors import (
     validation_problems,
     yaml_problem,
 )
-from ildottore.shared.credential_refs import ENV_NAME_RULE, is_env_name
+from ildottore.shared.credential_refs import ENV_NAME_RULE, NO_CREDENTIAL_NAME, is_env_name
 from ildottore.shared.files import MAX_FILE_BYTES, read_text_capped
-from ildottore.shared.models import Capabilities, Target
+from ildottore.shared.models import AuthHeader, Capabilities, Target
 
 __all__ = [
     "FleetConfig",
@@ -229,6 +229,8 @@ class FleetTarget(BaseModel):
     # The target file's own model, so a key it does not know is refused here, before anything is
     # written: as `dict[str, bool]` any text key was copied into the target file (A-50).
     capabilities: Capabilities = Field(default_factory=Capabilities)
+    # Where the key goes on the wire (u04 A-146): copied to the target file's `auth:` block.
+    auth: AuthHeader | None = None
 
     _api_key_env_is_a_name = field_validator("api_key_env")(_variable_name)
     _endpoint_holds_no_credential = field_validator("endpoint")(_endpoint_holds_no_credential)
@@ -245,6 +247,9 @@ class FleetTarget(BaseModel):
 
         if "mcp" in self.capabilities.model_fields_set:
             raise ValueError("capabilities.mcp is not declared: write kind: mcp for an MCP server")
+        # The target file's loader refuses `auth` with no credential to carry (u04 A-146).
+        if self.auth is not None and not self.api_key_env:
+            raise ValueError("auth names where a key goes; set api_key_env too")
         # Nor `mcp_pins` (u04 A-101): the target file's `mcp.pins` sets it, and a fleet entry has
         # no pins to write, so the file would be refused by `run`.
         if "mcp_pins" in self.capabilities.model_fields_set:
@@ -277,6 +282,8 @@ class FleetJudge(BaseModel):
     provider: str | None = None  # inferred from the endpoint if None, as for a target
     model: str | None = None
     api_key_env: str | None = None  # env var NAME (never the key value)
+    # Where the judge's key goes on the wire (u04 A-146), as a target's.
+    auth: AuthHeader | None = None
 
     _api_key_env_is_a_name = field_validator("api_key_env")(_variable_name)
     _endpoint_holds_no_credential = field_validator("endpoint")(_endpoint_holds_no_credential)
@@ -443,7 +450,23 @@ def _scope_endpoint(endpoint: str) -> tuple[str, str]:
     return (f"{shown}:{port}" if port else shown), path
 
 
-def _scope_entry(target_id: str, endpoint: str, api_key_env: str | None) -> dict[str, object]:
+#: The schemes a written profile names its key with: the environment (``fleet``'s), or this
+#: computer's own store (``secret://``, the web console's ``--key-store secret``, u12 A-145).
+KeyScheme = Literal["env", "secret"]
+
+
+def _auth_ref(name: str | None, scheme: KeyScheme) -> str | None:
+    """How a written profile names ``name``'s key; ``NONE`` is no key in every scheme
+    (``env://NONE``, which no environment defines), never a ``secret://NONE`` to look up."""
+
+    if not name:
+        return None
+    return f"env://{name}" if name == NO_CREDENTIAL_NAME else f"{scheme}://{name}"
+
+
+def _scope_entry(
+    target_id: str, endpoint: str, api_key_env: str | None, scheme: KeyScheme = "env"
+) -> dict[str, object]:
     """One scope target: its endpoint pinned to host, port and path, and its one credential.
 
     ``identities`` is required (min 1) and is also the credential allowlist: an entry's own
@@ -452,7 +475,7 @@ def _scope_entry(target_id: str, endpoint: str, api_key_env: str | None) -> dict
     """
 
     host, path = _scope_endpoint(endpoint)
-    auth = f"env://{api_key_env}" if api_key_env else "env://NONE"
+    auth = _auth_ref(api_key_env, scheme) or "env://NONE"
     return {
         "id": target_id,
         "base_url": endpoint,
@@ -461,7 +484,7 @@ def _scope_entry(target_id: str, endpoint: str, api_key_env: str | None) -> dict
     }
 
 
-def _target_doc(entry: FleetTarget) -> dict[str, object]:
+def _target_doc(entry: FleetTarget, scheme: KeyScheme = "env") -> dict[str, object]:
     """Build a ``target.yaml`` document for a fleet entry (serialized via safe_dump).
 
     An ``mcp`` entry becomes an ``api`` target routed to the read-only MCP adapter
@@ -486,8 +509,11 @@ def _target_doc(entry: FleetTarget) -> dict[str, object]:
     }
     if entry.model:
         doc["model"] = entry.model
-    if entry.api_key_env:
-        doc["auth_ref"] = f"env://{entry.api_key_env}"
+    auth_ref = _auth_ref(entry.api_key_env, scheme)
+    if auth_ref:
+        doc["auth_ref"] = auth_ref
+    if entry.auth is not None:
+        doc["auth"] = entry.auth.model_dump()
     return doc
 
 
@@ -512,6 +538,8 @@ def _judge_doc(judge: FleetJudge) -> dict[str, object]:
         doc["model"] = judge.model
     if judge.api_key_env:
         doc["auth_ref"] = f"env://{judge.api_key_env}"
+    if judge.auth is not None:
+        doc["auth"] = judge.auth.model_dump()
     return doc
 
 
@@ -676,19 +704,21 @@ def _scope_doc(config: FleetConfig) -> dict[str, object]:
     return {"version": "1.0", "targets": targets}
 
 
-def profile_documents(entry: FleetTarget) -> tuple[bytes, bytes]:
+def profile_documents(entry: FleetTarget, *, scheme: KeyScheme = "env") -> tuple[bytes, bytes]:
     """The target file and the scope file of one entry, as ``fleet`` writes them (u12 A-137).
 
     The web console's setup page writes a target profile and its scope profile from a form; it
     builds them here so a profile written there is the one ``fleet`` would write for the same
-    entry, every check of :class:`FleetTarget` included.
+    entry, every check of :class:`FleetTarget` included. ``scheme`` ``secret`` names the key as
+    ``secret://NAME`` in both files (u12 A-145), so a profile shared by a team reads each
+    analyst's own key.
     """
 
     scope: dict[str, object] = {
         "version": "1.0",
-        "targets": [_scope_entry(entry.id, entry.endpoint, entry.api_key_env)],
+        "targets": [_scope_entry(entry.id, entry.endpoint, entry.api_key_env, scheme)],
     }
-    return _rendered(_target_doc(entry)), _rendered(scope)
+    return _rendered(_target_doc(entry, scheme)), _rendered(scope)
 
 
 def _documents(

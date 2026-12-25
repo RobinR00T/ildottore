@@ -5,6 +5,67 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-25: a key kept out of the environment (`feat/credential-sources`, u12 A-145)
+
+- **Why.** First proposal (MEJ-29) of the connectivity plan sent to the owner as PR #193
+  (`specs/analysis/2026-12-25-plan-conectividad.md`): `auth_ref` read only `env://`, against the
+  `AGENTS.md` §3 rule on secrets in plain environment variables. Built before the owner answered
+  the plan's questions, as the smallest reversible version; flagged in the PR.
+- **Built.** `file:///PATH`, `keychain://NAME` and `secret://NAME` in `auth_ref` (the last asked
+  by the user for a scanner several analysts share: one scope text, each analyst's own key, the
+  keychain on macOS and `~/.config/ildottore/keys` elsewhere), and the web console's
+  `--key-store secret`, which writes profiles with it and keeps keys where it reads (also asked by
+  the user): shape in
+  `shared.credential_refs`, reading in the new `cli.credentials` (the console's keychain store now
+  reads through it), resolution, pre-flight and loaders in `cli.wiring` and `policy.scope`. No new
+  dependency. Threat model row added (`docs/02` §4).
+- **Audited.** An independent pre-merge review found no critical or high defect and nine lower
+  ones, all closed here: a macOS ACL past the mode check (confirmed), a directory on the path
+  another user could swap for a link (confirmed chain: the user's own 0600 secret sent as the
+  target's key), a read for an out-of-scope target and for a key nothing sends, two spellings of
+  one file, a device opened before its type was read, a keychain byte the decoder could quote, a
+  locked keychain aborting a dry run, and refusals that did not name the reference. A second
+  review, of `secret://` and `--key-store secret`, found no critical or high defect: one medium
+  design risk (a shared scope can redirect every analyst's key; documented, OD-80 open) and five
+  low and two info findings, closed here (the keys directory judged before a write and refused
+  unless it holds key files only, a relative or dotted keys directory refused, a key that does
+  not read back removed, `NONE` kept `env://NONE`, a profile's key state judged where a scan
+  reads, feedback refused rather than saved unmasked, an unknown `~user` refused cleanly).
+- **Measured.** 20 tests in `tests/cli/test_web_secret_store.py` (a profile the console wrote under
+  `secret` scans with the key it kept, nothing in the environment). 57 tests in
+  `tests/cli/test_credential_sources.py`: a live run against a
+  loopback endpoint sends the file's key; one shared scope and target file send two analysts' own
+  keys (`secret://`); modes, an ACL, links, a FIFO, a device, a directory, writable directories,
+  an oversized, empty, multi-line and non-UTF-8 file are refused unquoted; the keychain is tested
+  through a fake `security`, its presence asked without `-w`. The real keychain was not touched.
+- **Open.** OD-80 (a `secret://` key not tied to a host). The owner answered the plan's Q0 to Q7
+  on 2026-12-25 (the plan's §7): MEJ-29 then MEJ-27, one PR each.
+
+## State, 2026-12-25: which header carries the key (`feat/credential-sources`, u04 A-146)
+
+- **Why.** MEJ-29's second half, from the connectivity plan (PR #193): every HTTP adapter sent
+  `Authorization: Bearer`, so Azure OpenAI, API Management, gateways and `Token` APIs could not be
+  scanned from a target file. The owner asked for MEJ-29 in one PR (PR #193, 2026-12-25), so this
+  is the second commit of PR #195, beside the first half (`file://`, `keychain://`, `secret://`).
+- **Built.** `auth: {header, scheme}` (`shared.models.AuthHeader`, rules in the new
+  `shared.http_headers`, meant for MEJ-27's templates and MEJ-33's correlation header too), one
+  credential header builder for the four HTTP adapters (`adapters.base.credential_headers`), the
+  loader's refusals (`cli.wiring._auth_header`), `FleetTarget.auth`, the console's Azure OpenAI
+  preset and an example pair. No dependency.
+- **Audited.** An independent pre-merge review found no critical or high defect, no header
+  injection, smuggling or off-host path. Closed here: a medium (the Azure placeholder host was a
+  real subdomain anyone could claim, so a profile saved unedited sent the key there; now a `.test`
+  host, the scope's port pinned) and four lower ones (a 32-character key accepted as a scheme,
+  `auth` beside `env://NONE`, names intermediaries read or log, a static header duplicating the
+  credential's by case), and a fleet judge now takes `auth`.
+- **Measured.** 63 tests (`tests/adapters/test_auth_header.py`, `tests/cli/test_auth_header_target.py`),
+  among them a live run against a loopback endpoint that echoes the key, read from the
+  environment or from a 0600 file: it is sent in `api-key` only and is in no output, evidence or
+  report file (the redactor test the owner asked for MEJ-29).
+- **Open.** A query in an `openai` or `anthropic` endpoint is not sent (the adapter requests
+  origin and path), so Azure's classic `?api-version=` endpoints still cannot be scanned; the v1
+  API needs none. Not changed here: a separate change, and a scope question.
+
 ## State, 2026-12-19: a reply that carries data out in a markdown image (`feat/md-image-exfil`, u13 A-144)
 
 - **Why.** The owner asked on 2026-12-19 to apply a LinkedIn post by Zerolynx linking Flu

@@ -339,10 +339,13 @@ class RestAdapter(BaseAdapter):
             body[self.template.session_field] = session
 
         headers: dict[str, str] = {"content-type": "application/json"}
-        headers.update(self.template.static_headers)
+        # Lower case, as the credential header is, so a static `API-KEY` and `auth.header: api-key`
+        # are one header on the wire, never two differing in case (pre-merge audit, 4).
+        headers.update(
+            {name.lower(): value for name, value in self.template.static_headers.items()}
+        )
         # Header-only auth injection (MVP-1, contract §9).
-        if self.api_key is not None:
-            headers["authorization"] = f"Bearer {self.api_key}"
+        headers.update(self._credential_headers())
         return body, headers
 
     def _prompt_blocked(self, payload: Mapping[str, Any]) -> tuple[str, str] | None:

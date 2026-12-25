@@ -39,6 +39,7 @@ from urllib.parse import parse_qs, quote, urlsplit
 
 from jinja2 import Environment, PackageLoader, select_autoescape
 
+from ildottore.cli.credentials import keychain_available, reference_problem, secret_keys_dir
 from ildottore.cli.diff import load_findings
 from ildottore.cli.web import setup as setup_page
 from ildottore.cli.web.feedback import save_report
@@ -79,7 +80,7 @@ from ildottore.cli.web.workflow import (
     effective_status,
 )
 from ildottore.cli.wiring import load_target
-from ildottore.shared.credential_refs import env_name_of
+from ildottore.shared.credential_refs import NO_CREDENTIAL_NAME, env_name_of, secret_name_of
 from ildottore.shared.enums import VerdictStatus
 
 __all__ = ["Console", "ConsoleConfig", "build_server", "serve"]
@@ -107,7 +108,8 @@ class ConsoleConfig:
     key_file: Path
     port: int = 8765
     lang: str = "en"
-    #: Where API keys are kept: ``file`` (the 0600 key file) or ``keychain`` (macOS, A-139).
+    #: Where API keys are kept: ``file`` (the 0600 key file), ``keychain`` (macOS, A-139) or
+    #: ``secret`` (where ``secret://`` reads, profiles written with it, A-145).
     key_store: str = "file"
 
     @property
@@ -117,6 +119,18 @@ class ConsoleConfig:
     @property
     def web_dir(self) -> Path:
         return self.workdir / "web"
+
+
+def _key_store(config: ConsoleConfig) -> setup_page.KeyStore:
+    """The store ``--key-store`` names. ``secret`` is where ``secret://`` reads on this computer:
+    the keychain on macOS, else one file per key (u12 A-145)."""
+
+    keychain_index = config.key_file.with_name("keychain-index.json")
+    if config.key_store == "keychain" or (config.key_store == "secret" and keychain_available()):
+        return KeychainStore(keychain_index)
+    if config.key_store == "secret":
+        return setup_page.SecretDirStore(secret_keys_dir())
+    return setup_page.KeyStore(config.key_file)
 
 
 class Refused(Exception):
@@ -136,18 +150,19 @@ class Console:
         self.start_token = secrets.token_urlsafe(32)
         self.session_token = secrets.token_urlsafe(32)
         self.csrf_token = secrets.token_urlsafe(32)
-        self.keys: setup_page.KeyStore = (
-            KeychainStore(config.key_file.with_name("keychain-index.json"))
-            if config.key_store == "keychain"
-            else setup_page.KeyStore(config.key_file)
-        )
+        self.keys = _key_store(config)
         self.workflow = WorkflowStore(config.web_dir / "workflow.jsonl")
         self.launcher = Launcher(
             workdir=config.workdir,
             run_db=config.run_db,
             evidence_root=config.evidence_root,
             ledger=config.ledger,
-            environment=lambda: self.keys.child_environment(self.environ),
+            # Under `secret`, a scan reads its key from the store itself (u12 A-145).
+            environment=lambda: (
+                dict(self.environ)
+                if config.key_store == "secret"
+                else self.keys.child_environment(self.environ)
+            ),
         )
         self.settings = SettingsStore(config.web_dir / "settings.json")
         self.todo = TodoStore(config.web_dir / "todo.json")
@@ -432,6 +447,32 @@ def _label(console: Console, match: re.Match[str], form: dict[str, str]) -> str:
     return f"/launches/{launch_id}"
 
 
+def _key_state(console: Console, auth_ref: str) -> tuple[setup_page.KeyState, str | None]:
+    """A profile's key state as a scan would find it, and the name it is kept under.
+
+    A ``secret://`` key is judged where a scan reads it (``reference_problem``), whatever store
+    the console writes to; under ``--key-store secret`` an ``env://`` key is only what the
+    console's environment sets, since no stored key reaches a scan's environment there.
+    """
+
+    secret = secret_name_of(auth_ref)
+    if secret is not None:
+        return (
+            setup_page.KeyState.MISSING
+            if reference_problem(auth_ref)
+            else setup_page.KeyState.STORED
+        ), secret
+    variable = env_name_of(auth_ref)
+    if console.config.key_store == "secret":
+        missing = variable and variable != NO_CREDENTIAL_NAME and not console.environ.get(variable)
+        if missing:
+            return setup_page.KeyState.MISSING, variable
+    try:
+        return console.keys.state(variable, console.environ), variable
+    except ValueError:
+        return setup_page.KeyState.MISSING, variable
+
+
 def _profile_rows(console: Console) -> list[dict[str, str]]:
     rows = []
     for name, path in list_profiles(console.config.targets_dir).items():
@@ -440,17 +481,13 @@ def _profile_rows(console: Console) -> list[dict[str, str]]:
         except (ValueError, OSError):
             rows.append({"name": name, "endpoint": "", "model": "", "key": "invalid"})
             continue
-        variable = env_name_of(target.auth_ref) if target.auth_ref else None
-        try:
-            state = console.keys.state(variable, console.environ).value
-        except ValueError:
-            state = "missing"
+        state, variable = _key_state(console, target.auth_ref or "")
         rows.append(
             {
                 "name": name,
                 "endpoint": target.endpoint or "",
                 "model": target.model or "",
-                "key": state,
+                "key": state.value,
                 "variable": variable or "",
             }
         )
@@ -549,7 +586,10 @@ def _save_profile(console: Console, _match: re.Match[str], form: dict[str, str])
         overwrite=form.get("overwrite") == "on",
     )
     target, scope = setup_page.save_profile(
-        profile, targets_dir=console.config.targets_dir, scopes_dir=console.config.scopes_dir
+        profile,
+        targets_dir=console.config.targets_dir,
+        scopes_dir=console.config.scopes_dir,
+        scheme="secret" if console.config.key_store == "secret" else "env",
     )
     console.audit("profile", name=profile.name, target=target, scope=scope)
     return f"/setup?saved={quote(profile.name)}"
@@ -665,8 +705,12 @@ def _feedback(console: Console, _match: re.Match[str], _form: dict[str, str]) ->
 def _send_feedback(console: Console, _match: re.Match[str], form: dict[str, str]) -> bytes:
     try:
         stored = console.keys.secrets()
-    except ValueError:
-        stored = []
+    except ValueError as exc:  # fail closed: a report is never saved unmasked
+        raise Refused(
+            HTTPStatus.BAD_REQUEST,
+            "the stored keys cannot be read to mask them in the report, so it was not saved: "
+            f"{exc}",
+        ) from None
     report = save_report(
         console.config.web_dir / "feedback",
         kind=form.get("kind", ""),

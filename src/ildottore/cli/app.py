@@ -1925,7 +1925,10 @@ def web(
         str,
         typer.Option(
             "--key-store",
-            help="Where API keys are kept: file (the 0600 key file) or keychain (macOS).",
+            help=(
+                "Where API keys are kept: file (the 0600 key file), keychain (macOS) or secret "
+                "(where secret://NAME reads; profiles written with secret://, for a team)."
+            ),
         ),
     ] = "file",
 ) -> None:
@@ -1938,8 +1941,8 @@ def web(
     if lang not in LANGUAGES:
         typer.echo(f"error: --lang is one of {', '.join(LANGUAGES)}", err=True)
         raise typer.Exit(ExitCode.ERROR)
-    if key_store not in {"file", "keychain"}:
-        typer.echo("error: --key-store is file or keychain", err=True)
+    if key_store not in {"file", "keychain", "secret"}:
+        typer.echo("error: --key-store is file, keychain or secret", err=True)
         raise typer.Exit(ExitCode.ERROR)
     if key_store == "keychain" and not keychain_available():
         typer.echo(
@@ -1964,6 +1967,9 @@ def web(
     except OSError as exc:
         typer.echo(f"error: the console cannot listen on 127.0.0.1:{port}: {exc}", err=True)
         raise typer.Exit(ExitCode.ERROR) from exc
+    except ValueError as exc:  # --key-store secret with no home directory (u12 A-145)
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(ExitCode.ERROR) from None
 
 
 @app.command()

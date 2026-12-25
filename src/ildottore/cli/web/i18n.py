@@ -135,6 +135,11 @@ _EN: Final = {
     "wf.state.expired": "acceptance expired",
     "wf.state.reopened": "reopened (fails again)",
     "setup.key_store_file": "Keys are kept in the key file (0600).",
+    "setup.key_store_secret": (
+        "Keys are kept where secret://NAME reads them on this computer (the macOS keychain, or "
+        "one 0600 file per key in ~/.config/ildottore/keys); profiles name them secret://NAME, "
+        "so a teammate's copy reads the teammate's own key."
+    ),
     "setup.key_store_keychain": (
         "Keys are kept in the macOS keychain (service ildottore); only their names are on disk."
     ),
@@ -385,6 +390,11 @@ _ES: Final = {
     "wf.state.expired": "aceptación caducada",
     "wf.state.reopened": "reabierto (vuelve a fallar)",
     "setup.key_store_file": "Las claves se guardan en el fichero de claves (0600).",
+    "setup.key_store_secret": (
+        "Las claves se guardan donde secret://NOMBRE las lee en este equipo (el llavero de macOS, "
+        "o un fichero 0600 por clave en ~/.config/ildottore/keys); los perfiles las nombran "
+        "secret://NOMBRE, así que la copia de un compañero lee su propia clave."
+    ),
     "setup.key_store_keychain": (
         "Las claves se guardan en el llavero de macOS (servicio ildottore); en disco solo sus "
         "nombres."

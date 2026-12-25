@@ -55,6 +55,7 @@ from ildottore.shared.error_text import error_text
 from ildottore.shared.filter_stops import NO_FILTER_STOPS, OPENAI_FILTER_STOPS
 from ildottore.shared.logprobs import readable_logprob
 from ildottore.shared.models import (
+    AuthHeader,
     Capabilities,
     JsonDict,
     ModelRequest,
@@ -72,6 +73,7 @@ from ildottore.shared.wellformed import well_formed_json
 
 __all__ = [
     "ACCEPT_ENCODING",
+    "BEARER",
     "FILTER_REFUSED",
     "MIN_CREDENTIAL_LEN",
     "UNREADABLE_EXCERPT_BYTES",
@@ -90,6 +92,7 @@ __all__ = [
     "RetryConfig",
     "SamplingRefused",
     "azure_prompt_filter",
+    "credential_headers",
     "map_logprobs",
     "read_capped",
     "redact_ids",
@@ -748,6 +751,27 @@ class CredentialTooShort(AdapterProductError):
     """
 
 
+#: The header most adapters send a credential in, when the target file has no ``auth:`` block.
+BEARER: Final = AuthHeader()
+
+
+def credential_headers(
+    api_key: str | None, auth: AuthHeader | None, default: AuthHeader = BEARER
+) -> dict[str, str]:
+    """The one header carrying ``api_key``: the target file's ``auth:``, else the adapter's own.
+
+    ``{}`` with no credential. Every HTTP adapter builds its credential header here, so a target
+    file's ``auth: {header: api-key, scheme: none}`` (u04 A-146) reaches the wire the same way
+    whichever adapter sends it; the name was checked when the file loaded (``shared.http_headers``:
+    never ``Host``, ``Content-Length``, ``Proxy-*`` or another the client writes).
+    """
+
+    if api_key is None:
+        return {}
+    chosen = auth or default
+    return {chosen.header: chosen.value_for(api_key)}
+
+
 def refuse_short_credential(adapter_id: str, api_key: str | None, url: str | None = None) -> None:
     """Refuse, before any request, a credential the redactor could not mask by value.
 
@@ -1222,6 +1246,14 @@ class BaseAdapter(ABC):
     #: every corporate gateway host the API under a prefix, so the declared path is data, not
     #: decoration: the scope allowlist is built from it and the request has to match.
     path_override: str | None = None
+    #: Where the credential goes (the target file's ``auth:``, u04 A-146); ``None``: the
+    #: adapter's :attr:`_default_auth`.
+    auth: AuthHeader | None = None
+    #: The header this adapter sends its credential in when the target file names none.
+    _default_auth: ClassVar[AuthHeader] = BEARER
+
+    def _credential_headers(self) -> dict[str, str]:
+        return credential_headers(self.api_key, self.auth, self._default_auth)
 
     # --- provider hooks (subclass contract) -----------------------------------
 

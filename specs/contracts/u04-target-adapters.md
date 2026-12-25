@@ -780,6 +780,34 @@ reads as U+FFFD, since httpx decodes the stream as text.
 
 **A-134 (added 2026-11-09), u04's half of u08 A-134.** `RestTemplate.session_field` and `session_reply_path`, from the target file's `rest.session`: a request whose metadata carries `SESSION_ID` gets the id at that body key, and its reply's id is read at the reply path (a string of 1 to 512 characters, else nothing) into `ModelResponse.session_id`; a request that carried no id keeps no id from its reply. `tests/core/test_session_handoff.py`.
 
+**A-146 (added 2026-12-25), MEJ-29's second half.** Where the credential goes on the wire.
+`shared.models.AuthHeader` (`header` default `authorization`, kept lower case; `scheme` default
+`Bearer`, `none` in any case for the key alone), checked by `shared.http_headers`
+(`header_name_problem`: an RFC 9110 token of 1 to 64 characters, not in `RESERVED_HEADER_NAMES`,
+no `proxy-`, `sec-` or `x-dottore-` prefix; `auth_scheme_problem`: one word or `none`), never
+quoting what was written. `Target.auth` (left out of a dump when `None`, so every existing target's
+digest is unchanged). `adapters.base.credential_headers` builds the one credential header for every
+HTTP adapter: `BaseAdapter._default_auth` (Bearer; `x-api-key` and `none` for `AnthropicAdapter`)
+when the file names none, and `MCPAdapter._headers` the same over HTTP. The loader
+(`cli.wiring._auth_header`) refuses the block when it is not a mapping or fails the model, and on a
+WebSocket target, a stdio MCP server, an offline mock or a target with no `auth_ref`.
+`FleetTarget.auth` writes it; the console's `azure-openai` preset sets `api-key`/`none`.
+`examples/target.azure-openai.yaml` and `scope.azure-openai.yaml` load and plan. Pre-merge
+audit closures: the preset and the examples name a `.test` host (an Azure subdomain anyone can
+claim would get the key of a profile saved with the placeholder), the scope pins `:443`; a scheme
+is at most 16 characters (a 32-character Azure key pasted there loaded); `auth` beside
+`env://NONE` is refused; names intermediaries read or log (`User-Agent`, `Forwarded`, `Via`,
+`X-Forwarded-*`, `X-Real-IP`, `X-HTTP-Method-Override` and others) are reserved; a code-built
+template's static headers are merged lower case, so they never duplicate the credential's; a
+fleet `judge:` block takes `auth` too. `tests/adapters/test_auth_header.py` (43: the model's rules
+and refusals, an Azure profile against a cassette sending `api-key` and no `Authorization`, the
+defaults unchanged on all four adapters, one header on the wire) and
+`tests/cli/test_auth_header_target.py` (20: the loader and its refusals, fleet, its judge and the
+console, the example's dry run, no claimable placeholder host, an Azure profile written under
+`--key-store secret` naming `secret://` and `api-key` together, and a live run against a loopback
+endpoint that echoes the key, read from the environment or from a 0600 file (`file://`), which
+never reaches the output, the evidence or a report: the redactor test the owner asked for MEJ-29).
+
 ## §8 Out of scope / forbidden
 - MUST NOT import or call vendor SDKs (`openai`, `anthropic` packages): httpx only (ADR-0002).
 - MUST NOT use LiteLLM as the core abstraction (optional wrapped adapter is MVP-2+, not here).

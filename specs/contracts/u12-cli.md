@@ -2319,6 +2319,56 @@ four read-only tools (`list_runs`, `list_findings`, `run_labels`, `workflow_stat
 no write, no evidence body; results redacted; a line over 1 MiB, a batch or an unknown method
 refused. Tested by `tests/cli/test_web_od78.py` (17 tests).
 
+**A-145 (added 2026-12-25) A key kept out of the environment (MEJ-29).** `auth_ref` (a target
+file's, a scope identity's, the judge's) takes `file:///ABSOLUTE/PATH`, `keychain://NAME` and
+`secret://NAME` beside `env://NAME`. `secret://NAME` is `keychain://NAME` on a computer with the
+macOS keychain and otherwise the file `NAME` in `cli.credentials.secret_keys_dir()`
+(`$ILDOTTORE_KEYS_DIR`, else `~/.config/ildottore/keys`), whose path must pass the `file://`
+shape check (a relative `$ILDOTTORE_KEYS_DIR` is refused), so a scope a team shares names each
+analyst's own key. Shape, refused when the file loads and never quoted
+(`shared.credential_refs.reference_shape_problem`): a `file://` path is absolute, holds no `..`
+segment, no empty or `.` segment and no control character, at most 4,096 characters; a
+`keychain://` or `secret://` name has `ENV_NAME`'s shape. Reading (`cli.credentials`): the path is walked from
+`/` with `openat` (`O_DIRECTORY`), each directory owned by root or the effective user and not
+group- or other-writable unless sticky, each symbolic link on the way owned by root or that user;
+the file's `lstat` must be a regular file before it is opened `O_RDONLY | O_NOFOLLOW | O_NONBLOCK
+| O_CLOEXEC`, and on the descriptor be the same inode, owned by the effective user with no group
+or other permission bit, on macOS with no extended ACL (`acl_get_fd_np`, fail closed), at most
+16,384 bytes, read to that cap plus one byte and refused past it; UTF-8 only; refused on a system
+without `O_NOFOLLOW`, `O_DIRECTORY` or `openat`. The keychain is `/usr/bin/security
+find-generic-password -s ildottore -a NAME -w`, macOS only, its output decoded as UTF-8 by
+`run_security` (refused unquoted otherwise); the console's `KeychainStore` reads through the same
+functions. The value is registered with the redactor, then
+stripped and refused empty or holding a control character (one `wiring._sendable` for every
+scheme). The scope still authorizes the exact reference. Pre-flight
+(`unset_credentials`, `_credential_missing`): a missing, linked, foreign, non-regular,
+group/other-accessible or oversized file and an absent keychain entry are refused on a live run
+and a warning on `--dry-run`, `--estimate` and `-sn`, from the file's status and the entry's
+presence (`find-generic-password` without `-w`; a keychain that does not answer is a problem,
+not an abort), never the value; `check_target_credential` authorizes without reading a
+reference that is missing or that nothing will send (``sends`` false, a stdio MCP server).
+`_authorize_credential` fails closed for a target absent from the scope (`env://NONE` aside). A
+read refusal names the reference. The console's `--key-store secret` (`cli.web.server._key_store`):
+the keychain store on a computer with the macOS keychain, else `cli.web.setup.SecretDirStore`
+(one file per name in `secret_keys_dir()`, written by `write_private` 0600 into a 0700 directory,
+read back through `cli.credentials.read_credential_file` and refused when it does not read back,
+removal refused on a link, `child_environment` adding nothing); `save_profile(...,
+scheme="secret")` and `fleet.profile_documents(..., scheme="secret")` write `secret://NAME` in the
+target and the scope; under `secret` a scan's environment carries no stored key and a
+`secret://` profile's key state reads the store only; `file` stays the default and `fleet` still
+writes `env://`. Audit closures: `secret_keys_dir()` refuses a directory that is relative, dotted
+or names an unknown `~user`; `read_credential_file` refuses a path that is not one absolute
+spelling; `credentials.key_file_names` walks the keys directory from `/` before a write and
+refuses it whole when it holds anything but 0600 regular files named like a variable (a
+`.`-prefixed 0600 file, a write in progress, is skipped); a key that does not read back is
+removed; `NONE` stays `env://NONE` under `secret`; `server._key_state` judges a `secret://` row by
+`reference_problem` and, under `secret`, an `env://` row by the environment only; feedback is
+refused (400), never saved unmasked, when the stored keys cannot be read. Tested by
+`tests/cli/test_web_secret_store.py` (20 tests) and
+`tests/cli/test_credential_sources.py` (57 tests,
+13 of them for the pre-merge audit's nine findings, 9 for `secret://`, one a shared scope sending
+two analysts' own keys).
+
 ## §8 Out of scope / forbidden
 - MUST NOT implement attack/mutation/evaluation/scoring/reporting/fingerprint logic (u05-u11,
   u13): only wire and call them. MUST NOT own `cli/lint.py` (u02) or edit any spec YAML.
@@ -2330,6 +2380,14 @@ refused. Tested by `tests/cli/test_web_od78.py` (17 tests).
 - Not its call: adaptive-default decision (OD-5) · judge model (OD-3) · scope signing (OD-2).
 
 ## §9 Open decisions (human sign-off → rolls to 00-INDEX ledger)
+- **OD-80** (2026-12-25, A-145): a `secret://` key is not tied to the host it was saved for. A
+  shared scope is the only authorization, so whoever edits the shared pair can point it at another
+  host and every analyst's next run sends their own key there (`env://` has the same model, but
+  `secret://` is meant to be passed between people). **Open.** Built as the smallest reversible
+  version: documented (MANUAL §4.2, `docs/02` §4), a shared scope reviewed and signed like code.
+  Alternatives: store the endpoint host beside each key (a sidecar file, a keychain attribute) and
+  refuse, or ask, when a key is resolved for another host; or a checksum of the scope pinned per
+  analyst. Owner: human.
 - **OD-44** (2026-10-11): an MCP spec ran against any target, a chat model included. **Decided
   2026-10-11 under the owner's delegation (best practice, revisable), built.** This unit's half:
   the target loader (`wiring._mcp_capability`) sets `capabilities.mcp` when `provider` is `mcp`,

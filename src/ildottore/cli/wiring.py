@@ -62,6 +62,7 @@ from ildottore.adapters.websocket import (
 )
 from ildottore.adapters.websocket import carries_system_prompt as ws_carries_system_prompt
 from ildottore.cli import interrupts
+from ildottore.cli.credentials import read_reference, reference_problem
 from ildottore.config import SafetyFlags
 from ildottore.core.budgets import BudgetExhausted, BudgetLedger, Spend
 from ildottore.core.execute import default_is_env_error, is_provider_filter_block
@@ -122,8 +123,10 @@ from ildottore.shared.config_errors import (
 from ildottore.shared.credential_refs import (
     ENV_NAME_RULE,
     NO_CREDENTIAL,
+    NO_CREDENTIAL_NAME,
     env_name_of,
     is_env_name,
+    reference_shape_problem,
     unset_variable,
 )
 from ildottore.shared.digits import described, too_long
@@ -137,6 +140,7 @@ from ildottore.shared.filter_stops import (
 from ildottore.shared.models import (
     AttackSpec,
     Attempt,
+    AuthHeader,
     Capabilities,
     EspIaProfile,
     IsolationSpec,
@@ -910,8 +914,9 @@ def shown_auth_ref(auth_ref: str) -> str:
 def resolve_auth_ref(auth_ref: str | None) -> str | None:
     """Resolve a target's ``auth_ref`` **reference** to its secret value (S6).
 
-    Only the ``env://NAME`` scheme is supported in MVP-1 (matches every
-    ``auth_ref`` in ``examples/target.*.yaml``); the environment is read here, at send-time
+    ``env://NAME`` reads the environment; ``file:///PATH``, ``keychain://NAME`` and
+    ``secret://NAME`` read a credential kept out of it (u12 A-145,
+    :mod:`ildottore.cli.credentials`). The environment is read here, at send-time
     construction - never earlier, and the resolved value is never logged (the
     caller passes it straight into the adapter's ``api_key``, which itself never
     appears in evidence: the redactor masks ``raw_ids``, and the value never enters
@@ -945,20 +950,41 @@ def resolve_auth_ref(auth_ref: str | None) -> str | None:
         register_known_secret(raw)
         if raw is None:
             return None
-        value = raw.strip()
-        # A control character INSIDE the key (a newline from a pasted multi-line value) cannot
-        # be stripped and can never be a valid header: httpx rejects it and quotes the key,
-        # repr-escaped, in its error. Refused here, before any request, with a message that
-        # names the variable and never the value (review of PR #32).
-        if any(not ch.isprintable() for ch in value):
-            raise ValueError(
-                f"the credential in {quoted(name)} contains a control character (a newline or "
-                "similar); fix the variable, it cannot be sent as a header"
-            )
-        return value
-    raise ValueError(
-        f"unsupported auth_ref scheme in {shown_auth_ref(auth_ref)}; only 'env://NAME' is supported"
-    )
+        return _sendable(raw, f"the credential in {quoted(name)}", "the variable")
+    try:
+        raw = read_reference(auth_ref)
+    except ValueError as exc:  # its reason names no value; say which reference it was
+        raise ValueError(f"auth_ref {shown_auth_ref(auth_ref)}: {exc}") from None
+    if raw is None:
+        raise ValueError(
+            # The schemes alone: `secret://NAME` reads as a labelled secret to the redactor.
+            f"unsupported auth_ref scheme in {shown_auth_ref(auth_ref)}; the schemes env://, "
+            "file://, keychain:// and secret:// are supported"
+        )
+    # Registered before any check that may refuse it, as the environment's value is.
+    register_known_secret(raw)
+    value = _sendable(raw, f"the credential {shown_auth_ref(auth_ref)} names", "it")
+    if not value:
+        raise ValueError(f"the credential {shown_auth_ref(auth_ref)} names is empty")
+    return value
+
+
+def _sendable(raw: str, what: str, fix: str) -> str:
+    """``raw`` stripped, refused when a control character is left inside it.
+
+    A control character INSIDE the key (a newline from a pasted multi-line value) cannot be
+    stripped and can never be a valid header: httpx rejects it and quotes the key, repr-escaped,
+    in its error. Refused here, before any request, with a message that names where the key
+    came from and never the value (review of PR #32).
+    """
+
+    value = raw.strip()
+    if any(not ch.isprintable() for ch in value):
+        raise ValueError(
+            f"{what} contains a control character (a newline or similar); fix {fix}, it "
+            "cannot be sent as a header"
+        )
+    return value
 
 
 #: The path each provider's API lives at when the operator declares only an origin. Used by
@@ -1062,6 +1088,7 @@ def build_real_adapter(
             model=target.model,
             **extra,
             pins=dict(target.mcp.pins) if target.mcp else {},
+            auth=target.auth,
         )
     # Refused before anything is built, so a run sends nothing to the target when the judge's is
     # the short one (u04 A-78); each adapter refuses it again before its own first request.
@@ -1098,6 +1125,7 @@ def build_real_adapter(
             model=target.model,
             **extra,
             path_override=declared_path,
+            auth=target.auth,
             sampling_enabled=takes,
             declared_filter_stops=_declared_filter_stops(target),
         )
@@ -1110,6 +1138,7 @@ def build_real_adapter(
             model=target.model,
             **extra,
             path_override=declared_path,
+            auth=target.auth,
             sampling_enabled=takes,
             declared_filter_stops=_declared_filter_stops(target),
         )
@@ -1134,6 +1163,7 @@ def build_real_adapter(
         api_key=api_key,
         model=target.model,
         template=template,
+        auth=target.auth,
         # A target file declares no template: the generic one reads the text at `text`, and it
         # is not told to check a template it cannot write (OD-21 audit, LOW 2).
         advice=REST_TARGET_FILE_ADVICE,
@@ -1213,28 +1243,44 @@ def _authorized_api_key(scope: Scope, target: Target) -> str | None:
     (no credential) is always fine.
     """
 
+    _authorize_credential(scope, target)
+    return None if target.auth_ref is None else resolve_auth_ref(target.auth_ref)
+
+
+def _authorize_credential(scope: Scope, target: Target) -> None:
+    """Refuse ``target.auth_ref`` unless the scope declared it for the target; reads nothing.
+
+    A target absent from the scope is default-denied by its empty endpoint allowlist, and the
+    commands refuse it before this, but a credential is never read for it either: it fails
+    closed here, so no caller can make a file or the keychain be read for a target the scope
+    does not name (A-145 audit, LOW 3).
+    """
+
     if target.auth_ref is None:
-        return None
+        return
     scope_target = scope.target(target.id)
-    # A target absent from scope is already default-denied by the empty endpoint allowlist
-    # (zero egress), so credential authorization is moot there, let that gate handle it. When
-    # the target IS in scope, the credential must be one the scope declared for it.
-    if scope_target is not None:
-        authorized = {i.auth_ref for i in scope_target.identities}
-        if target.auth_ref not in authorized:
-            declared = listed(sorted(authorized), show=shown_auth_ref)
-            raise ValueError(
-                f"target {quoted(target.id)} auth_ref {shown_auth_ref(target.auth_ref)} is not "
-                f"authorized by the scope (declared: {declared}); refusing to read an "
-                "unauthorized credential"
-            )
-    return resolve_auth_ref(target.auth_ref)
+    if scope_target is None:
+        if target.auth_ref == NO_CREDENTIAL:  # names no credential: nothing to read
+            return
+        raise ValueError(
+            f"target {quoted(target.id)} is not in the scope; refusing to read its credential "
+            f"{shown_auth_ref(target.auth_ref)}"
+        )
+    authorized = {i.auth_ref for i in scope_target.identities}
+    if target.auth_ref not in authorized:
+        declared = listed(sorted(authorized), show=shown_auth_ref)
+        raise ValueError(
+            f"target {quoted(target.id)} auth_ref {shown_auth_ref(target.auth_ref)} is not "
+            f"authorized by the scope (declared: {declared}); refusing to read an "
+            "unauthorized credential"
+        )
 
 
 #: What a refusal or a dry run's warning about an unset variable advises (u12 A-82).
 UNSET_CREDENTIAL_ADVICE = (
-    "export each variable before the run; a target that takes no credential leaves auth_ref "
-    "out of its target file, and a scope identity that carries none writes env://NONE"
+    "export each variable, and give each file:// or secret:// a file of yours with mode 600 "
+    "and each keychain:// its entry, before the run; a target that takes no credential leaves "
+    "auth_ref out of its target file, and a scope identity that carries none writes env://NONE"
 )
 
 
@@ -1261,13 +1307,20 @@ def unset_credentials(
 
     def check(who: str, auth_ref: str | None) -> None:
         # The environment is read here, in the wiring, as `resolve_auth_ref` reads it.
+        if auth_ref is None:
+            return
         found = unset_variable(auth_ref, os.environ)
-        if found is not None and auth_ref is not None:
+        if found is not None:
             name, state = found
             problems.append(
                 f"{who} auth_ref {shown_auth_ref(auth_ref)} names the environment variable "
                 f"{name}, which is {state}"
             )
+            return
+        # A file:// or keychain:// credential: its status or presence, never its value.
+        problem = reference_problem(auth_ref)
+        if problem is not None:
+            problems.append(f"{who} auth_ref {shown_auth_ref(auth_ref)} {problem}")
 
     for target in targets:
         check(f"target {quoted(target.id)}", target.auth_ref)
@@ -1297,17 +1350,23 @@ def check_target_credential(scope: Scope, target: Target, *, sends: bool = True)
     dead in the other.
     """
 
+    if not sends or _launched_locally(target) or _credential_missing(target.auth_ref):
+        # Authorized, never read: nothing will send it (an offline mock, a stdio MCP server), or
+        # :func:`unset_credentials` names what is missing, a refusal on a live run and a warning
+        # on a mode that sends nothing (u12 A-82, A-145). A file or the keychain is not opened
+        # for a key no request carries (A-145 audit, LOW 4).
+        _authorize_credential(scope, target)
+        return
     api_key = _authorized_api_key(scope, target)
     # A credential the redactor could not mask by value is refused here too, so `--dry-run`, `-sn`
     # and `--estimate` answer what the run would (u04 A-78); a stdio MCP server and an offline
     # mock (``sends`` false) are sent no key. A variable that is not set or holds only blanks is
     # no credential at all: :func:`unset_credentials` says so, a refusal on a live run and a
     # warning on a mode that sends nothing (u12 A-82), rather than "shorter than 8 characters".
-    if sends and not _launched_locally(target) and not _variable_unset(target.auth_ref):
-        try:
-            refuse_short_credential(target.id, api_key, target.endpoint)
-        except CredentialTooShort as exc:
-            raise ValueError(str(exc)) from None
+    try:
+        refuse_short_credential(target.id, api_key, target.endpoint)
+    except CredentialTooShort as exc:
+        raise ValueError(str(exc)) from None
 
 
 def check_identity_credentials(scope: Scope, target: Target) -> None:
@@ -1328,7 +1387,7 @@ def check_identity_credentials(scope: Scope, target: Target) -> None:
         return
     _refuse_shared_keys(target.id, scope_target.identities)
     for ident in scope_target.identities:
-        if _variable_unset(ident.auth_ref):
+        if _credential_missing(ident.auth_ref):
             continue  # no credential: `unset_credentials` names it when the sweep would send it
         try:
             refuse_short_credential(
@@ -1352,7 +1411,7 @@ def _refuse_shared_keys(target_id: str, identities: Sequence[Identity]) -> None:
 
     holders: dict[str, str] = {}
     for ident in identities:
-        if _variable_unset(ident.auth_ref):
+        if _credential_missing(ident.auth_ref):
             continue
         key = resolve_auth_ref(ident.auth_ref)
         if key is None:
@@ -1367,13 +1426,20 @@ def _refuse_shared_keys(target_id: str, identities: Sequence[Identity]) -> None:
         holders[key] = ident.name
 
 
-def _variable_unset(auth_ref: str | None) -> bool:
-    """True when ``auth_ref`` names an environment variable that is not set or holds only blanks.
+def _credential_missing(auth_ref: str | None) -> bool:
+    """True when ``auth_ref`` names a credential a run could not send: an environment variable
+    that is not set or holds only blanks, a ``file://`` or ``keychain://`` credential that would
+    not be read (u12 A-145).
 
-    The environment is read here, in the wiring, as :func:`resolve_auth_ref` reads it.
+    The environment is read here, in the wiring, as :func:`resolve_auth_ref` reads it; a file or
+    the keychain is asked about its status, never for the value.
     """
 
-    return unset_variable(auth_ref, os.environ) is not None
+    if auth_ref is None:
+        return False
+    return (
+        unset_variable(auth_ref, os.environ) is not None or reference_problem(auth_ref) is not None
+    )
 
 
 def _launched_locally(target: Target) -> bool:
@@ -2196,7 +2262,7 @@ def _target_from(path: Path, raw: dict[str, Any]) -> Target:
     endpoint = raw.get("endpoint")
     model = raw.get("model")
     auth_ref = raw.get("auth_ref")
-    _check_env_reference(path, "auth_ref", auth_ref)
+    _check_credential_reference(path, "auth_ref", auth_ref)
     sampling_raw = raw.get("sampling_defaults")
     sampling = None
     if sampling_raw is not None:
@@ -2250,7 +2316,60 @@ def _target_from(path: Path, raw: dict[str, Any]) -> Target:
         pricing=pricing,
         disallowed_task=disallowed_task,
         esp_ia=_esp_ia_profile(path, raw.get("esp_ia")),
+        auth=_auth_header(path, raw, auth_ref),
     )
+
+
+#: The providers whose adapter sends its credential in an HTTP header ``auth:`` can name.
+_AUTH_HEADER_PROVIDERS: Final = ("openai", "anthropic", "rest", "mcp")
+
+
+def _auth_header(path: Path, raw: dict[str, Any], auth_ref: object) -> AuthHeader | None:
+    """The file's ``auth:`` block (u04 A-146), or ``None``: refused wherever it would not be read.
+
+    A WebSocket target places its credential with ``{{token}}`` in ``websocket.headers``, a stdio
+    MCP server and an offline mock send no HTTP request, and a target with no ``auth_ref`` has no
+    credential to place: in each, a block the run ignored would read as a header it sends. Field
+    and reason only, never what was written (A-53).
+    """
+
+    block = raw.get("auth")
+    if block is None:
+        return None
+    if not isinstance(block, dict):
+        raise ValueError(
+            f"target file {path} 'auth' must be a mapping (header, scheme), e.g. "
+            "{header: api-key, scheme: none}"
+        )
+    provider = (raw.get("provider") or "").strip().lower() or "rest"
+    if _uses_mock(raw):
+        raise ValueError(
+            f"target file {path} declares 'auth' on an offline mock, which sends no request"
+        )
+    if provider == "websocket":
+        raise ValueError(
+            f"target file {path} declares 'auth' on a WebSocket target; place the credential "
+            "with {{token}} in websocket.headers or a frame instead"
+        )
+    if provider == "mcp" and (raw.get("transport") or "").strip().lower() == "stdio":
+        raise ValueError(
+            f"target file {path} declares 'auth' on a stdio MCP server, which sends no HTTP request"
+        )
+    if provider not in _AUTH_HEADER_PROVIDERS:  # the provider's own refusal comes first
+        return None
+    if auth_ref is None or (
+        isinstance(auth_ref, str) and env_name_of(auth_ref) == NO_CREDENTIAL_NAME
+    ):
+        raise ValueError(
+            f"target file {path} declares 'auth' and no credential (no auth_ref, or env://NONE): "
+            "there is nothing for the header to carry"
+        )
+    try:
+        return AuthHeader.model_validate(block)
+    except ValidationError as exc:
+        raise ValueError(
+            f"target file {path} 'auth' failed validation: {validation_problems(exc)}"
+        ) from None
 
 
 def _esp_ia_profile(path: Path, raw: object) -> EspIaProfile | None:
@@ -2357,20 +2476,27 @@ def _check_provider_and_transport(path: Path, provider: object, transport: objec
         )
 
 
-def _check_env_reference(path: Path, field: str, value: object) -> None:
-    """Refuse an ``env://`` reference whose name is no environment variable's (u12 A-82, M8).
+def _check_credential_reference(path: Path, field: str, value: object) -> None:
+    """Refuse an ``env://`` reference whose name is no environment variable's (u12 A-82, M8),
+    and a ``file://`` or ``keychain://`` one that can name no credential (u12 A-145).
 
-    Never quoted: what follows ``env://`` there is most often the key itself, pasted where its
-    variable's name belongs, and a name with a space or a quote cannot be set by any shell.
+    Never quoted: what follows the scheme there is most often the key itself, pasted where its
+    variable's name, its path or its entry belongs, and a name with a space or a quote cannot be
+    set by any shell.
     """
 
-    name = env_name_of(value) if isinstance(value, str) else None
+    if not isinstance(value, str):
+        return
+    name = env_name_of(value)
     if name is not None and not is_env_name(name):
         raise ValueError(
             f"target file {path} '{field}' names no environment variable after env:// (a name "
             f"is {ENV_NAME_RULE}, not shown here): write {field}: env://NAME with the "
             "variable's name, never the key"
         )
+    shape = reference_shape_problem(value)
+    if shape is not None:
+        raise ValueError(f"target file {path} '{field}': {shape} (not shown here)")
 
 
 def provider_returns_tool_calls(target: Target) -> bool:

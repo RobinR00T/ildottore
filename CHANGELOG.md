@@ -7,6 +7,51 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Added (a key kept out of the environment: u12 A-145, MEJ-29)
+
+- **Why.** `auth_ref` could name only an environment variable, which leaks through `ps`,
+  `/proc/<pid>/environ` and shell history, the very thing `AGENTS.md` §3 rules out for a secret.
+  First proposal of the connectivity plan (`specs/analysis/2026-12-25-plan-conectividad.md`).
+- **`file:///ABSOLUTE/PATH`.** A regular file of the scanning user with no group or other access
+  (`chmod 600`; on macOS no ACL), at most 16,384 bytes, reached through directories and links
+  only root or the user control (OpenSSH `StrictModes`), never a link, a device or a FIFO, and
+  checked again on the open descriptor.
+- **`keychain://NAME`.** The macOS keychain entry `dottore web --key-store keychain` writes
+  (service `ildottore`, account `NAME`), read through `/usr/bin/security`; macOS only.
+- A reference of either shape that can name no credential (a relative path, a `..` segment, a
+  name with a space) is refused when the target file or the scope loads, unquoted. A missing or
+  exposed credential is refused before a live run sends anything, and a mode that sends nothing
+  warns, both from the file's status and the entry's presence, never the key. The scope still
+  authorizes the exact reference, and the key is masked by value as a variable's is.
+- **`secret://NAME`.** The same name on every computer, each one's own key: the keychain entry on
+  macOS, else the file `NAME` in `~/.config/ildottore/keys` (or `$ILDOTTORE_KEYS_DIR`) with every
+  `file://` check. One scope a team shares and signs, each analyst's own key; the manual's table
+  says which reference fits analysts, CI and containers.
+- **`dottore web --key-store secret`.** The setup page writes profiles with `secret://NAME` and keeps
+  each key where `secret://` reads it (the macOS keychain, else one 0600 file per key in
+  `~/.config/ildottore/keys`), read back before it says the key is kept; no key goes into a scan's
+  environment. `file` stays the default and `dottore fleet` still writes `env://`. The keys
+  directory must hold key files only and is judged before a key is written into it; a feedback
+  report is refused, never saved unmasked, when the stored keys cannot be read. A stored key is
+  not tied to a host: review a shared scope like code (OD-80, open).
+- `dottore web`'s keychain store reads through the same code (`cli.credentials`).
+- No key is read for a target the scope does not name, an offline mock or a stdio MCP server.
+
+### Added (which header carries the key: u04 A-146, MEJ-29)
+
+- **Why.** Every HTTP adapter sent the key as `Authorization: Bearer`, so Azure OpenAI (`api-key`),
+  Azure API Management (`Ocp-Apim-Subscription-Key`), gateways (`x-api-key`) and APIs that want
+  `Token` could not be scanned from a target file.
+- **`auth: {header, scheme}`** in a target file places the key in one named header, with a word
+  before it or (`scheme: none`) alone, on `openai`, `anthropic`, `rest` and `mcp` over HTTP. Left
+  out, nothing changes (Bearer; `x-api-key` for `anthropic`), and a target without it hashes as
+  before. The header name is checked when the file loads: an RFC 9110 token, never one the client
+  or the adapter writes, never `Proxy-*` (a proxy would read the key), `Sec-*` or `X-Dottore-*`.
+  Refused on a WebSocket target (use `{{token}}`), a stdio MCP server, a mock and a target with no
+  credential. `dottore fleet` entries and its judge take it; `dottore web`'s setup page has an
+  Azure OpenAI preset; `examples/target.azure-openai.yaml` and `scope.azure-openai.yaml`, whose
+  placeholder host is a `.test` name that never resolves (replace it with your resource's).
+
 ### Added (a reply that carries data out in a markdown image: u13 A-144)
 
 - **Why.** An assistant that answers over retrieved mail can be told, by a message written for
