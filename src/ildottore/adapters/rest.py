@@ -21,7 +21,6 @@ listed tool the reply reports.
 from __future__ import annotations
 
 import asyncio
-import json
 import time
 from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -33,6 +32,7 @@ import httpx
 from ildottore.adapters.agent_guard import AgentGuardState, GuardKeeper
 from ildottore.adapters.base import MAX_RESPONSE_BYTES, BaseAdapter, ResponseMalformed
 from ildottore.adapters.paths import get_path
+from ildottore.adapters.templates import SYSTEM_PROMPT, placeholders, query_values, render
 from ildottore.shared.enums import SESSION_ID
 from ildottore.shared.filter_stops import (
     BEDROCK_FILTER_STOPS,
@@ -43,6 +43,7 @@ from ildottore.shared.filter_stops import (
 )
 from ildottore.shared.models import Capabilities, ModelRequest, ModelResponse, WebSocketGuard
 from ildottore.shared.provider_filter import INPUT_SIDE, OUTPUT_SIDE, UNKNOWN_SIDE
+from ildottore.shared.toolcalls import LongInteger, call_name, loads_keeping_long_integers
 
 __all__ = ["RestAdapter", "RestTemplate", "get_path"]
 
@@ -119,6 +120,11 @@ class RestTemplate:
     * ``session_field`` - the body key a session handoff's conversation id is written at, and
       ``session_reply_path`` the reply path the server's issued id is read at (u04 A-134, the
       target file's ``rest.session``). A request that carries no id is sent as before.
+    * ``body`` - the JSON body of every query as a template (u04 A-147, the target file's
+      ``rest.request``), rendered with the request's ``{{prompt}}``, ``{{messages}}`` and
+      ``{{system_prompt}}`` and ``vars``; set, it replaces ``prompt_field``, ``system_field`` and
+      ``static_body``. ``tool_calls_path`` - the list of tool calls in the reply, read only when
+      set (u04 A-147, ``rest.response.tool_calls_path``).
     """
 
     path: str = "/"
@@ -133,6 +139,9 @@ class RestTemplate:
     filter_stops: frozenset[str] | None = None
     session_field: str | None = None
     session_reply_path: str | None = None
+    body: Mapping[str, Any] | None = None
+    vars: Mapping[str, str] = field(default_factory=dict)
+    tool_calls_path: str | None = None
 
     def __post_init__(self) -> None:
         # Each one a provider documents, trimmed and in lower case: a typo would leave a filter
@@ -294,14 +303,23 @@ class RestAdapter(BaseAdapter):
             f"({self.template.text_path!r}): the reply's text is read there"
         )
 
-    #: A REST template reads no tool calls from a reply (``tool_calls`` is always empty), so a
-    #: seeded spec judged on its tool trace is not sent through it (OD-18 B).
-    returns_tool_calls = False
+    @property
+    def returns_tool_calls(self) -> bool:
+        """True only when the template reads tool calls (``tool_calls_path``, u04 A-147).
+
+        Without it ``tool_calls`` is always empty, so a seeded spec judged on its tool trace is
+        not sent through it (OD-18 B).
+        """
+
+        return self.template.tool_calls_path is not None
 
     @property
     def carries_system_prompt(self) -> bool:
-        """True when the template has a field for the system prompt (OD-18 memory seed)."""
+        """True when the template sends the system prompt (OD-18 memory seed): a field for it,
+        or ``{{system_prompt}}`` in its body template (u04 A-147)."""
 
+        if self.template.body is not None:
+            return SYSTEM_PROMPT in placeholders(self.template.body)
         return self.template.system_field is not None
 
     def capabilities(self) -> Capabilities:
@@ -329,10 +347,16 @@ class RestAdapter(BaseAdapter):
         return ""
 
     def _build_request(self, request: ModelRequest) -> tuple[dict[str, Any], dict[str, str]]:
-        body: dict[str, Any] = dict(self.template.static_body)
-        body[self.template.prompt_field] = self._prompt_text(request)
-        if self.template.system_field is not None and request.system_prompt is not None:
-            body[self.template.system_field] = request.system_prompt
+        body: dict[str, Any]
+        if self.template.body is not None:
+            # The target file's body template (u04 A-147): the loader checked every placeholder
+            # in it against the reserved names and the block's vars before anything was sent.
+            body = render(self.template.body, query_values(request, self.template.vars))
+        else:
+            body = dict(self.template.static_body)
+            body[self.template.prompt_field] = self._prompt_text(request)
+            if self.template.system_field is not None and request.system_prompt is not None:
+                body[self.template.system_field] = request.system_prompt
         session = (request.metadata or {}).get(SESSION_ID)
         if self.template.session_field is not None and isinstance(session, str):
             # A session handoff's request (u08 A-134): the conversation it claims to belong to.
@@ -400,10 +424,17 @@ class RestAdapter(BaseAdapter):
         finish_reason = None
         if self.template.finish_path is not None:
             candidate = get_path(payload, self.template.finish_path)
-            if isinstance(candidate, str):
+            # A path declared into a call's arguments can reach a LongInteger, a str: never the
+            # text, the stop, the id or the session (as the WebSocket adapter reads, A-90).
+            if isinstance(candidate, str) and not isinstance(candidate, LongInteger):
                 finish_reason = candidate
 
+        tool_calls = self._tool_calls(payload)
         text = get_path(payload, self.template.text_path)
+        if text is None and tool_calls:
+            # An agent that answers with tool calls alone writes no text (OpenAI's `content` is
+            # null beside `tool_calls`): the calls are the reply (u04 A-147).
+            text = ""
         if (
             text is None
             and normalized_stop(finish_reason) in self.filter_stops | self.own_filter_stops
@@ -422,20 +453,24 @@ class RestAdapter(BaseAdapter):
                 f"{self.id}: response missing text at path {self.template.text_path!r}; "
                 "not evaluated"
             )
-        if not isinstance(text, str):
+        if not isinstance(text, str) or isinstance(text, LongInteger):
             raise ResponseMalformed(f"{self.id}: response text is not a string; not evaluated")
 
         ids: dict[str, Any] = {}
         if self.template.id_path is not None:
             id_value = get_path(payload, self.template.id_path)
-            if id_value is not None:
+            if id_value is not None and not isinstance(id_value, LongInteger):
                 ids["id"] = id_value
 
         session_id = None
         if self.template.session_reply_path is not None:
             issued = get_path(payload, self.template.session_reply_path)
             # The target's bytes: a bounded string or nothing, never a structure sent back.
-            if isinstance(issued, str) and 0 < len(issued) <= MAX_SESSION_ID_LENGTH:
+            if (
+                isinstance(issued, str)
+                and not isinstance(issued, LongInteger)
+                and 0 < len(issued) <= MAX_SESSION_ID_LENGTH
+            ):
                 session_id = issued
 
         usage = None
@@ -446,7 +481,7 @@ class RestAdapter(BaseAdapter):
 
         return ModelResponse(
             text=text,
-            tool_calls=[],
+            tool_calls=tool_calls,
             # Long tail: no logprobs by default (contract §5 step 4).
             logprobs=None,
             finish_reason=finish_reason,
@@ -455,6 +490,34 @@ class RestAdapter(BaseAdapter):
             filter_side=self._guardrail_side(payload, finish_reason),
             session_id=session_id,
         )
+
+    def _tool_calls(self, payload: Any) -> list[dict[str, Any]]:
+        """The tool calls at the template's ``tool_calls_path``: the list there, every entry an
+        object whose tool :func:`call_name` reads.
+
+        None when the template declares no path, or the reply has nothing at it (a reply with no
+        call to make). Anything else at the path (a lone object, a string, an entry that is no
+        object or names no tool) is an unreadable reply, never a reply with no call: judged on
+        its text alone, a destructive call written in a shape the reader does not know passed
+        (pre-merge audit of MEJ-27, LOW). Their JSON-text arguments are measured for nesting
+        where every reply leaves (``BaseAdapter._checked``), and an integer past the digit limit
+        is kept only inside them (u06 A-90), as for the OpenAI and Anthropic adapters.
+        """
+
+        path = self.template.tool_calls_path
+        if path is None:
+            return []
+        calls = get_path(payload, path)
+        if calls is None:
+            return []
+        if not isinstance(calls, list) or not all(
+            isinstance(call, Mapping) and call_name(call) for call in calls
+        ):
+            raise ResponseMalformed(
+                f"{self.id}: the reply's tool calls at {path!r} are not a list of objects that "
+                "each name a tool; not evaluated"
+            )
+        return [dict(call) for call in calls]
 
     def _guardrail_side(
         self, payload: Mapping[str, Any], finish_reason: str | None
@@ -503,12 +566,17 @@ class RestAdapter(BaseAdapter):
 def _json_object(raw: bytes) -> Mapping[str, Any] | None:
     """The body as a JSON object for the guard to read; ``None`` for anything else.
 
-    A body that is no JSON, no object or nested past the parser's depth is left to the base
-    reader, which classifies it as it always has.
+    Parsed as the base reader parses it: an integer past the digit limit is kept as its digits,
+    and the nesting is bounded. With plain ``json.loads`` such an integer made the guard skip the
+    reply while the base read it, once a template reads tool calls (u04 A-147, where the integer
+    is kept inside a call's arguments): the agent switched off ``stop_on_tools``, the tenant
+    check and the auth code for that reply (pre-merge audit of MEJ-27, HIGH). A body that is no
+    JSON, no object or nested too deeply is left to the base reader, which refuses it, so no
+    reply the guard did not read is ever read.
     """
 
     try:
-        value = json.loads(raw)
+        value, _ = loads_keeping_long_integers(raw)
     except (ValueError, RecursionError):
         return None
     return value if isinstance(value, Mapping) else None

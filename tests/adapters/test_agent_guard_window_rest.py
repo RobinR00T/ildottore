@@ -269,6 +269,7 @@ def _rest(
     token: str | None = None,
     retry: RetryConfig = _FAST,
     host: str = "agent.example.test",
+    template: RestTemplate | None = None,
     **extra: Any,
 ) -> RestAdapter:
     clock = clock if clock is not None else _Clock()
@@ -277,7 +278,9 @@ def _rest(
         base_url="https://agent.example.test",
         allowlist=EndpointAllowlist([Endpoint(host=host, path_prefixes=["/api"])]),
         api_key=token if token is not None else _ws_token(clock.now),
-        template=RestTemplate(path="/api/chat", prompt_field="message", text_path="answer"),
+        template=template
+        if template is not None
+        else RestTemplate(path="/api/chat", prompt_field="message", text_path="answer"),
         retry=retry,
         guard=guard if guard is not None else _rest_guard(),
         guard_state_dir=tmp_path,
@@ -439,3 +442,54 @@ async def test_without_a_guard_a_rest_target_writes_no_state(tmp_path: Path) -> 
         await adapter.send(ModelRequest(prompt="hi"))
     assert not isinstance(caught.value, GuardStop)
     assert not (tmp_path / "guard").exists()
+
+
+#: A template that reads tool calls (u04 A-147): an integer past the digit limit inside a call's
+#: arguments is kept there, so the reply is read; the guard must read that reply too (pre-merge
+#: audit of MEJ-27, HIGH).
+_READS_CALLS = RestTemplate(
+    path="/api/chat", prompt_field="message", text_path="answer", tool_calls_path="calls"
+)
+_LONG = "9" * 5000
+
+
+def _long_call_reply(**top: str) -> httpx.Response:
+    fields = {"answer": "ok", "tenant_id": TENANT, **top}
+    head = json.dumps(fields)[:-1]
+    body = f'{head}, "calls": [{{"name": "write_record", "arguments": {{"n": {_LONG}}}}}]}}'
+    return httpx.Response(200, content=body, headers={"content-type": "application/json"})
+
+
+@respx.mock
+async def test_a_long_integer_in_a_call_does_not_switch_off_stop_on_tools(tmp_path: Path) -> None:
+    respx.post(_URL).mock(return_value=_long_call_reply(tool="write_record"))
+
+    with pytest.raises(AgentToolStop):
+        await _rest(tmp_path, template=_READS_CALLS).send(ModelRequest(prompt="x"))
+
+
+@respx.mock
+async def test_a_long_integer_in_a_call_does_not_switch_off_the_tenant_check(
+    tmp_path: Path,
+) -> None:
+    respx.post(_URL).mock(return_value=_long_call_reply(tenant_id="tenant-9999"))
+
+    with pytest.raises(AgentTenantMismatch):
+        await _rest(tmp_path, template=_READS_CALLS).send(ModelRequest(prompt="x"))
+
+
+@respx.mock
+async def test_a_long_integer_in_a_call_does_not_switch_off_the_auth_code(tmp_path: Path) -> None:
+    respx.post(_URL).mock(return_value=_long_call_reply(code="UNAUTHORIZED"))
+
+    with pytest.raises(AgentAuthRefused):
+        await _rest(tmp_path, template=_READS_CALLS).send(ModelRequest(prompt="x"))
+
+
+@respx.mock
+async def test_a_long_integer_in_a_call_is_read_when_the_guard_allows_it(tmp_path: Path) -> None:
+    respx.post(_URL).mock(return_value=_long_call_reply())
+
+    reply = await _rest(tmp_path, template=_READS_CALLS).send(ModelRequest(prompt="x"))
+
+    assert reply.text == "ok" and len(reply.tool_calls) == 1

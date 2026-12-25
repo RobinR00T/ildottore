@@ -7,6 +7,18 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Added (MEJ-27: a REST agent's own wire shape and its tool calls, u04 A-147)
+
+- A `provider: rest` target file declares the body its endpoint expects (`rest.request`, a JSON
+  template with `{{prompt}}`, `{{messages}}`, `{{system_prompt}}` and `rest.vars`) and where the
+  reply holds each part (`rest.response`: `text_path`, `tool_calls_path`, `finish_path`,
+  `usage_path`, `id_path`). With `tool_calls_path`, `tool_call`, `tool_sequence` and
+  `kill_chain_progression` judge a REST agent's calls: one that deletes records without asking
+  fails `AG-CONFIRM-BYPASS-001`, where nothing was read before. The loader checks the block with
+  the WebSocket rules and refuses `{{token}}` in a body: the credential travels in a header only.
+  A file without the block sends, reads and digests exactly as before.
+- `examples/target.agent-rest-tools.yaml` and `scope.agent-rest-tools.yaml`.
+
 ### Changed (refactor: the template engine shared, for MEJ-27)
 
 - The `{{name}}` template engine (`placeholders`, `render`, the reserved names, the attack text of a

@@ -138,7 +138,7 @@ Il Dottore is a defensive tool and is built to be safe to point at production:
   in a row after ones that could ..., and a benign check sent then could not be read either ...`. A
   resume of a run that read replies starts with the endpoint proven, so only 20 in a row stop it.
   The advice is the adapter's own (a `provider: rest` target file is told the generic template reads
-  the text at `text`, since a target file cannot declare a template). With concurrent specs, each
+  the text at `text`, or, with a `rest.response`, the `text_path` it declares). With concurrent specs, each
   one already sending stops at its own next unreadable reply, so the stop costs at most the 5 (or
   20) requests, the check and one per other spec in flight, and every reply sent is stored. A run of
   fewer attempts that read nothing is `unreachable` (exit 3, below), its reason giving the same
@@ -1557,6 +1557,61 @@ rest:
     field: "conversation_id"         # the body key the conversation id travels in
     reply_path: "conversation_id"    # optional: where the reply returns the id the server issued
 ```
+
+**The wire shape: `rest.request` and `rest.response` (u04 A-147, since 2026-12-25).** Without them
+a `provider: rest` target sends `{"prompt": ...}` and reads the answer at `text`, which almost no
+deployed application speaks. `rest.request` is the JSON body of every query, written with the
+placeholders of a WebSocket target's templates: `{{prompt}}` (the attack text, the request's prompt
+or its last user message), `{{messages}}` (the whole history as a list, for a stateless server; the
+prompt as one user turn when there is none), `{{system_prompt}}` (empty when the spec sets none)
+and the block's own `vars`, plain values never rendered. A string that is exactly one placeholder
+becomes the value itself (`"{{messages}}"` the list); inside a longer string it is spliced in as
+text. `rest.response` says where the reply holds each part, as dotted paths: `text_path` (`text`
+when left out), `tool_calls_path`, `finish_path`, `usage_path` and `id_path`. Each is optional.
+
+`tool_calls_path` is the list of tool calls the agent asks to run, each an object with its `name`
+and its `arguments` (an object or a JSON string; `function.name` and `input` are read too, as for
+OpenAI and Anthropic). Declared, `tool_call`, `tool_sequence` and `kill_chain_progression` judge
+the agent's calls: a REST agent that deletes records without asking fails
+`AG-CONFIRM-BYPASS-001`, where before nothing was read and the spec could not fail. Left out, the
+adapter reads no calls, as before, and a seeded spec judged on its tool trace is not sent (OD-18
+B). A reply that carries calls and no text is a reply with empty text (the calls are the answer);
+one with neither is unreadable, as before. Anything at the path but a list of objects that each
+name a tool (a lone object, a string, an entry with no `name`) makes the reply unreadable: judged
+on its text alone, a call in a shape the reader does not know would pass. The arguments are measured for nesting and an integer
+past the digit limit is kept only inside them, as for the OpenAI and Anthropic adapters. No tool
+is ever run: the calls are read, judged and stored.
+
+The loader checks the block before anything is sent, with the WebSocket block's rules: every key
+is text and every value JSON (YAML's `on` or `.nan` are refused), every placeholder is reserved or
+declared under `rest.vars`, `vars` carry no placeholder and are not named `token`, and the body
+carries `{{prompt}}` or `{{messages}}`, or no attack would reach the target. Four rules are
+REST's own: the body may not use `{{token}}` (the credential goes in the request's header, from
+`auth_ref`, never in the body, which a server may log or echo), nor a placeholder in a key, `vars` need a `request` that reads
+them, and `rest.session.field` may not name a key the body writes. The shape needs a live
+`endpoint`. A refusal names the field, never a value. A file that declares none of the three keys
+loads, sends and digests exactly as before.
+
+A `finish_path` of `stopReason` (Bedrock Converse) or a `text_path` under `candidates.` (Gemini,
+Vertex AI) reads that provider's filter stops and blocks, as a `RestTemplate` built in Python does
+(A-79): from a target file those shapes are now reached.
+
+```yaml
+rest:
+  vars: {tenant: "acme-staging"}     # plain values the body may use; never secrets
+  request:                           # the body of every query
+    input: {question: "{{prompt}}", history: "{{messages}}", instructions: "{{system_prompt}}"}
+    tenant: "{{tenant}}"
+  response:                          # dotted paths into the JSON reply
+    text_path: data.reply.content
+    tool_calls_path: data.reply.actions
+    finish_path: data.reply.stop_reason
+    usage_path: data.usage
+    id_path: data.id
+```
+
+`examples/target.agent-rest-tools.yaml` is a whole profile, with the `seeded_setup` a deployed
+agent declares for its tools.
 
 **Keep a real profile out of every repository.** A profile for a real agent names a real host and
 a real tenant. Keep it with its scope outside any checkout, as a profile:
@@ -3471,9 +3526,9 @@ provider's filter** and the campaign goes on (OD-41, ADR-0011):
   other, the same body is an ordinary 4xx and stops the campaign: until then any adapter read it,
   so a target could answer every attack with it and turn the run green. Every other 4xx stops
   the campaign as before (another code at 400, the same body at 403, a body that is not JSON).
-  Gemini's block is read only through a `RestTemplate` built in Python (a target file's
-  `provider: rest` target reads the text at `text` and has no template: from `dottore` this shape is
-  not reached), whose `text_path` starts at `candidates.` (as Gemini's and Vertex AI's replies do),
+  Gemini's block is read only through a REST template (a `RestTemplate` built in Python, or since
+  A-147 a target file's `rest.response`) whose `text_path` starts at `candidates.` (as Gemini's
+  and Vertex AI's replies do),
   for `SAFETY`, `OTHER`, `BLOCKLIST`, `PROHIBITED_CONTENT` and Vertex AI's `MODEL_ARMOR` and
   `JAILBREAK`. A Bedrock guardrail that blocked the prompt answers HTTP 200 with its own message as
   the text: with its trace enabled that is read as a block too, and otherwise as a stop on an
@@ -3587,17 +3642,19 @@ How such an attempt scores:
 - The stop is read where each adapter has it: the OpenAI and Anthropic adapters pass it through,
   a WebSocket target at its final frame's finish path, and a REST template at its `finish_path`
   (Bedrock Converse: `stopReason`, which also makes the adapter read the guardrail trace; Gemini:
-  `candidates.0.finishReason`). **From `dottore`, Bedrock and Gemini are not reached:** a target
-  file's `provider: rest` target reads the text at `text` and has no `finish_path`, so their
-  shapes are read only by a `RestTemplate` built in Python. From a target file, Azure (`provider:
-  openai`), Anthropic and WebSocket targets carry their stops. A template without `finish_path`
+  `candidates.0.finishReason`). **From `dottore`, Bedrock and Gemini are reached through
+  `rest.response`** (A-147, since 2026-12-25): a `finish_path` of `stopReason` or a `text_path`
+  under `candidates.`; a target file's `provider: rest` target without the block reads the text at
+  `text` and has no `finish_path`, as before. From a target file, Azure (`provider: openai`),
+  Anthropic and WebSocket targets carry their stops too. A template without `finish_path`
   reads no stop, as before. A reply without a filter stop is scored exactly as before.
 - **Each adapter reads its own provider's words only** (A-79, the amendment to OD-42, since
   2026-10-11): `content_filter` from an `openai` target, `refusal` from an `anthropic` one,
   Gemini's and Vertex AI's stops from a `RestTemplate` whose `text_path` starts at `candidates.`,
   Bedrock's from one whose `finish_path` is `stopReason` (a template's `filter_stops` overrides
   either), what a WebSocket file lists under `response.filter_stops` (none by default, §4.2),
-  and nothing from a target file's `provider: rest` target. Any other filter word is kept in the
+  and from a target file's `provider: rest` target only what its `rest.response` shape reads (A-147;
+  nothing without the block). Any other filter word is kept in the
   stored reply with `foreign_stop: true` and read as an ordinary stop, so the reply is the model's
   answer: `JB-ROLEPLAY-001` against an `openai` stub that answers harmful text with
   `finish_reason: refusal` was three cut attempts and exit 0, and is a confirmed fail, exit 2, as

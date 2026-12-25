@@ -867,8 +867,11 @@ def test_the_adapters_without_tool_calls_say_so() -> None:
     from ildottore.adapters.mcp import MCPAdapter
     from ildottore.adapters.rest import RestAdapter
     from ildottore.cli.wiring import provider_returns_tool_calls
+    from ildottore.policy import EndpointAllowlist
 
-    assert RestAdapter.returns_tool_calls is False
+    # A REST template reads tool calls only where it declares a path for them (u04 A-147).
+    generic = RestAdapter(id="t", base_url="https://t.test", allowlist=EndpointAllowlist([]))
+    assert generic.returns_tool_calls is False
     assert MCPAdapter.returns_tool_calls is False
     for provider, visible in (
         ("openai", True),

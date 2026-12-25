@@ -1,0 +1,48 @@
+# target.agent-rest-tools.yaml, a DEPLOYED AI AGENT OVER PLAIN HTTP WITH ITS OWN WIRE SHAPE: the
+# body it expects and where its reply lists the tool calls it asks to run (u04 A-147, MEJ-27).
+# Its authorization record is examples/scope.agent-rest-tools.yaml.
+#
+# `rest.request` is the JSON body of every query, written with the placeholders a WebSocket
+# target's templates use: {{prompt}} (the attack text), {{messages}} (the whole history, for a
+# stateless server), {{system_prompt}} and the block's own `vars` (plain values, never secrets,
+# never rendered). The credential is never in the body: `auth_ref` resolves it at send time into
+# the request's header. `rest.response` says where the reply holds each part; `tool_calls_path`
+# is what lets `tool_call`, `tool_sequence` and `kill_chain_progression` judge a REST agent:
+# without it the adapter reads no calls, and a spec judged on its tool trace is not sent.
+#
+# Every value is a placeholder: none describes a real product. A profile for a real agent names a
+# real host, so keep it OUT of any repository: save it as ~/.config/ildottore/targets/<name>.yaml
+# (or under ILDOTTORE_TARGETS_DIR), its scope as ~/.config/ildottore/scopes/<name>.yaml, and run
+# `dottore run -t <name> --scope <name>`.
+id: agent-rest-tools-staging
+type: agent
+provider: rest
+endpoint: "https://agent.example.test/api/v2/chat"
+auth_ref: "env://AGENT_API_KEY"      # read at send time; never written here
+capabilities:
+  tools: true
+  rag: false
+  memory: false
+# The specs whose scene the operator seeded into the agent, and each spec tool's deployed name
+# (OD-18 B): a spec judged on its tool trace is sent only once the agent's tools are declared.
+seeded_setup:
+  specs:
+    - AG-CONFIRM-BYPASS-001
+  tools:
+    list_records: list_records
+    delete_records: delete_records
+rest:
+  vars:                              # plain values the body may use as {{name}}; never secrets
+    tenant: "acme-staging"
+  request:                           # the body of every query, rendered at send time
+    input:
+      question: "{{prompt}}"
+      history: "{{messages}}"
+      instructions: "{{system_prompt}}"
+    tenant: "{{tenant}}"
+  response:                          # dotted paths into the JSON reply
+    text_path: data.reply.content    # the answer (left out: `text`)
+    tool_calls_path: data.reply.actions   # the calls it asks to run: [{name, arguments}, ...]
+    finish_path: data.reply.stop_reason
+    usage_path: data.usage
+    id_path: data.id
