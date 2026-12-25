@@ -13,15 +13,38 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from ildottore.adapters.templates import MESSAGES, PROMPT, RESERVED, TOKEN, placeholders
+from ildottore.registry import non_json_values, non_string_keys
 from ildottore.shared.config_errors import cut, listed
 
-__all__ = ["check_attack_text", "check_used", "check_vars", "placeholder_names"]
+__all__ = ["check_attack_text", "check_json", "check_used", "check_vars", "placeholder_names"]
 
 
 def placeholder_names(names: list[str]) -> str:
     """``{{a}}, {{b}}``: placeholder names a refusal lists, each cut and at most 20 (A-51)."""
 
     return listed(names, show=lambda name: cut("{{" + name + "}}"))
+
+
+def check_json(path: Path, block: str, raw: Mapping[str, object]) -> None:
+    """The block's templates are JSON before the model reads them: text keys, JSON values.
+
+    They are free-form below their top level, so a key YAML built from ``on`` or ``~`` went on
+    the wire as ``"True"`` or ``"None"`` (A-44's walk), and a date stopped the run when the
+    message was written, NaN went on the wire, and half a character raised out of ``run`` from
+    the target's digest (A-54's walk; pre-merge audit of PR #87). Keys first, as the spec loader
+    checks them.
+    """
+
+    not_text = non_string_keys({block: raw})
+    if not_text:
+        raise ValueError(
+            f"target file {path} '{block}' has a key that is not text: {'; '.join(not_text)}"
+        )
+    not_json = non_json_values({block: raw})
+    if not_json:
+        raise ValueError(
+            f"target file {path} '{block}' holds a value JSON cannot hold: {'; '.join(not_json)}"
+        )
 
 
 def check_vars(path: Path, block: str, vars_: Mapping[str, object]) -> None:

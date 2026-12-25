@@ -10,8 +10,8 @@ the file, schema copy, build or pipeline it names.
 ### Changed (refactor: the template engine shared, for MEJ-27)
 
 - The `{{name}}` template engine (`placeholders`, `render`, the reserved names, the attack text of a
-  turn) moved from the WebSocket adapter to `adapters.templates`, and the loader's template
-  checks (`vars`, undeclared placeholders, `{{token}}` without a credential, a query template with
+  turn and the placeholder values of a query) moved from the WebSocket adapter to `adapters.templates`, and the loader's template
+  checks (the JSON walk of the block, `vars`, undeclared placeholders, `{{token}}` without a credential, a query template with
   no attack text) to `cli.template_checks`, parametrized by the target file's block. Nothing
   changes for a user: the same templates render the same bytes and every refusal reads as
   before. It lets MEJ-27's REST templates reuse both without a copy.

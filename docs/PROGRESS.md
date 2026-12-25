@@ -11,7 +11,7 @@ neighbouring entries can interleave (an older branch merged later sits above a n
   WebSocket template engine and its checks without copying them, and a refactor never lands with
   a feature (CONTRIBUTING.md). This PR moves them; the REST templates come next, apart.
 - **Moved.** `adapters.templates`: `PLACEHOLDER`, the reserved names, `placeholders`, `render`,
-  `as_text`, `prompt_text`. `cli.template_checks`: `check_vars`, `check_used`, `check_attack_text`,
+  `as_text`, `prompt_text`, `query_values`. `cli.template_checks`: `check_json`, `check_vars`, `check_used`, `check_attack_text`,
   `placeholder_names`, each taking the block's name. The WebSocket-only checks (reserved upgrade
   headers, connection templates) stay in the WebSocket loader. No re-export left behind.
 - **Measured.** No test changed but one import; the WebSocket adapter, loader, guard and REST

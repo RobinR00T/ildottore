@@ -97,13 +97,11 @@ from ildottore.adapters.base import (
 )
 from ildottore.adapters.rest import get_path
 from ildottore.adapters.templates import (
-    MESSAGES,
-    PROMPT,
     SYSTEM_PROMPT,
     TOKEN,
     as_text,
     placeholders,
-    prompt_text,
+    query_values,
     render,
 )
 from ildottore.policy import EndpointAllowlist
@@ -1183,16 +1181,9 @@ class WebSocketAdapter:
     def _values(self, request: ModelRequest | None) -> dict[str, object]:
         """The placeholder values of one send (``vars`` first, the reserved names over them)."""
 
-        values: dict[str, object] = dict(self.spec.vars)
-        if request is not None:
-            prompt = prompt_text(request)
-            values[PROMPT] = prompt
-            values[SYSTEM_PROMPT] = request.system_prompt or ""
-            values[MESSAGES] = (
-                [dict(m) for m in request.messages]
-                if request.messages
-                else [{"role": "user", "content": prompt}]
-            )
+        values: dict[str, object] = (
+            dict(self.spec.vars) if request is None else query_values(request, self.spec.vars)
+        )
         if self.api_key is not None:
             values[TOKEN] = self.api_key
         elif TOKEN in self._placeholders():

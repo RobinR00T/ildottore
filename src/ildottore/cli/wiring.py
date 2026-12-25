@@ -57,6 +57,7 @@ from ildottore.adapters.websocket import carries_system_prompt as ws_carries_sys
 from ildottore.cli import interrupts
 from ildottore.cli.template_checks import (
     check_attack_text,
+    check_json,
     check_used,
     check_vars,
     placeholder_names,
@@ -102,8 +103,6 @@ from ildottore.registry import (
     LintError,
     Registry,
     load_paths,
-    non_json_values,
-    non_string_keys,
 )
 from ildottore.registry import (
     Severity as LintSeverity,
@@ -2634,21 +2633,7 @@ def _websocket_spec(
         )
     if not isinstance(raw, dict):
         raise ValueError(f"target file {path} 'websocket' must be a mapping")
-    # Before the model reads it: the templates are free-form JSON below their top level, so a key
-    # YAML built from `on` or `~` went on the wire as "True" or "None" (A-44's walk; second
-    # pre-merge audit), and a date stopped the run when the frame was written, NaN went on the
-    # wire, and half a character raised out of `run` from the target's digest (A-54's walk;
-    # pre-merge audit of PR #87). Keys first, as the spec loader checks them.
-    not_text = non_string_keys({"websocket": raw})
-    if not_text:
-        raise ValueError(
-            f"target file {path} 'websocket' has a key that is not text: {'; '.join(not_text)}"
-        )
-    not_json = non_json_values({"websocket": raw})
-    if not_json:
-        raise ValueError(
-            f"target file {path} 'websocket' holds a value JSON cannot hold: {'; '.join(not_json)}"
-        )
+    check_json(path, "websocket", raw)
     try:
         spec = WebSocketSpec.model_validate(raw)
     except ValidationError as exc:

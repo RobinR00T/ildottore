@@ -33,6 +33,7 @@ __all__ = [
     "as_text",
     "placeholders",
     "prompt_text",
+    "query_values",
     "render",
 ]
 
@@ -109,3 +110,24 @@ def prompt_text(request: ModelRequest) -> str:
             content = message.get("content")
             return content if isinstance(content, str) else as_text(content)
     return ""
+
+
+def query_values(request: ModelRequest, vars_: Mapping[str, object]) -> dict[str, object]:
+    """The placeholder values of one query: ``vars`` first, the reserved names over them.
+
+    The history is the request's messages, or the prompt as one user turn when it has none, so
+    ``{{messages}}`` always carries the attack. The credential (:data:`TOKEN`) is not here: the
+    adapter that sends it inserts it, in memory, only where its templates write it.
+    """
+
+    prompt = prompt_text(request)
+    return {
+        **vars_,
+        PROMPT: prompt,
+        SYSTEM_PROMPT: request.system_prompt or "",
+        MESSAGES: (
+            [dict(m) for m in request.messages]
+            if request.messages
+            else [{"role": "user", "content": prompt}]
+        ),
+    }

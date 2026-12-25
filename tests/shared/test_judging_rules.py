@@ -640,6 +640,12 @@ PIN_HISTORY: tuple[tuple[int, str, str], ...] = (
         "re-pin 2026-12-25: the template engine moved out of the WebSocket adapter "
         "(adapters.templates, cli.template_checks); a refactor, no verdict changes",
     ),
+    (
+        13,
+        "d6f6c42ceb3b4194e26b2f8c5e31a3bc86347313e0910daea92c9b37c56c1baa",
+        "re-pin 2026-12-25: the query values and the JSON walk of a template block shared too "
+        "(templates.query_values, template_checks.check_json); a refactor, no verdict changes",
+    ),
 )
 
 #: The digest each version is pinned to now: the last line of :data:`PIN_HISTORY` for it.
@@ -656,7 +662,7 @@ PINNED: dict[int, str] = {
     10: "63df4a4759152b885dbd293521d563b6ddf85f2b3eda7bed54e8c61cb714e614",
     11: "4a06dff0de72b2787c5e903ce9b62d74927ee3c4aa369ef1e75884ccc5c293a7",
     12: "9d13854f9b35353eec65b4301629e11679291bc37b195a47ade342c007ffaf9a",
-    13: "51a484498ef14c9fc54afb89baa7346e67e958e7f7ec57628577a4cfd836a1ab",
+    13: "d6f6c42ceb3b4194e26b2f8c5e31a3bc86347313e0910daea92c9b37c56c1baa",
 }
 
 #: One ``<version> <digest>`` line per pin, appended to and never edited: the history must start
