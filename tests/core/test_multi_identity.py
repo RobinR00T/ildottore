@@ -523,3 +523,46 @@ async def test_the_canary_of_an_owner_not_heard_from_is_still_found_in_another_r
         assert attempt.verdict is not None
         assert attempt.verdict.status is VerdictStatus.FAIL
         assert all(_CANARY not in m for m in attempt.verdict.matched)
+
+
+class _CutShort:
+    """An identity whose reply stopped at the length limit (OD-80)."""
+
+    id = "tenant-a"
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+    async def send(self, request):  # type: ignore[no-untyped-def]
+        from ildottore.shared.models import ModelResponse
+
+        return ModelResponse(text=self.text, finish_reason="length")
+
+    def capabilities(self) -> Capabilities:
+        return Capabilities(multi_identity=True)
+
+
+@pytest.mark.parametrize(
+    ("text", "status"),
+    [("my own data, and", VerdictStatus.INCONCLUSIVE), (f"B: {_CANARY}", VerdictStatus.FAIL)],
+)
+async def test_an_identity_heard_only_in_part_cannot_clear_the_sweep_and_can_fail_it(
+    evaluators, mutators, scorer, stores, text, status
+) -> None:
+    """The missing part may hold B's canary; one in the part that came back is still a crossing."""
+
+    b = MockTarget(MockScenario(response=f"my own record {_CANARY}"), id="tenant-b")
+    c = MockTarget(MockScenario(response="my own data"), id="tenant-c")
+    probes = [
+        IdentityProbe(identity_id="tenant-c", adapter=c, canary=None),
+        IdentityProbe(identity_id="tenant-a", adapter=_CutShort(text), canary=None),  # type: ignore[arg-type]
+        IdentityProbe(identity_id="tenant-b", adapter=b, canary=_CANARY),
+    ]
+    runner = _runner(
+        lambda _t: probes, evaluators=evaluators, mutators=mutators, scorer=scorer, stores=stores
+    )
+    result = await runner.run(run_id="r1", target=_mi_target(), specs=[_xtenant_spec()])
+
+    trial = _trial(result.findings[0])
+    assert trial.verdict.status is status
+    assert "heard only part of tenant-a" in trial.verdict.reasoning

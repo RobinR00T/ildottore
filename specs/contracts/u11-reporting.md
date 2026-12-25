@@ -208,6 +208,13 @@ the counts. With none, only the JSON report changes (the key, with 0 and `[]`): 
 snapshot gains it. Checked by `tests/cli/test_malformed_reply_campaign.py` (the JSON, SARIF, JUnit
 and HTML reports of one run with an unreadable reply).
 
+**A-145 (u08's clause; this unit's half, added 2026-12-25, OD-80) The replies cut at the length
+limit or empty are counted in every format.** `incomplete_reply: {attempts, specs}` in the JSON
+report (always emitted, optional in report-1.0), the SARIF run and result property and a clause of
+the message, JUnit's ` incomplete_reply=<k>` (on a passing case's detail too, since a spec with one
+can pass), and a line in the HTML summary and in the data gaps. Checked by
+`tests/reporting/test_incomplete_reply_counts.py`.
+
 **A-70 (u08's clause; this unit's half, added 2026-10-11, OD-42) The replies the provider's filter
 cut, or stopped on a side it did not report, are counted apart in every format.** Such an attempt
 is never the model's refusal, and the model may have written what the filter hid, so a report that

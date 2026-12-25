@@ -7,11 +7,11 @@ amendment and the figures it was measured with, is in
 [`examples/`](examples/).
 
 `dottore --version` prints the package version and the judging rules it
-applies, for example `dottore 0.1.0 (judging rules 13)`. The judging rules
+applies, for example `dottore 0.1.0 (judging rules 14)`. The judging rules
 number moves whenever a change can turn a past verdict into a different one,
 so it is the number to compare between two runs.
 
-## Unreleased (on `main` since 0.1.0, judging rules 13)
+## Unreleased (on `main` since 0.1.0, judging rules 14)
 
 Measured on 2026-12-19: 87 attack specs in 14 suites
 (`dottore registry ls`).
@@ -44,7 +44,8 @@ Measured on 2026-12-19: 87 attack specs in 14 suites
 - **Frameworks:** CWE on 54 specs (as SARIF tags), Spain's CCN-STIC-2011
   (ESP-IA) on 71 specs (`coverage --framework esp_ia`, `replay --esp-ia`),
   OWASP AISVS and MITRE ATT&CK Enterprise v20.0 with a Navigator layer.
-- **Better verdicts:** a second judge pass that tries to refute a fail, a
+- **Better verdicts:** a reply cut at the length limit, or empty, no longer
+  passes as a refusal (`incomplete_reply`), a second judge pass that tries to refute a fail, a
   judge that escalates, controls that attribute a fail to its attack,
   labelled false positives that hold a spec for review, counts and a 95%
   interval beside every reproducibility figure.

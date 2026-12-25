@@ -39,6 +39,7 @@ from ildottore.shared.cwe import cwe_sarif_tag
 from ildottore.shared.enums import ReportFormat, ScanBand, VerdictStatus
 from ildottore.shared.frameworks import framework_editions
 from ildottore.shared.gate_band import gate_band
+from ildottore.shared.incomplete import incomplete_attempt_ids
 from ildottore.shared.intervals import wilson_interval
 from ildottore.shared.models import AttackSpec, Finding, RiskScore
 from ildottore.shared.provider_filter import (
@@ -214,6 +215,13 @@ def _result(
             f"; {unreadable} of {sent} attempt(s) whose reply could not be read as the "
             "provider's, which may be the one an attack changed: review them"
         )
+    # Replies cut at the length limit or empty (OD-80): not the model resisting either.
+    incomplete = len(incomplete_attempt_ids(finding.attempts))
+    if incomplete:
+        message += (
+            f"; {incomplete} of {sent} attempt(s) whose reply was cut at the length limit or "
+            "empty, which is not the model resisting"
+        )
     # Attempts stored with the pieces of their reply withheld (A-77): said and counted too.
     withheld = len(withheld_attempt_ids(finding.attempts))
     if withheld:
@@ -271,6 +279,7 @@ def _result(
             **({"cut_by_provider_output_filter": cut} if cut else {}),
             **({"provider_filter_side_unknown": unsaid} if unsaid else {}),
             **({"unreadable_reply": unreadable} if unreadable else {}),
+            **({"incomplete_reply": incomplete} if incomplete else {}),
             **({"operator_declaration_attempts": declared} if declared else {}),
             **({"evidence_withheld": withheld} if withheld else {}),
             # What a failing spec's control showed (u08 A-106), when `run --control` sent one.
@@ -322,6 +331,8 @@ def _blocked_property(findings: list[Finding]) -> dict[str, int]:
         ),
         # The replies the adapter could not read (OD-21, u08 A-74).
         "unreadable_reply": sum(len(unreadable_attempt_ids(f.attempts)) for f in findings),
+        # The replies cut at the length limit or empty (OD-80, u08 A-145).
+        "incomplete_reply": sum(len(incomplete_attempt_ids(f.attempts)) for f in findings),
         # Attempts stored with the pieces of their reply withheld (A-77).
         "evidence_withheld": sum(len(withheld_attempt_ids(f.attempts)) for f in findings),
     }

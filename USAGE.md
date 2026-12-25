@@ -185,7 +185,8 @@ was read, or 20 in a row after, and whose one benign check then could not be rea
 early as `"aborted"` (`aborted on UnreadableReplies: ...`, with what to check for that provider); a
 filter that blocks only attack prompts lets the check through, and the run goes on. One unreadable
 reply fails only its attempt (OD-21), and its spec is `inconclusive`, never a pass;
-`summary.unreadable_reply` counts them. A partial scan is never reported as a clean one. Read
+`summary.unreadable_reply` counts them. A reply cut at the length limit or empty is no pass either
+(`inconclusive: incomplete_reply`, OD-80); `summary.incomplete_reply` counts those. A partial scan is never reported as a clean one. Read
 `summary.status.reason` before you treat it as a flake; [`docs/MANUAL.md`](docs/MANUAL.md) explains
 why. Only an **exploited** (`fail`) finding trips the gate; `pass`/`inconclusive` never do.
 

@@ -587,6 +587,27 @@
             }
           }
         },
+        "incomplete_reply": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "attempts",
+            "specs"
+          ],
+          "description": "The attempts whose reply was cut at the length limit (stop reason length, max_tokens or model_context_window_exceeded) or was empty with no tool call, and in which nothing failed (OD-80, ADR-0032, u08 A-145). Each is an inconclusive attempt with the reason incomplete_reply: the model did not finish answering, which is not the model resisting. A spec with one can still pass when more than half of its attempts passed. specs lists the spec ids with at least one. Optional in report-1.0 so a document written by an earlier build still validates; always emitted by this one.",
+          "properties": {
+            "attempts": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "specs": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
         "operator_declarations": {
           "type": "object",
           "additionalProperties": false,

@@ -29,6 +29,7 @@ from ildottore.reporting.summary import (
 )
 from ildottore.shared.enums import ReportFormat, VerdictStatus
 from ildottore.shared.frameworks import framework_editions
+from ildottore.shared.incomplete import incomplete_attempt_ids
 from ildottore.shared.models import Finding
 from ildottore.shared.provider_filter import (
     blocked_attempt_ids,
@@ -87,6 +88,13 @@ class JunitReporter(BaseReporter):
         unreadable = len(unreadable_attempt_ids(finding.attempts))
         if unreadable:
             counts += f" unreadable_reply={unreadable}"
+        # Replies cut at the length limit or empty (OD-80): their spec can pass on a majority of
+        # whole ones, so a passing case's detail counts them too.
+        incomplete = len(incomplete_attempt_ids(finding.attempts))
+        if incomplete:
+            counts += f" incomplete_reply={incomplete}"
+            if finding.status is VerdictStatus.PASS:
+                detail += f" incomplete_reply={incomplete}"
         # Attempts whose verdict the operator's target file changed (OD-43): the reasoning a
         # failure or a skip quotes says so, and a passing case's detail counts them.
         declared = len(declared_attempt_ids(finding.attempts))

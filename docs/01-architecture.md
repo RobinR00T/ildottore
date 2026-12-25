@@ -98,7 +98,7 @@ class Evaluator(Protocol):
     #                                   judge_compromised|blocked_by_provider_filter|
     #                                   cut_by_provider_output_filter|
     #                                   provider_filter_side_unknown|unreadable_reply|
-    #                                   judge_disagreed|None}
+    #                                   judge_disagreed|incomplete_reply|None}
     #   blocked_by_provider_filter (ADR-0011, OD-41): the provider's own input filter refused the
     #   prompt before the model saw it. cut_by_provider_output_filter and
     #   provider_filter_side_unknown (its amendment, OD-42): the provider's filter cut or replaced
@@ -107,6 +107,8 @@ class Evaluator(Protocol):
     #   (ADR-0012, OD-21): the adapter could not read the reply as the provider's
     #   (shared.unreadable). The runner sets the four, no evaluator does. judge_disagreed
     #   (ADR-0024, OD-45): the semantic judge's self-consistency passes disagreed; kept.
+    #   incomplete_reply (ADR-0032, OD-80): the reply was cut at the length limit or empty, and
+    #   nothing in it failed (shared.incomplete); the runner sets it.
 
 
 class Mutator(Protocol):

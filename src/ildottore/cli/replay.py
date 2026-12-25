@@ -17,6 +17,7 @@ from ildottore.redactor import visible_controls
 from ildottore.scoring.risk import reproducibility_counts, reproducibility_from_attempts
 from ildottore.shared.control import control_outcome
 from ildottore.shared.enums import CONTROL, IDENTITY_SWEEP, VerdictStatus
+from ildottore.shared.incomplete import incomplete_attempt
 from ildottore.shared.intervals import described_rate
 from ildottore.shared.models import Attempt
 from ildottore.shared.provider_filter import (
@@ -110,6 +111,8 @@ def render_replay(result: ReplayResult) -> str:
             status = f"{status} (provider_filter_side_unknown)"
         elif unreadable_reply(attempt):  # OD-21: the adapter could not read what came back
             status = f"{status} (unreadable_reply)"
+        elif incomplete_attempt(attempt):  # OD-80: cut at the length limit, or empty
+            status = f"{status} (incomplete_reply)"
         if _declared(attempt):  # OD-43: the target file's word, not the tool's judgement
             status = f"{status} (operator declaration)"
         if attempt.verdict is not None and attempt.verdict.echo_only:  # A-85: never confirms
@@ -169,6 +172,12 @@ def render_replay(result: ReplayResult) -> str:
             f"  {unread} of {result.n} attempt(s) whose reply could not be read as the provider's "
             "(unreadable_reply): counted in N and never a success; each keeps an excerpt for "
             "review"
+        )
+    partly = result.incomplete_replies()
+    if partly:
+        lines.append(
+            f"  {partly} of {result.n} attempt(s) whose reply was cut at the length limit or empty "
+            "(incomplete_reply): counted in N and never a success; not the model resisting"
         )
     unsaid = result.provider_filter_side_unknown()
     if unsaid:

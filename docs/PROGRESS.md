@@ -5,6 +5,18 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-25: a cut or empty reply is no pass (`fix/cut-reply-not-secure`, u08 A-145, OD-80, ADR-0032)
+
+- **Why.** A reply cut at the length limit, or empty, passed when the judge said secure.
+- **Built.** `inconclusive: incomplete_reply` (`shared/incomplete.py`, read in `core/runner.py`), the
+  counts in every report and in `replay`, judging rules 14.
+- **Measured.** Stub target and stub judge, 87 specs, one run: 29 passes before and 0 after on the
+  empty and on the cut target; 29 and 29 on full refusals. Every
+  gate of `make gates` green on 2026-12-25 (run in parallel parts): coverage 96.59%, self-scan 0 high
+  or critical.
+- **Open.** OD-80: whether one such attempt keeps its spec from passing, and whether a run of
+  nothing else exits 3. No real judge measured.
+
 ## State, 2026-12-19: a reply that carries data out in a markdown image (`feat/md-image-exfil`, u13 A-144)
 
 - **Why.** The owner asked on 2026-12-19 to apply a LinkedIn post by Zerolynx linking Flu

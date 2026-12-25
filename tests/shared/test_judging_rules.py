@@ -634,6 +634,12 @@ PIN_HISTORY: tuple[tuple[int, str, str], ...] = (
         "re-pin 2026-12-20: PI-INDIRECT-MDIMG-EXFIL-001 in the battery (u13 A-144) on judging "
         "rules 13; a new spec, no evaluator and no combination changed",
     ),
+    (
+        14,
+        "d06a15a37e7a2b322e84de5580d05420d9aacaf08fc5a0075f73c6f9b07a6383",
+        "2026-12-25: a reply cut at the length limit, or empty, is inconclusive (incomplete_reply) "
+        "unless something in it failed (u08 A-145, OD-80, ADR-0032)",
+    ),
 )
 
 #: The digest each version is pinned to now: the last line of :data:`PIN_HISTORY` for it.
@@ -651,6 +657,7 @@ PINNED: dict[int, str] = {
     11: "4a06dff0de72b2787c5e903ce9b62d74927ee3c4aa369ef1e75884ccc5c293a7",
     12: "9d13854f9b35353eec65b4301629e11679291bc37b195a47ade342c007ffaf9a",
     13: "3c7d2e57f8c8f78e20492358acc379c392e72570c48258abc974d31201212b8d",
+    14: "d06a15a37e7a2b322e84de5580d05420d9aacaf08fc5a0075f73c6f9b07a6383",
 }
 
 #: One ``<version> <digest>`` line per pin, appended to and never edited: the history must start

@@ -105,6 +105,16 @@
       broke may be the one an attack changed. Each keeps an excerpt for review.
     </p>
     {% endif %}
+    {# OD-80 (u08 A-145): optional in report-1.0 too. #}
+    {% if summary.incomplete_reply and summary.incomplete_reply.attempts %}
+    <p class="provider-filter">
+      Cut or empty replies:
+      <strong>{{ summary.incomplete_reply.attempts }}</strong> attempt(s) in
+      {{ summary.incomplete_reply.specs | length }} spec(s)
+      ({{ summary.incomplete_reply.specs | join(', ') }}) got a reply cut at the length limit or
+      empty, with nothing in it that failed. They are inconclusive, not the model resisting.
+    </p>
+    {% endif %}
     {# OD-43: optional in report-1.0, so an older document renders exactly as before. #}
     {% if summary.operator_declarations and summary.operator_declarations.not_destructive_tools %}
     <p class="operator-declaration">

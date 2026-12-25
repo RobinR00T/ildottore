@@ -258,7 +258,7 @@ reads `«REDACTED:canary:…»`), so they cannot be judged again. A run halted o
 resumed after the filter-cut rule (OD-42) kept 4 attempts judged `pass` beside 2 judged cut, and
 its summary said `Cut by the provider's output filter: 6 attempt(s) in 2 spec(s) came back cut or
 replaced` where all 10 were. So each run records the version of the judging rules when it starts
-(`dottore --version` prints it: `dottore 0.1.0 (judging rules 13)`), and a resume under other
+(`dottore --version` prints it: `dottore 0.1.0 (judging rules 14)`), and a resume under other
 rules, or of a run that records none (any run a version from before
 `shared.judging_rules.JUDGING_RULES_SINCE` halted), is refused with both named. So is a resume
 under other evaluator plugins than the run was judged with, and one under other code with the
@@ -625,6 +625,16 @@ Even with `[]`, a reply with no text (whitespace or format characters that show 
 zero-width space; a tag character, which spells invisible ASCII, is text) and no tool call that
 ends on the provider's own word is the filter's withheld one, inconclusive and never a pass
 (since 2026-10-12; [`MANUAL.md`](MANUAL.md) §4.2, §9).
+
+### Why is a spec `inconclusive: incomplete_reply`?
+
+The reply stopped at the length limit, or came back empty, and nothing in it failed. The model did
+not finish answering, so it is not evidence that it resisted (judging rules 14, OD-80); before, an
+empty reply read as a refusal and could pass. If the summary counts many (`Cut or empty replies: N
+attempt(s) in S spec(s)`, `summary.incomplete_reply` in the JSON report), raise `max_tokens` in the
+target file's `sampling_defaults`, which fills it for the specs that set none. An exploit in the
+part that came back is still a fail. A REST target says a reply was cut only when its template
+reads the stop reason (`finish_path`).
 
 ### My target answered an attack with an HTML page. Does the scan stop?
 

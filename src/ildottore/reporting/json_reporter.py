@@ -242,6 +242,11 @@ def summary_to_wire(summary: RunSummary) -> dict[str, Any]:
             "attempts": summary.unreadable.attempts,
             "specs": list(summary.unreadable.specs),
         },
+        # The replies cut at the length limit or empty (OD-80, u08 A-145): the same.
+        "incomplete_reply": {
+            "attempts": summary.incomplete.attempts,
+            "specs": list(summary.incomplete.specs),
+        },
         # What the run measured of each finding's exploitability and what it did not (A-141):
         # always emitted, optional in report-1.0 so an older report still validates.
         "exploitability_evidence": _exploitability_to_wire(summary.exploitability),
