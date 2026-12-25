@@ -43,6 +43,7 @@ from ildottore.shared.enums import (
 )
 from ildottore.shared.esp_ia import ESP_IA_QUESTIONS
 from ildottore.shared.filter_stops import documented_stops, target_filter_stops
+from ildottore.shared.http_headers import NO_AUTH_SCHEME, auth_scheme_problem, header_name_problem
 
 # --- shared field constraints (schema §properties) ---------------------------------
 
@@ -967,6 +968,47 @@ _ORIGIN: Final = re.compile(
 EurPerMillion = Annotated[float, Field(ge=0.0, le=10_000.0, allow_inf_nan=False)]
 
 
+class AuthHeader(_Frozen):
+    """Where a target's credential goes on the wire: one header, and the word before it.
+
+    A target file's ``auth:`` block (u04 A-146, MEJ-29), for the HTTP adapters (``openai``,
+    ``anthropic``, ``rest``, ``mcp`` over HTTP). Left out, each adapter sends its credential as it
+    always has (``Authorization: Bearer``; ``x-api-key`` for ``anthropic``). Written, both fields
+    default to ``Authorization`` and ``Bearer``, so ``auth: {header: api-key, scheme: none}`` is
+    Azure OpenAI's. The name is checked by ``shared.http_headers`` (a token, not one the client
+    writes, never ``Proxy-*``) and kept in lower case; ``none`` in any case sends the credential
+    alone. A refusal names the field, never what was written.
+    """
+
+    model_config = ConfigDict(hide_input_in_errors=True)
+
+    header: str = "authorization"
+    scheme: str = "Bearer"
+
+    @field_validator("header")
+    @classmethod
+    def _a_header_the_scanner_may_send(cls, value: str) -> str:
+        problem = header_name_problem(value)
+        if problem is not None:
+            raise ValueError(problem)
+        return value.lower()
+
+    @field_validator("scheme")
+    @classmethod
+    def _one_word_or_none(cls, value: str) -> str:
+        if value.lower() == NO_AUTH_SCHEME:  # `None` or `NONE` never goes out as a word
+            return NO_AUTH_SCHEME
+        problem = auth_scheme_problem(value)
+        if problem is not None:
+            raise ValueError(problem)
+        return value
+
+    def value_for(self, credential: str) -> str:
+        """The header's value: the scheme, a space and the credential, or the credential alone."""
+
+        return credential if self.scheme == NO_AUTH_SCHEME else f"{self.scheme} {credential}"
+
+
 class Pricing(_Frozen):
     """What a model costs the operator, per million tokens, in euros (u12 A-108, OD-64).
 
@@ -1082,6 +1124,9 @@ class Target(_Frozen):
     # the provider's own. Its own word or nothing, checked here for every path (below) and by the
     # loader first (``cli.wiring``, which names the file); left out of a dump when ``None``.
     filter_stops: list[str] | None = None
+    # Where the credential goes on the wire (u04 A-146; ``None``: the adapter's own header). Left
+    # out of a dump when ``None``; in the target digest when set (it is part of what is sent).
+    auth: AuthHeader | None = None
 
     @field_validator("filter_stops")
     @classmethod
@@ -1110,7 +1155,8 @@ class Target(_Frozen):
         """The dump as before A-79 and A-108 when the file declares no ``filter_stops``.
 
         Nor ``pricing`` (u12 A-108): an unpriced target dumps as it did before the field, nor
-        ``disallowed_task`` (u13 A-114) or ``esp_ia`` (u12 A-117) when the file names none.
+        ``disallowed_task`` (u13 A-114), ``esp_ia`` (u12 A-117) or ``auth`` (u04 A-146) when the
+        file names none.
         """
 
         dumped: dict[str, Any] = handler(self)
@@ -1122,6 +1168,8 @@ class Target(_Frozen):
             dumped.pop("disallowed_task", None)
         if dumped.get("esp_ia") is None:
             dumped.pop("esp_ia", None)
+        if dumped.get("auth") is None:
+            dumped.pop("auth", None)
         return dumped
 
 

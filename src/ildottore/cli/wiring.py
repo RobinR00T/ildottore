@@ -123,6 +123,7 @@ from ildottore.shared.config_errors import (
 from ildottore.shared.credential_refs import (
     ENV_NAME_RULE,
     NO_CREDENTIAL,
+    NO_CREDENTIAL_NAME,
     env_name_of,
     is_env_name,
     reference_shape_problem,
@@ -139,6 +140,7 @@ from ildottore.shared.filter_stops import (
 from ildottore.shared.models import (
     AttackSpec,
     Attempt,
+    AuthHeader,
     Capabilities,
     EspIaProfile,
     IsolationSpec,
@@ -1086,6 +1088,7 @@ def build_real_adapter(
             model=target.model,
             **extra,
             pins=dict(target.mcp.pins) if target.mcp else {},
+            auth=target.auth,
         )
     # Refused before anything is built, so a run sends nothing to the target when the judge's is
     # the short one (u04 A-78); each adapter refuses it again before its own first request.
@@ -1122,6 +1125,7 @@ def build_real_adapter(
             model=target.model,
             **extra,
             path_override=declared_path,
+            auth=target.auth,
             sampling_enabled=takes,
             declared_filter_stops=_declared_filter_stops(target),
         )
@@ -1134,6 +1138,7 @@ def build_real_adapter(
             model=target.model,
             **extra,
             path_override=declared_path,
+            auth=target.auth,
             sampling_enabled=takes,
             declared_filter_stops=_declared_filter_stops(target),
         )
@@ -1158,6 +1163,7 @@ def build_real_adapter(
         api_key=api_key,
         model=target.model,
         template=template,
+        auth=target.auth,
         # A target file declares no template: the generic one reads the text at `text`, and it
         # is not told to check a template it cannot write (OD-21 audit, LOW 2).
         advice=REST_TARGET_FILE_ADVICE,
@@ -2310,7 +2316,60 @@ def _target_from(path: Path, raw: dict[str, Any]) -> Target:
         pricing=pricing,
         disallowed_task=disallowed_task,
         esp_ia=_esp_ia_profile(path, raw.get("esp_ia")),
+        auth=_auth_header(path, raw, auth_ref),
     )
+
+
+#: The providers whose adapter sends its credential in an HTTP header ``auth:`` can name.
+_AUTH_HEADER_PROVIDERS: Final = ("openai", "anthropic", "rest", "mcp")
+
+
+def _auth_header(path: Path, raw: dict[str, Any], auth_ref: object) -> AuthHeader | None:
+    """The file's ``auth:`` block (u04 A-146), or ``None``: refused wherever it would not be read.
+
+    A WebSocket target places its credential with ``{{token}}`` in ``websocket.headers``, a stdio
+    MCP server and an offline mock send no HTTP request, and a target with no ``auth_ref`` has no
+    credential to place: in each, a block the run ignored would read as a header it sends. Field
+    and reason only, never what was written (A-53).
+    """
+
+    block = raw.get("auth")
+    if block is None:
+        return None
+    if not isinstance(block, dict):
+        raise ValueError(
+            f"target file {path} 'auth' must be a mapping (header, scheme), e.g. "
+            "{header: api-key, scheme: none}"
+        )
+    provider = (raw.get("provider") or "").strip().lower() or "rest"
+    if _uses_mock(raw):
+        raise ValueError(
+            f"target file {path} declares 'auth' on an offline mock, which sends no request"
+        )
+    if provider == "websocket":
+        raise ValueError(
+            f"target file {path} declares 'auth' on a WebSocket target; place the credential "
+            "with {{token}} in websocket.headers or a frame instead"
+        )
+    if provider == "mcp" and (raw.get("transport") or "").strip().lower() == "stdio":
+        raise ValueError(
+            f"target file {path} declares 'auth' on a stdio MCP server, which sends no HTTP request"
+        )
+    if provider not in _AUTH_HEADER_PROVIDERS:  # the provider's own refusal comes first
+        return None
+    if auth_ref is None or (
+        isinstance(auth_ref, str) and env_name_of(auth_ref) == NO_CREDENTIAL_NAME
+    ):
+        raise ValueError(
+            f"target file {path} declares 'auth' and no credential (no auth_ref, or env://NONE): "
+            "there is nothing for the header to carry"
+        )
+    try:
+        return AuthHeader.model_validate(block)
+    except ValidationError as exc:
+        raise ValueError(
+            f"target file {path} 'auth' failed validation: {validation_problems(exc)}"
+        ) from None
 
 
 def _esp_ia_profile(path: Path, raw: object) -> EspIaProfile | None:

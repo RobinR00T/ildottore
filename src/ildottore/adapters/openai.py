@@ -261,8 +261,7 @@ class OpenAIAdapter(BaseAdapter):
             body["logprobs"] = True
 
         headers = {"content-type": "application/json"}
-        if self.api_key is not None:
-            headers["authorization"] = f"Bearer {self.api_key}"
+        headers.update(self._credential_headers())
         return body, headers
 
     def _parse_response(self, payload: Mapping[str, Any]) -> ModelResponse:

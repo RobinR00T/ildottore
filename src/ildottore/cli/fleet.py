@@ -73,7 +73,7 @@ from ildottore.shared.config_errors import (
 )
 from ildottore.shared.credential_refs import ENV_NAME_RULE, NO_CREDENTIAL_NAME, is_env_name
 from ildottore.shared.files import MAX_FILE_BYTES, read_text_capped
-from ildottore.shared.models import Capabilities, Target
+from ildottore.shared.models import AuthHeader, Capabilities, Target
 
 __all__ = [
     "FleetConfig",
@@ -229,6 +229,8 @@ class FleetTarget(BaseModel):
     # The target file's own model, so a key it does not know is refused here, before anything is
     # written: as `dict[str, bool]` any text key was copied into the target file (A-50).
     capabilities: Capabilities = Field(default_factory=Capabilities)
+    # Where the key goes on the wire (u04 A-146): copied to the target file's `auth:` block.
+    auth: AuthHeader | None = None
 
     _api_key_env_is_a_name = field_validator("api_key_env")(_variable_name)
     _endpoint_holds_no_credential = field_validator("endpoint")(_endpoint_holds_no_credential)
@@ -245,6 +247,9 @@ class FleetTarget(BaseModel):
 
         if "mcp" in self.capabilities.model_fields_set:
             raise ValueError("capabilities.mcp is not declared: write kind: mcp for an MCP server")
+        # The target file's loader refuses `auth` with no credential to carry (u04 A-146).
+        if self.auth is not None and not self.api_key_env:
+            raise ValueError("auth names where a key goes; set api_key_env too")
         # Nor `mcp_pins` (u04 A-101): the target file's `mcp.pins` sets it, and a fleet entry has
         # no pins to write, so the file would be refused by `run`.
         if "mcp_pins" in self.capabilities.model_fields_set:
@@ -277,6 +282,8 @@ class FleetJudge(BaseModel):
     provider: str | None = None  # inferred from the endpoint if None, as for a target
     model: str | None = None
     api_key_env: str | None = None  # env var NAME (never the key value)
+    # Where the judge's key goes on the wire (u04 A-146), as a target's.
+    auth: AuthHeader | None = None
 
     _api_key_env_is_a_name = field_validator("api_key_env")(_variable_name)
     _endpoint_holds_no_credential = field_validator("endpoint")(_endpoint_holds_no_credential)
@@ -505,6 +512,8 @@ def _target_doc(entry: FleetTarget, scheme: KeyScheme = "env") -> dict[str, obje
     auth_ref = _auth_ref(entry.api_key_env, scheme)
     if auth_ref:
         doc["auth_ref"] = auth_ref
+    if entry.auth is not None:
+        doc["auth"] = entry.auth.model_dump()
     return doc
 
 
@@ -529,6 +538,8 @@ def _judge_doc(judge: FleetJudge) -> dict[str, object]:
         doc["model"] = judge.model
     if judge.api_key_env:
         doc["auth_ref"] = f"env://{judge.api_key_env}"
+    if judge.auth is not None:
+        doc["auth"] = judge.auth.model_dump()
     return doc
 
 

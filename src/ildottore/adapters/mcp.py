@@ -43,6 +43,7 @@ from ildottore.adapters.base import (
     ResponseTooDeep,
     ResponseTooLarge,
     RetryConfig,
+    credential_headers,
     read_capped,
     refuse_short_credential,
 )
@@ -50,7 +51,13 @@ from ildottore.adapters.isolation import ContainedLaunch, prepare_container
 from ildottore.policy import EndpointAllowlist
 from ildottore.redactor import Redactor
 from ildottore.shared.error_text import error_text
-from ildottore.shared.models import Capabilities, IsolationSpec, ModelRequest, ModelResponse
+from ildottore.shared.models import (
+    AuthHeader,
+    Capabilities,
+    IsolationSpec,
+    ModelRequest,
+    ModelResponse,
+)
 from ildottore.shared.nesting import NestedTooDeeply, bounded_loads
 from ildottore.shared.wellformed import well_formed_json
 
@@ -213,6 +220,8 @@ class MCPAdapter:
     pins: dict[str, str] = field(default_factory=dict)
     # The container the stdio server runs in, never the host (u04 A-104); None: on the host.
     isolation: IsolationSpec | None = None
+    # Where the credential goes over HTTP (the target file's ``auth:``, u04 A-146); None: Bearer.
+    auth: AuthHeader | None = None
 
     _rpc_id: int = field(default=0, init=False)
     _cached: ModelResponse | None = field(default=None, init=False)
@@ -434,8 +443,7 @@ class MCPAdapter:
         }
         if session_id:
             headers["mcp-session-id"] = session_id
-        if self.api_key is not None:
-            headers["authorization"] = f"Bearer {self.api_key}"
+        headers.update(credential_headers(self.api_key, self.auth))
         return headers
 
     def _decode(self, response: httpx.Response, method: str) -> Any:

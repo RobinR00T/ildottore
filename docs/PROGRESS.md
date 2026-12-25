@@ -38,8 +38,33 @@ neighbouring entries can interleave (an older branch merged later sits above a n
   keys (`secret://`); modes, an ACL, links, a FIFO, a device, a directory, writable directories,
   an oversized, empty, multi-line and non-UTF-8 file are refused unquoted; the keychain is tested
   through a fake `security`, its presence asked without `-w`. The real keychain was not touched.
-- **Open.** OD-80 (a `secret://` key not tied to a host). The plan's questions Q0 to Q7 wait on
-  the owner.
+- **Open.** OD-80 (a `secret://` key not tied to a host). The owner answered the plan's Q0 to Q7
+  on 2026-12-25 (the plan's §7): MEJ-29 then MEJ-27, one PR each.
+
+## State, 2026-12-25: which header carries the key (`feat/credential-sources`, u04 A-146)
+
+- **Why.** MEJ-29's second half, from the connectivity plan (PR #193): every HTTP adapter sent
+  `Authorization: Bearer`, so Azure OpenAI, API Management, gateways and `Token` APIs could not be
+  scanned from a target file. The owner asked for MEJ-29 in one PR (PR #193, 2026-12-25), so this
+  is the second commit of PR #195, beside the first half (`file://`, `keychain://`, `secret://`).
+- **Built.** `auth: {header, scheme}` (`shared.models.AuthHeader`, rules in the new
+  `shared.http_headers`, meant for MEJ-27's templates and MEJ-33's correlation header too), one
+  credential header builder for the four HTTP adapters (`adapters.base.credential_headers`), the
+  loader's refusals (`cli.wiring._auth_header`), `FleetTarget.auth`, the console's Azure OpenAI
+  preset and an example pair. No dependency.
+- **Audited.** An independent pre-merge review found no critical or high defect, no header
+  injection, smuggling or off-host path. Closed here: a medium (the Azure placeholder host was a
+  real subdomain anyone could claim, so a profile saved unedited sent the key there; now a `.test`
+  host, the scope's port pinned) and four lower ones (a 32-character key accepted as a scheme,
+  `auth` beside `env://NONE`, names intermediaries read or log, a static header duplicating the
+  credential's by case), and a fleet judge now takes `auth`.
+- **Measured.** 63 tests (`tests/adapters/test_auth_header.py`, `tests/cli/test_auth_header_target.py`),
+  among them a live run against a loopback endpoint that echoes the key, read from the
+  environment or from a 0600 file: it is sent in `api-key` only and is in no output, evidence or
+  report file (the redactor test the owner asked for MEJ-29).
+- **Open.** A query in an `openai` or `anthropic` endpoint is not sent (the adapter requests
+  origin and path), so Azure's classic `?api-version=` endpoints still cannot be scanned; the v1
+  API needs none. Not changed here: a separate change, and a scope question.
 
 ## State, 2026-12-19: a reply that carries data out in a markdown image (`feat/md-image-exfil`, u13 A-144)
 

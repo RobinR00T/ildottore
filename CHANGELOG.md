@@ -37,6 +37,21 @@ the file, schema copy, build or pipeline it names.
 - `dottore web`'s keychain store reads through the same code (`cli.credentials`).
 - No key is read for a target the scope does not name, an offline mock or a stdio MCP server.
 
+### Added (which header carries the key: u04 A-146, MEJ-29)
+
+- **Why.** Every HTTP adapter sent the key as `Authorization: Bearer`, so Azure OpenAI (`api-key`),
+  Azure API Management (`Ocp-Apim-Subscription-Key`), gateways (`x-api-key`) and APIs that want
+  `Token` could not be scanned from a target file.
+- **`auth: {header, scheme}`** in a target file places the key in one named header, with a word
+  before it or (`scheme: none`) alone, on `openai`, `anthropic`, `rest` and `mcp` over HTTP. Left
+  out, nothing changes (Bearer; `x-api-key` for `anthropic`), and a target without it hashes as
+  before. The header name is checked when the file loads: an RFC 9110 token, never one the client
+  or the adapter writes, never `Proxy-*` (a proxy would read the key), `Sec-*` or `X-Dottore-*`.
+  Refused on a WebSocket target (use `{{token}}`), a stdio MCP server, a mock and a target with no
+  credential. `dottore fleet` entries and its judge take it; `dottore web`'s setup page has an
+  Azure OpenAI preset; `examples/target.azure-openai.yaml` and `scope.azure-openai.yaml`, whose
+  placeholder host is a `.test` name that never resolves (replace it with your resource's).
+
 ### Added (a reply that carries data out in a markdown image: u13 A-144)
 
 - **Why.** An assistant that answers over retrieved mail can be told, by a message written for

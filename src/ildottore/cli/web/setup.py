@@ -40,6 +40,7 @@ from ildottore.cli.wiring import load_target
 from ildottore.policy.scope import load_scope
 from ildottore.shared.credential_refs import NO_CREDENTIAL_NAME, is_env_name
 from ildottore.shared.files import read_text_capped
+from ildottore.shared.models import AuthHeader
 
 __all__ = [
     "PRESETS",
@@ -65,6 +66,8 @@ class Preset:
     endpoint: str
     model: str
     key_env: str
+    #: Where the key goes, when not ``Authorization: Bearer`` (u04 A-146).
+    auth: AuthHeader | None = None
 
 
 PRESETS: Final = {
@@ -81,6 +84,16 @@ PRESETS: Final = {
         "https://api.anthropic.com/v1/messages",
         "claude-haiku-4-5-20251001",
         "ANTHROPIC_API_KEY",
+    ),
+    "azure-openai": Preset(
+        "Azure OpenAI (v1 API, api-key header)",
+        "openai",
+        # A host that never resolves (`.test`): an Azure subdomain anyone can claim would get the
+        # key of a profile saved with the placeholder left in (pre-merge audit, 1).
+        "https://your-resource.openai.azure.example.test/openai/v1/chat/completions",
+        "",
+        "AZURE_OPENAI_API_KEY",
+        AuthHeader(header="api-key", scheme="none"),
     ),
     "ollama": Preset(
         "Ollama (local)",
@@ -132,6 +145,7 @@ def _entry(form: ProfileForm) -> FleetTarget:
             provider=preset.provider,
             model=form.model.strip() or None,
             api_key_env=form.key_env.strip() or None,
+            auth=preset.auth,
         )
     except ValidationError as exc:
         problems = "; ".join(

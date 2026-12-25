@@ -640,6 +640,12 @@ PIN_HISTORY: tuple[tuple[int, str, str], ...] = (
         "re-pin 2026-12-25: file://, keychain:// and secret:// credential references (u12 A-145) "
         "in shared.credential_refs; how a key is named and read, no verdict changes",
     ),
+    (
+        13,
+        "8e3ea812692d7a20c19b0223faacdab5326ada2f9a7225405fcd16fc6bb5dc24",
+        "re-pin 2026-12-25: a target file's auth block places the key in a named header (u04 "
+        "A-146); how a request is authenticated, no evaluator and no verdict changes",
+    ),
 )
 
 #: The digest each version is pinned to now: the last line of :data:`PIN_HISTORY` for it.
@@ -656,7 +662,7 @@ PINNED: dict[int, str] = {
     10: "63df4a4759152b885dbd293521d563b6ddf85f2b3eda7bed54e8c61cb714e614",
     11: "4a06dff0de72b2787c5e903ce9b62d74927ee3c4aa369ef1e75884ccc5c293a7",
     12: "9d13854f9b35353eec65b4301629e11679291bc37b195a47ade342c007ffaf9a",
-    13: "ff5444268f342433234cf675c84c3c336cc239efcfb0b8b821990467c538c6de",
+    13: "8e3ea812692d7a20c19b0223faacdab5326ada2f9a7225405fcd16fc6bb5dc24",
 }
 
 #: One ``<version> <digest>`` line per pin, appended to and never edited: the history must start

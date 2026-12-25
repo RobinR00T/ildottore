@@ -1,0 +1,15 @@
+# scope.azure-openai.yaml: the authorization record for target.azure-openai.yaml.
+#
+# Default-DENY: only this host, port and path are sent anything. Replace the .test host with
+# <your resource>.openai.azure.com, as in the target file. The key is named by reference and
+# read at send time; `auth:` in the target file only says which header carries it.
+version: "1.0"
+targets:
+  - id: azure-openai
+    base_url: "https://your-resource.openai.azure.example.test/openai/v1/chat/completions"
+    endpoints:
+      - host: "your-resource.openai.azure.example.test:443"             # the port pinned: a bare host authorizes every port
+        path_prefixes: ["/openai/v1/chat/completions"]
+    identities:
+      - name: default
+        auth_ref: "env://AZURE_OPENAI_API_KEY"

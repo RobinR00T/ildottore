@@ -575,6 +575,37 @@ sampling_defaults: { temperature: 0.0, top_p: 1.0 }
 
 `id` and `type` are required; the rest are optional but needed for a live scan.
 
+**Which header carries the key: `auth:`** (since 2026-12-25, u04 A-146). Left out, the key goes
+where each adapter always put it: `Authorization: Bearer <key>` for `openai`, `rest` and `mcp`,
+`x-api-key: <key>` for `anthropic`. An endpoint that wants it elsewhere says so:
+
+```yaml
+auth:
+  header: api-key      # default authorization
+  scheme: none         # default Bearer; none sends the key alone
+```
+
+| Endpoint | `auth:` |
+|---|---|
+| Azure OpenAI (v1 API) | `{header: api-key, scheme: none}` (`examples/target.azure-openai.yaml`) |
+| Azure API Management | `{header: Ocp-Apim-Subscription-Key, scheme: none}` |
+| A gateway (Kong, AWS API Gateway, a chatbot of your own) | `{header: x-api-key, scheme: none}` |
+| A Django or Rails API | `{scheme: Token}` |
+| An Anthropic model behind a gateway that wants Bearer | `{}` (both defaults) |
+
+`header` is an RFC 9110 token of up to 64 characters, read in lower case, and never one the HTTP
+client or the adapter writes (`Host`, `Content-Length`, `Transfer-Encoding`, `Content-Type`,
+`Accept`, `Connection` and the like), one intermediaries read or log (`User-Agent`, `Forwarded`,
+`Via`, `X-Forwarded-*`, `X-Real-IP`, `X-HTTP-Method-Override`), a `Proxy-` header (read by a proxy
+such as Burp or Caido, never by the target, so the key would leave the scope's host), `Sec-` or
+`X-Dottore-`. `scheme` is one word of letters, digits, `.`, `_` and `-`, at most 16 characters
+(`Bearer`, `Token`, `Basic` with the value already encoded), or `none` in any case. The block is refused, field and reason only, on a WebSocket target
+(place the key with `{{token}}` in `websocket.headers`), a stdio MCP server, an offline mock and a
+target with no credential (no `auth_ref`, or `env://NONE`), where the run would not read it. It changes only the header: the key
+still goes to the host the scope authorizes, is masked by value in the evidence and every report,
+and is in the target digest when set (a target without it hashes as before). The setup page of
+`dottore web` has an Azure OpenAI preset that writes it.
+
 `filter_stops` (since 2026-10-11, A-79) is for an `openai` or `anthropic` target whose endpoint
 speaks the provider's API and has no OpenAI, Azure OpenAI or Anthropic filter behind it (a local
 server, a gateway in front of a model it hosts itself): `filter_stops: []` reads no HTTP 400, and
@@ -623,7 +654,7 @@ exactly when `C16` is yes. Only `dottore coverage --framework esp_ia --target` a
 broken, never a key the operator wrote (`examples/target.esp-ia.yaml`, Scenario U).
 The file holds these keys and no others: `id`, `type`, `name`, `provider`, `endpoint`, `model`,
 `auth_ref`, `capabilities`, `sampling_defaults`, `transport`, `command`, `seeded_setup`,
-`websocket`, `rest`, `mcp`, `filter_stops`, `pricing`, `disallowed_task`, `esp_ia` and `mock_scenario` (below; `rest.guard` and
+`websocket`, `rest`, `mcp`, `filter_stops`, `pricing`, `disallowed_task`, `esp_ia`, `auth` and `mock_scenario` (below; `rest.guard` and
 `mcp.pins` have their own sections). Any other key is refused before anything is
 sent (exit 3), and so is a `name`, `provider`, `endpoint`, `model`, `auth_ref` or `transport` that
 is not text, on one line that names the file and the key, never the value:
