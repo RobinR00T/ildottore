@@ -51,17 +51,17 @@ from ildottore.adapters.base import (
 from ildottore.adapters.comprehending import ComprehendingMock
 from ildottore.adapters.mock import MockScenario, MockTarget, bare_scenario
 from ildottore.adapters.openai import sent_sampling as openai_sent_sampling
-from ildottore.adapters.websocket import (
-    CONNECTION_PLACEHOLDERS,
-    MESSAGES,
-    PROMPT,
-    RESERVED,
-    RESERVED_HEADERS,
-    TOKEN,
-    placeholders,
-)
+from ildottore.adapters.templates import RESERVED, placeholders
+from ildottore.adapters.websocket import CONNECTION_PLACEHOLDERS, RESERVED_HEADERS
 from ildottore.adapters.websocket import carries_system_prompt as ws_carries_system_prompt
 from ildottore.cli import interrupts
+from ildottore.cli.template_checks import (
+    check_attack_text,
+    check_json,
+    check_used,
+    check_vars,
+    placeholder_names,
+)
 from ildottore.config import SafetyFlags
 from ildottore.core.budgets import BudgetExhausted, BudgetLedger, Spend
 from ildottore.core.execute import default_is_env_error, is_provider_filter_block
@@ -103,8 +103,6 @@ from ildottore.registry import (
     LintError,
     Registry,
     load_paths,
-    non_json_values,
-    non_string_keys,
 )
 from ildottore.registry import (
     Severity as LintSeverity,
@@ -2635,21 +2633,7 @@ def _websocket_spec(
         )
     if not isinstance(raw, dict):
         raise ValueError(f"target file {path} 'websocket' must be a mapping")
-    # Before the model reads it: the templates are free-form JSON below their top level, so a key
-    # YAML built from `on` or `~` went on the wire as "True" or "None" (A-44's walk; second
-    # pre-merge audit), and a date stopped the run when the frame was written, NaN went on the
-    # wire, and half a character raised out of `run` from the target's digest (A-54's walk;
-    # pre-merge audit of PR #87). Keys first, as the spec loader checks them.
-    not_text = non_string_keys({"websocket": raw})
-    if not_text:
-        raise ValueError(
-            f"target file {path} 'websocket' has a key that is not text: {'; '.join(not_text)}"
-        )
-    not_json = non_json_values({"websocket": raw})
-    if not_json:
-        raise ValueError(
-            f"target file {path} 'websocket' holds a value JSON cannot hold: {'; '.join(not_json)}"
-        )
+    check_json(path, "websocket", raw)
     try:
         spec = WebSocketSpec.model_validate(raw)
     except ValidationError as exc:
@@ -2683,18 +2667,7 @@ def _websocket_spec(
             "attempt only by an id the server echoes; leave it true (each conversation gets a "
             "connection of its own; --concurrency sets how many run at once)"
         )
-    if TOKEN in spec.vars:
-        raise ValueError(
-            f"target file {path}: websocket.vars may not name {{{{token}}}}; the credential "
-            "comes from auth_ref only"
-        )
-    in_vars = sorted(placeholders(list(spec.vars.values())))
-    if in_vars:
-        names = _placeholder_names(in_vars)
-        raise ValueError(
-            f"target file {path}: websocket.vars carries {names}; vars are plain values and "
-            "are never rendered, so a placeholder there would go on the wire literally"
-        )
+    check_vars(path, "websocket", spec.vars)
     reserved_headers = sorted(name for name in spec.headers if name.lower() in RESERVED_HEADERS)
     if reserved_headers:
         raise ValueError(
@@ -2705,30 +2678,15 @@ def _websocket_spec(
     connection_only = placeholders([handshake, spec.session.start, spec.headers])
     misplaced = sorted((connection_only & RESERVED) - CONNECTION_PLACEHOLDERS)
     if misplaced:
-        names = _placeholder_names(misplaced)
+        names = placeholder_names(misplaced)
         raise ValueError(
             f"target file {path}: websocket headers, handshake.send and session.start are sent "
             f"before any query, so they may use only {{{{token}}}} and vars, not {names}"
         )
-    used = connection_only | placeholders(spec.message.send)
-    unknown = sorted(used - RESERVED - set(spec.vars))
-    if unknown:
-        names = _placeholder_names(unknown)
-        raise ValueError(
-            f"target file {path}: websocket templates use {names}, which is neither a reserved "
-            "placeholder (token, prompt, system_prompt, messages) nor declared under "
-            "websocket.vars"
-        )
-    if TOKEN in used and auth_ref is None:
-        raise ValueError(
-            f"target file {path}: a websocket template uses {{{{token}}}} and the target "
-            "declares no auth_ref"
-        )
-    if not placeholders(spec.message.send) & {PROMPT, MESSAGES}:
-        raise ValueError(
-            f"target file {path}: websocket.message.send carries neither {{{{prompt}}}} nor "
-            "{{messages}}, so no attack text would reach the target"
-        )
+    check_used(
+        path, "websocket", connection_only | placeholders(spec.message.send), spec.vars, auth_ref
+    )
+    check_attack_text(path, "websocket.message.send", spec.message.send)
     _check_guard(path, spec.guard, "websocket", parts, auth_ref, spec.vars)
     return spec
 
@@ -2791,7 +2749,7 @@ def _check_guard(
             )
             raise ValueError(
                 f"target file {path}: {name}.token.tenant uses "
-                f"{_placeholder_names(unknown)}, {where}"
+                f"{placeholder_names(unknown)}, {where}"
             )
     if guard.max_response_bytes is not None and guard.max_response_bytes > MAX_RESPONSE_BYTES:
         raise ValueError(
@@ -2941,12 +2899,6 @@ def _isolation_spec(
                 "directory; mount the directory the server reads, not one above it"
             )
     return spec
-
-
-def _placeholder_names(names: list[str]) -> str:
-    """``{{a}}, {{b}}``: placeholder names a refusal lists, each cut and at most 20 (A-51)."""
-
-    return listed(names, show=lambda name: cut("{{" + name + "}}"))
 
 
 def load_mock_scenario(path: Path) -> str:
