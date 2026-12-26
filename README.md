@@ -97,6 +97,12 @@ mapping the code checks).
   does not hold), keys can live in the macOS keychain (`--key-store keychain`), and `dottore mcp`
   hands the store to an assistant over MCP, read-only (ADR-0030).
 
+- **The model file, not only the endpoint**: `dottore import-gguf report.json` reads a report of
+  [GGUF Radar](https://github.com/Root0ne/gguf-radar), a separate tool you run on a GGUF file, as
+  evidence in JSON and SARIF: hidden bytes and a tampered chat template are not visible in a reply.
+  A `CLEAN` file is not called safe, and a part nobody read is not a pass (Scenario Y in
+  [`examples/`](examples/), ADR-0033).
+
 ## Quickstart
 
 ```bash

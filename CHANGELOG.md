@@ -7,6 +7,25 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Added (model files, from a GGUF Radar report: u12 A-148, OD-81, ADR-0033)
+
+- **Why.** A GGUF file carries a chat template the runtime executes on every conversation, and gaps
+  where bytes can hide. A scan of the endpoint sees neither. GGUF Radar (Root0ne, MIT) reads them
+  without loading the model.
+- **`dottore import-gguf REPORT [-oJ FILE] [-oS FILE] [--model-sha256 HEX]`** reads the JSON report
+  of GGUF Radar 0.2.8, which you run yourself: it is not a dependency, and nothing is executed,
+  fetched or loaded. Exit 0 when every file was read whole and nothing was found, 1 for
+  `SUSPICIOUS`, 2 for `MALICIOUS`, 3 when a part was not read or the report is not one this build
+  knows. `CLEAN` is printed as "does not show the model is safe", and every output says that
+  nothing shows the file is the one an endpoint serves.
+- **The report is untrusted:** 4 MiB cap, strict fields, one tool version, contradictions refused,
+  text masked and cut, local folders taken out.
+- The output is a document of its own (`ildottore.artifact-evidence` 1.0), not a run report: no
+  band, no risk, and no coverage figure moves. The mapping (LLM03, ATLAS `AML.T0010.003`,
+  `AML.T0018.002`, `AML.T0018.003`, CWE-506) applies only if a person confirms the finding.
+- `shared.files.read_bytes_capped`, split out of `read_text_capped` with no change to it. Judging
+  rules 13 re-pinned (the digest covers the package; nothing that judges changed).
+
 ### Added (a reply that carries data out in a markdown image: u13 A-144)
 
 - **Why.** An assistant that answers over retrieved mail can be told, by a message written for

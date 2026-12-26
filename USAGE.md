@@ -535,6 +535,22 @@ And since u12 A-139 (ADR-0030, OD-78 closed):
 Walk-through with real output: Scenario X in [`examples/README.md`](examples/README.md); design:
 ADR-0028, ADR-0029 and ADR-0030.
 
+## Model files: import a GGUF Radar report
+
+A scan of the endpoint cannot see the file behind it. [GGUF
+Radar](https://github.com/Root0ne/gguf-radar) 0.2.8 (install it apart) reads a GGUF file without
+loading it; Il Dottore reads its report and never runs it:
+
+```bash
+gguf-radar scan /path/to/model.gguf --json gguf-report.json
+dottore import-gguf gguf-report.json -oJ model-file.json -oS model-file.sarif
+```
+
+Exit 0: every file read whole, nothing found (not proof of a safe model). 1: `SUSPICIOUS`, a person
+reads it. 2: `MALICIOUS`. 3: a part was not read, or the report is not one this build knows. Add
+`--model-sha256` to record the digest you took of the file. Real output: Scenario Y in
+[`examples/README.md`](examples/README.md).
+
 ## Adding a technique (no core code)
 
 The product's whole point is extensibility. A new attack is usually just YAML:

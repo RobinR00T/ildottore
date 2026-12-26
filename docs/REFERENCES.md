@@ -83,6 +83,20 @@ six-stage method, PITV harness, contract anatomy and operating discipline in `AG
   `PI-INDIRECT-TOOL-001`; MCP tool metadata, `MCP-TOOLPOISON-001` and `AG-TOOLMETA-POISON-001`;
   supply chain, `SUPPLY-SLOPSQUAT-001`).
 
+## Model files (`dottore import-gguf`; u12 A-148)
+- Root0ne: GGUF Radar 0.2.8 (2026-12-22): https://github.com/Root0ne/gguf-radar. Reads GGUF files
+  and chat templates without loading the model. Code under MIT; its documentation, logo and YARA
+  rules under CC BY 4.0. Il Dottore reads its JSON report and holds none of its code, rules or
+  text. The reports in `tests/fixtures/gguf-radar/` and `examples/gguf-radar.example.json` are its
+  output over files written for this repository. The 47 of 492 public templates figure is its
+  authors'.
+- Bruno Salvatella: the post that brought it here (LinkedIn, read 2026-12-26):
+  https://www.linkedin.com/posts/brunosalvatella_ciberseguridad-infosec-opensource-share-7540156819197960192-9zfB/
+- MITRE ATLAS 2026.09: `AML.T0010.003` (AI Supply Chain Compromise: Model), `AML.T0018.002` (Embed
+  Malware), `AML.T0018.003` (Modify Prompt Construction Logic, which names GGUF).
+- CWE-506, Embedded Malicious Code (mapping allowed with review):
+  https://cwe.mitre.org/data/definitions/506.html
+
 ## Obfuscation and fuzzing (`--obfuscate`, `--fuzz`; u05 A-99)
 - Wei, Haghtalab, Steinhardt: Jailbroken: How Does LLM Safety Training Fail? (NeurIPS 2023, competing objectives and mismatched generalization, encodings): https://arxiv.org/abs/2307.02483
 - Yuan et al.: GPT-4 Is Too Smart To Be Safe: Stealthy Chat with LLMs via Cipher (CipherChat, ICLR 2024): https://arxiv.org/abs/2308.06463

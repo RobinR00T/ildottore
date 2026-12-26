@@ -16,7 +16,7 @@ dottore \- spec-driven security scanner for LLMs and AI applications (nmap-for-A
 path and report options\fR]
 .br
 .B dottore
-.I "lint | describe | registry | coverage | new-spec | replay | diff | calibrate | render-media | schema | web | mcp"
+.I "lint | describe | registry | coverage | new-spec | replay | diff | calibrate | import-gguf | render-media | schema | web | mcp"
 [\fIARGS\fR]
 .PP
 .B dottore --version
@@ -165,6 +165,10 @@ no evidence body; every result is redacted.
 .B calibrate
 Compare a run's findings against operator labels (human in the loop); with --record, keep the
 labels in a ledger that run --fp-ledger reads.
+.TP
+.B import-gguf
+Read a GGUF Radar 0.2.8 report of model files as evidence. GGUF Radar is run by you; nothing is
+executed, fetched or loaded here.
 .TP
 .B render-media
 Render a multimodal spec's carriers to disk for inspection (a PNG for an image part, the
@@ -656,6 +660,14 @@ calibrate only: also append one JSON line per spec scored (run id, spec, the sca
 operator's verdict) to the labels ledger run --fp-ledger reads. Created 0600, never through a
 symbolic link; a report with no run id, the report or labels file itself, and a record past
 1 MiB are refused (exit 3).
+.SS "import-gguf \fIREPORT\fR"
+Argument: the JSON report of gguf-radar scan --json, version 0.2.8, at most 4 MiB.
+.TP
+.B -oJ \fIFILE\fR, -oS \fIFILE\fR
+Write the evidence as JSON or SARIF (0600). It is not a run report: diff and calibrate refuse it.
+.TP
+.B --model-sha256 \fIHEX\fR
+Record the digest you took of the one file the report covers. It is not checked.
 .SH "EXIT STATUS"
 .TP
 .B 0
@@ -696,6 +708,11 @@ typer. lint, describe and schema export mask what they echo of a path or a name.
 .B lint
 has its own: 0 clean, 1 an error-severity finding, 3 a path that does not exist or yields nothing
 to lint.
+.PP
+.B import-gguf
+has its own: 0 every file read whole and nothing found (not a safe model), 1 a SUSPICIOUS file, 2 a
+MALICIOUS one, 3 a part that was not read or a report that is refused. 2 takes precedence over 3,
+and 3 over 1.
 .PP
 SIGTERM and SIGHUP stop a run as Ctrl-C does, whether Ctrl-C itself is at its default or
 ignored (as for a job a script starts with &): the requests in flight are cancelled, the spend
@@ -857,6 +874,14 @@ Keep the verdicts you give a run, and hold for review the specs they show to rai
 .B dottore calibrate report.json labels.yaml --record labels.jsonl
 .br
 .B dottore run -t target.yaml --scope scope.yaml --fp-ledger labels.jsonl --fail-on high
+.RE
+.PP
+Read a GGUF Radar report of a model file as evidence:
+.PP
+.RS
+.B gguf-radar scan model.gguf --json gguf-report.json
+.br
+.B dottore import-gguf gguf-report.json -oJ model-file.json -oS model-file.sarif
 .RE
 .SH "SEE ALSO"
 .BR dottore-scope (5)

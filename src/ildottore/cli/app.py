@@ -24,7 +24,7 @@ import sys
 import traceback
 from collections.abc import Callable, Mapping, Sequence, Set
 from functools import partial
-from itertools import chain
+from itertools import chain, combinations
 from pathlib import Path
 from typing import IO, Annotated, Any, NoReturn
 
@@ -33,7 +33,7 @@ from typer.core import TyperGroup, TyperOption
 
 from ildottore import __version__
 from ildottore.adapters.base import AdapterError
-from ildottore.cli import banner, labels_ledger, wiring
+from ildottore.cli import banner, gguf_evidence, gguf_radar, labels_ledger, wiring
 from ildottore.cli import calibrate as calibrate_mod
 from ildottore.cli import coverage as coverage_mod
 from ildottore.cli import describe as describe_mod
@@ -2359,6 +2359,49 @@ def calibrate(
     if recorded is not None:
         typer.echo(f"recorded: {recorded} label(s) appended to {visible_controls(str(record))}")
     raise typer.Exit(ExitCode.CLEAN)
+
+
+@app.command("import-gguf")
+def import_gguf(
+    report: Annotated[
+        Path, typer.Argument(help="A GGUF Radar 0.2.8 report (gguf-radar scan ... --json FILE).")
+    ],
+    o_json: Annotated[Path | None, typer.Option("-oJ", help="Write the evidence as JSON.")] = None,
+    o_sarif: Annotated[Path | None, typer.Option("-oS", help="Write SARIF.")] = None,
+    model_sha256: Annotated[
+        str | None,
+        typer.Option(
+            "--model-sha256",
+            help="The digest you took of the one file the report covers; recorded, not checked.",
+        ),
+    ] = None,
+) -> None:
+    """Read a GGUF Radar report of model files as evidence. Runs, opens and sends nothing.
+
+    You run GGUF Radar; this reads its JSON. Exit 0 every file read whole, nothing found (not a
+    safe model); 1 SUSPICIOUS, a person has to read it; 2 MALICIOUS; 3 a part was not read, or
+    the report is not one this build knows.
+    """
+
+    try:
+        named = [path for path in (report, o_json, o_sarif) if path is not None]
+        if any(
+            run_mod._folded_path(a) == run_mod._folded_path(b) or run_mod._same_file(a, b)
+            for a, b in combinations(named, 2)
+        ):
+            raise ValueError("the report, -oJ and -oS must be three different files")
+        imported = gguf_radar.load_report(report, model_sha256=model_sha256)
+        for path, render in (
+            (o_json, gguf_evidence.render_json),
+            (o_sarif, gguf_evidence.render_sarif),
+        ):
+            if path is not None:
+                run_mod._write_atomically(path, render(imported).encode("ascii"))
+    except (OSError, ValueError) as exc:
+        typer.echo(f"error: {_masked(exc)}", err=True)
+        raise typer.Exit(ExitCode.ERROR) from exc
+    typer.echo(gguf_evidence.render_text(imported))
+    raise typer.Exit(gguf_evidence.exit_code(imported))
 
 
 # --- schema export ---------------------------------------------------------------

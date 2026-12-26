@@ -1,0 +1,50 @@
+{
+  "tool": "gguf-radar",
+  "version": "0.2.8",
+  "authenticated": false,
+  "targets_scanned": 1,
+  "results": [
+    {
+      "target": "models/not-a-model.gguf",
+      "repo_id": null,
+      "verdict": "ERROR",
+      "files": [
+        {
+          "target": "models/not-a-model.gguf",
+          "source_type": "local",
+          "verdict": "ERROR",
+          "file_size": null,
+          "bytes_inspected": 0,
+          "gguf_version": null,
+          "architecture": "",
+          "alignment": null,
+          "expected_eof": null,
+          "overlay_bytes": 0,
+          "overlay_magic": [],
+          "overlay_entropy": 0.0,
+          "slack_nonzero_bytes": 0,
+          "not_checked": [],
+          "zero_scale_data_blocks": 0,
+          "zero_scale_uncompared_blocks": 0,
+          "flat_quantizer_consistent_blocks": 0,
+          "partly_unused_data_blocks": 0,
+          "dead_block_payloads": 0,
+          "zero_scale_content": [],
+          "zero_scale_tensors": [],
+          "neg_zero_scales": 0,
+          "duplicate_keys": [],
+          "anomalies": [],
+          "template_risk_score": 0,
+          "template_sha256": "",
+          "template_key": "",
+          "template_findings": [],
+          "vocab_findings": [],
+          "error": "Invalid GGUF magic: b'plai'"
+        }
+      ],
+      "files_not_scanned": [],
+      "error": "Invalid GGUF magic: b'plai'",
+      "note": null
+    }
+  ]
+}

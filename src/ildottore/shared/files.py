@@ -21,7 +21,7 @@ from typing import Final
 
 from ildottore.shared.package_data import moved_note
 
-__all__ = ["MAX_FILE_BYTES", "read_failure", "read_text_capped"]
+__all__ = ["MAX_FILE_BYTES", "read_bytes_capped", "read_failure", "read_text_capped"]
 
 #: The most of an operator's file that is read: 1 MiB, the spec loader's ``MAX_YAML_BYTES``. The
 #: largest file shipped that goes through here, the signature corpus, is 8.7 KB; 1 MiB holds about
@@ -45,6 +45,26 @@ def read_failure(what: str, path: str | Path, exc: OSError) -> str:
     return f"cannot read {what} {path}: {exc}{moved}"
 
 
+def read_bytes_capped(path: str | Path, *, cap: int = MAX_FILE_BYTES) -> bytes:
+    """The bytes of ``path``, at most ``cap`` of them, refused as :func:`read_text_capped` says.
+
+    For a caller that records the digest of the very bytes it parsed: reading a file twice could
+    hash one content and parse another, and a pipe can be read only once.
+    """
+
+    with open(path, "rb") as handle:
+        info = os.fstat(handle.fileno())
+        if stat.S_ISREG(info.st_mode) and info.st_size > cap:
+            raise OSError(
+                errno.EFBIG, f"file is {info.st_size:,} bytes, over the {cap:,}-byte cap", str(path)
+            )
+        # Bounded again: a regular file can grow between the size and the read.
+        raw = handle.read(cap + 1)
+    if len(raw) > cap:
+        raise OSError(errno.EFBIG, f"file is over the {cap:,}-byte cap", str(path))
+    return raw
+
+
 def read_text_capped(path: str | Path, *, cap: int = MAX_FILE_BYTES) -> str:
     """The text of ``path`` as ``Path.read_text(encoding="utf-8")`` gives it, at most ``cap`` bytes.
 
@@ -63,16 +83,7 @@ def read_text_capped(path: str | Path, *, cap: int = MAX_FILE_BYTES) -> str:
     ``'utf-8' codec can't decode byte 0xff in position 15`` (clause A-51).
     """
 
-    with open(path, "rb") as handle:
-        info = os.fstat(handle.fileno())
-        if stat.S_ISREG(info.st_mode) and info.st_size > cap:
-            raise OSError(
-                errno.EFBIG, f"file is {info.st_size:,} bytes, over the {cap:,}-byte cap", str(path)
-            )
-        # Bounded again: a regular file can grow between the size and the read.
-        raw = handle.read(cap + 1)
-    if len(raw) > cap:
-        raise OSError(errno.EFBIG, f"file is over the {cap:,}-byte cap", str(path))
+    raw = read_bytes_capped(path, cap=cap)
     with io.TextIOWrapper(io.BytesIO(raw), encoding="utf-8") as text:
         try:
             # One read decodes the whole buffer in one call, so the offset is the file's.

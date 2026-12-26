@@ -2319,6 +2319,25 @@ four read-only tools (`list_runs`, `list_findings`, `run_labels`, `workflow_stat
 no write, no evidence body; results redacted; a line over 1 MiB, a batch or an unknown method
 refused. Tested by `tests/cli/test_web_od78.py` (17 tests).
 
+**A-148 (added 2026-12-26) A GGUF Radar report read as evidence (ADR-0033, OD-81).** `dottore
+import-gguf REPORT [-oJ FILE] [-oS FILE] [--model-sha256 HEX]` reads the JSON of `gguf-radar scan
+--json`, version 0.2.8 only. It starts no process, opens no connection and never opens the model.
+Refused with exit 3 and nothing written: a report over 4 MiB, not UTF-8, nested past 100 levels,
+with a repeated key or `NaN`; another tool or version; an unknown field, value or type; a target
+count that does not match; a verdict milder than the evidence beside it; `INCOMPLETE` with no part
+named; two of the three paths being one file; a digest that is not 64 hex digits, or given for a
+report of more than one file. Exit 2 with a `MALICIOUS` file; else 3 with an `INCOMPLETE` or `ERROR`
+one, or a flagged one with an unread part; else 1 with a `SUSPICIOUS` one; 0 only when all are
+`CLEAN`. A `CLEAN` target with no file is `INCOMPLETE`. The output (`ildottore.artifact-evidence`
+1.0, 0600) holds the tool's version, the report's name, size and SHA-256, each file's verdict and
+its reading, unread parts, observations, and a mapping on flagged files that applies only if a
+person confirms it; it is not a run report, and `diff` and `calibrate` refuse it. In SARIF
+`MALICIOUS` is a `fail` at `error`, `SUSPICIOUS` a `fail` at `warning`, `INCOMPLETE` and `ERROR`
+are `open`, `CLEAN` is `informational`. Report text is masked, its controls written out, cut at 400
+characters, and has no local folder. `shared.files.read_bytes_capped` (u00) is the bounded read
+`read_text_capped` already did, returning the bytes, so what is hashed is what was parsed. Tested by
+`tests/cli/test_import_gguf.py`.
+
 ## §8 Out of scope / forbidden
 - MUST NOT implement attack/mutation/evaluation/scoring/reporting/fingerprint logic (u05-u11,
   u13): only wire and call them. MUST NOT own `cli/lint.py` (u02) or edit any spec YAML.
@@ -2551,3 +2570,8 @@ refused. Tested by `tests/cli/test_web_od78.py` (17 tests).
   an SSH tunnel to share it (documented); the macOS keychain as an optional key store (built); a
   read-only `dottore mcp` over stdio (built). Reversal: drop `cli/web/`, `cli/mcp_serve.py`, the
   `web` and `mcp` commands and `fleet.profile_documents`. Owner: human.
+- **OD-81** (2026-12-26, A-148, ADR-0033): model files, from a GGUF Radar report. Built as the
+  smallest reversible version: import only, one tool version, a document of its own. To decide:
+  whether an unread part outranks `SUSPICIOUS` in the exit code (built: it does); a flag that
+  accepts `INCOMPLETE`; whether a run report may cite the evidence; who follows new versions.
+  Reversal: drop `cli/gguf_radar.py`, `cli/gguf_evidence.py` and the command. Owner: human.

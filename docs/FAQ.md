@@ -741,6 +741,19 @@ what it enables before planning and records it, and a resume under another pack 
 run, which alone is refused. Enable them only when the target's owner has authorized it in
 writing.
 
+### Does it check the model file itself, the GGUF I downloaded?
+
+Not by itself: it tests what an endpoint answers. Run GGUF Radar 0.2.8 on the file and import its
+report with `dottore import-gguf report.json` (Scenario Y in `examples/README.md`). A `CLEAN` file
+is not proof of a safe model, `INCOMPLETE` is not a pass, and nothing in the report shows that the
+file is the one your endpoint serves.
+
+### Why does `import-gguf` refuse my report?
+
+It reads the report of GGUF Radar 0.2.8 only, since the report carries no schema version of its own
+and another release may add a check this build would drop in silence. It also refuses a report that
+was cut, edited so that a verdict is milder than its evidence, or larger than 4 MiB.
+
 ### Where does evidence live, and is it safe to keep?
 
 Under `.dottore/` (evidence store + run SQLite) by default; override with `--evidence-root`
