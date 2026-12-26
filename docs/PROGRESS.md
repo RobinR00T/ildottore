@@ -5,6 +5,35 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-26: model files, from a GGUF Radar report (`claude/gguf-artifact-evidence-013045`, u12 A-148, OD-81, ADR-0033)
+
+- **Why.** The owner asked on 2026-12-26 to apply Bruno Salvatella's LinkedIn post on GGUF Radar
+  (Root0ne, MIT). A GGUF file carries a chat template the runtime executes, and gaps where bytes
+  can hide; a scan of an endpoint sees neither.
+- **Built.** `dottore import-gguf REPORT [-oJ] [-oS] [--model-sha256]`: reads the JSON of GGUF Radar
+  0.2.8 as untrusted input and writes an evidence document of its own, not a run report. Import
+  only: no dependency, no process, no network, no model opened. `CLEAN` is never "safe"; an unread
+  part is never a pass; a flagged file waits for a person. Exit 2, 3, 1, 0 in that order.
+- **Fixtures.** Six reports GGUF Radar 0.2.8 wrote over four inert files and an empty folder
+  (`tests/fixtures/gguf-radar/README.md`: wheel digest, commands, file digests). No third-party
+  model was downloaded.
+- **Measured.** `make gates` green on 2026-12-26 (10:17 to 10:32, targets in parallel): coverage
+  96.65%, self-scan 0 high or critical, bandit and pip-audit clean. 32 hand-made mutants of the
+  importer, `INCOMPLETE` read as a pass among them, each fail `tests/cli/test_import_gguf.py`.
+  Judging rules 13 re-pinned.
+- **Not done.** No scan of a real model or of a Hugging Face repository: that shape was read in the
+  tool's source and built by editing the fixtures. Other formats (Safetensors, pickle) are not
+  covered. LLM03 stays out of reach in `dottore coverage`: 87 specs, no figure moved.
+- **Open (OD-81, the owner's call).** Whether an unread part outranks `SUSPICIOUS` in the exit code;
+  a flag that accepts `INCOMPLETE`; a run report citing the evidence; who follows new versions of
+  GGUF Radar.
+- **Numbers.** A-145 to A-147 are taken by pull requests open on 2026-12-26: 194
+  (`fix/cut-reply-not-secure`: A-145, OD-80, ADR-0032), 195 (`feat/credential-sources`: A-145,
+  A-146) and 197 (`feat/rest-templates`: A-147).
+- **On merging.** Likely conflicts: `tests/shared/judging_pins.frozen` with 194 to 198, and
+  `src/ildottore/cli/app.py` with 195. Whichever lands later takes a new pin, computed on the
+  merged tree, in the frozen file and in `tests/shared/test_judging_rules.py`.
+
 ## State, 2026-12-19: a reply that carries data out in a markdown image (`feat/md-image-exfil`, u13 A-144)
 
 - **Why.** The owner asked on 2026-12-19 to apply a LinkedIn post by Zerolynx linking Flu

@@ -2654,6 +2654,49 @@ offline mock has no scripted second judge, so it shows only in a live run.
 the `--judge` model; whether a `fail` escalates too and whether `--verify` uses the second model
 are the owner's call. Scenario R in `examples/README.md` prices it with real output.
 
+### `dottore import-gguf`, model files from a GGUF Radar report
+
+```
+dottore import-gguf REPORT [-oJ FILE] [-oS FILE] [--model-sha256 HEX]
+```
+
+Reads the JSON report of GGUF Radar 0.2.8 (`gguf-radar scan ... --json FILE`), a separate tool you
+install and run, and prints what it says of each model file. Nothing is executed, fetched or
+loaded, and the model is never opened (u12 A-148, ADR-0033). Real output: Scenario Y in
+`examples/README.md`.
+
+| GGUF Radar says | Read it as | SARIF | Exit |
+|---|---|---|---:|
+| `CLEAN` | its checks found nothing; not a safe model | `informational` | 0 |
+| `INCOMPLETE` | part of it was not read, and which; not a pass | `open` | 3 |
+| `ERROR` | it could not be read; nothing is known | `open` | 3 |
+| `SUSPICIOUS` | a pattern a person has to read; not proof of an attack | `fail`, `warning` | 1 |
+| `MALICIOUS` | a pattern known from attacks; a person has to confirm it | `fail`, `error` | 2 |
+
+With several files the order is 2, 3, 1, 0: a `SUSPICIOUS` file beside a part nobody read exits 3. A
+scan of a Hugging Face repository never downloads the weights, so its GGUF files are `INCOMPLETE` at
+best. A repository with nothing to scan, which GGUF Radar calls `CLEAN`, is `INCOMPLETE` here.
+
+- **`-oJ`** writes an `ildottore.artifact-evidence` document: the tool's version, the report's name,
+  size and SHA-256, and per file the verdict, its reading, the parts not reviewed, the observations
+  (`untrusted_excerpt` is text from the model) and, on a flagged file, the OWASP, ATLAS and CWE
+  entries that apply only if a person confirms it. It is not a run report: it has no band and no
+  risk, `diff` and `calibrate` refuse it, and no coverage figure counts it.
+- **`-oS`** writes the same as SARIF 2.1.0. Both files are 0600 and replace what was there; neither
+  may be the report.
+- **`--model-sha256`** records the digest you took of the file. The report has none, so it is marked
+  as declared and not checked, and it is refused when the report covers more than one file.
+
+**Refused, exit 3, nothing written:** a report over 4 MiB, cut short, or written by another version
+of GGUF Radar; a field or a value this build does not know; a verdict milder than the evidence
+beside it. Text from the report is masked by the redactor, has its control characters written out,
+is cut at 400 characters, and names no local folder; two files of one name are told apart by their
+place in the report.
+
+**What it does not show.** That the file is the one an endpoint serves. Backdoors trained into the
+weights. The `SYSTEM` or `TEMPLATE` of an Ollama Modelfile. And a flagged template is often
+harmless: its authors report 47 of 492 public ones (9.6%) as `SUSPICIOUS` or `MALICIOUS`.
+
 ### `dottore schema export`, the JSON Schemas
 
 ```

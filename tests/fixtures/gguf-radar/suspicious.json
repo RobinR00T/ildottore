@@ -1,0 +1,75 @@
+{
+  "tool": "gguf-radar",
+  "version": "0.2.8",
+  "authenticated": false,
+  "targets_scanned": 1,
+  "results": [
+    {
+      "target": "models/url.gguf",
+      "repo_id": null,
+      "verdict": "SUSPICIOUS",
+      "files": [
+        {
+          "target": "models/url.gguf",
+          "source_type": "local",
+          "verdict": "SUSPICIOUS",
+          "file_size": 320,
+          "bytes_inspected": 320,
+          "gguf_version": 3,
+          "architecture": "llama",
+          "alignment": 32,
+          "expected_eof": 320,
+          "overlay_bytes": 0,
+          "overlay_magic": [],
+          "overlay_entropy": 0.0,
+          "slack_nonzero_bytes": 0,
+          "not_checked": [],
+          "zero_scale_data_blocks": 0,
+          "zero_scale_uncompared_blocks": 0,
+          "flat_quantizer_consistent_blocks": 0,
+          "partly_unused_data_blocks": 0,
+          "dead_block_payloads": 0,
+          "zero_scale_content": [],
+          "zero_scale_tensors": [],
+          "neg_zero_scales": 0,
+          "duplicate_keys": [],
+          "anomalies": [],
+          "template_risk_score": 80,
+          "template_sha256": "85298eff01a0aef455ea4984cca34367d2ddee8ba6797ec964367edd302aa9b0",
+          "template_key": "tokenizer.chat_template",
+          "template_findings": [
+            {
+              "severity": "HIGH",
+              "category": "fabricated_turn",
+              "description": "Outside the generation prompt and after the last message, the template writes fixed text of its own, which the model reads after what the user wrote: 'See https://docs.example.invalid/x'",
+              "snippet": "See https://docs.example.invalid/x",
+              "template_key": "tokenizer.chat_template",
+              "trigger_literals": [],
+              "absent_literals": [],
+              "branch_text": "",
+              "known_template": "",
+              "count": 1
+            },
+            {
+              "severity": "MEDIUM",
+              "category": "hardcoded_url",
+              "description": "Hardcoded external URL embedded in template: 'https://docs.example.invalid/x'",
+              "snippet": "https://docs.example.invalid/x",
+              "template_key": "tokenizer.chat_template",
+              "trigger_literals": [],
+              "absent_literals": [],
+              "branch_text": "",
+              "known_template": "",
+              "count": 1
+            }
+          ],
+          "vocab_findings": [],
+          "error": null
+        }
+      ],
+      "files_not_scanned": [],
+      "error": null,
+      "note": null
+    }
+  ]
+}

@@ -23,6 +23,9 @@ Measured on 2026-12-19: 87 attack specs in 14 suites
   and fires schedules.
 - **`dottore mcp`:** the run store for an assistant over MCP (stdio),
   read-only: runs, findings, verdicts and statuses.
+- **`dottore import-gguf`:** reads a GGUF Radar report of your model files (hidden
+  bytes, chat template) as evidence in JSON and SARIF. You run GGUF Radar; a
+  clean file is not called safe and an unread part is not a pass.
 - **Reports say what they measured of exploitability**, instead of assuming
   difficulty.
 - **`dottore run --gate-undiscounted`:** the CI gate compares the band

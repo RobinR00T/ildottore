@@ -140,6 +140,10 @@ OTHER COMMANDS
                 [--pack DIR] [--esp-ia FILE.md [-t TARGET]]   reproduction packs; an ESP-IA draft
   dottore diff <baseline.json> <current.json>
   dottore calibrate <report.json> <labels.yaml> [--record <ledger>]
+  dottore import-gguf <gguf-radar.json> [-oJ FILE] [-oS FILE] [--model-sha256 HEX]
+                                            model files, from a report you made (u12 A-148);
+                                            exit 0 nothing found, 1 SUSPICIOUS, 2 MALICIOUS,
+                                            3 a part not read or a report refused
   dottore schema export [--name ..]
 ```
 

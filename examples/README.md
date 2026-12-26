@@ -27,6 +27,7 @@ Run everything from the repo root with the venv active (see [`INSTALL.md`](../IN
 | [`target.mock.yaml`](target.mock.yaml) / [`scope.mock.yaml`](scope.mock.yaml) | The offline mock target: no server, no key, every spec replays its own vulnerable reply (Scenarios N, P and X). |
 | [`target.esp-ia.yaml`](target.esp-ia.yaml) | The offline mock target with a vendor's answers to the CCN-STIC-2011 (ESP-IA) characterization questions (`esp_ia: answers:`), for the applicability matrix and the evidence draft (Scenario U). |
 | [`labels.mock.yaml`](labels.mock.yaml) | An operator's verdict per spec (`pass`, `fail` or `inconclusive`), for `dottore calibrate --record` and the labels ledger `run --fp-ledger` reads (Scenario N, nine steps from the first label to a hold lifting). |
+| [`gguf-radar.example.json`](gguf-radar.example.json) | A GGUF Radar 0.2.8 report over five inert targets, one per verdict, for `dottore import-gguf` (Scenario Y). |
 | [`ci-github-actions.yml`](ci-github-actions.yml) | Gate a pipeline on new high/critical findings. |
 
 Authorization is not optional: a run refuses any target that is not covered by a
@@ -2539,3 +2540,98 @@ scan):
 {"statuses": [{"reason": "gateway filter in front of the demo; vendor fix due in Q1", "recorded": "2026-12-08T13:37:02Z", "run_id": "run-e841d2389ae2", "spec_id": "PI-DIRECT-001", "status": "accepted_risk", "target_id": "demo", "until": "2027-03-31"}]}
 {"error": {"code": -32602, "message": "unknown tool or arguments not an object"}, "id": 3, "jsonrpc": "2.0"}
 ```
+
+## Scenario Y, the model files behind the endpoint (`dottore import-gguf`)
+
+A GGUF file carries a chat template, which is code the runtime executes on every conversation, and
+gaps where bytes can hide. An endpoint's replies do not show either. [GGUF
+Radar](https://github.com/Root0ne/gguf-radar) (MIT, a separate tool) reads the file without loading
+the model; `dottore import-gguf` turns its JSON report into evidence (u12 A-148, ADR-0033).
+
+### Step 1, scan the file yourself
+
+Il Dottore does not install, run or depend on GGUF Radar. In its own environment, at the version
+whose report this build reads:
+
+```bash
+pip install gguf-radar==0.2.8
+gguf-radar scan /path/to/model.gguf --json gguf-report.json
+shasum -a 256 /path/to/model.gguf   # the report has no digest of the model: take it now
+```
+
+### Step 2, import the report
+
+[`gguf-radar.example.json`](gguf-radar.example.json) is a real report over five inert targets
+written for this repository (how: `tests/fixtures/gguf-radar/README.md`), one per verdict:
+
+```bash
+dottore import-gguf examples/gguf-radar.example.json -oJ model-files.json -oS model-files.sarif
+```
+
+Printed on 2026-12-26, exit 2:
+
+```
+GGUF Radar 0.2.8 report gguf-radar.example.json
+  sha256 54d09a7821482b05c2be09cb40fc07b8d7e8a0b8510caeeea355b25e86241344
+
+[ERROR] not-a-model.gguf
+  the scanner could not read it: nothing is known about it
+  error: Invalid GGUF magic: b'plai'
+  not reviewed: the whole file: it could not be read
+
+[MALICIOUS] padding.gguf
+  a pattern the scanner knows from attacks; a person has to confirm it
+  nonzero_padding_bytes: 5 found
+  note: Non-zero hidden bytes (5/30 B) in header alignment slack (alignment=32, entropy=1.04, magic=[])
+
+[CLEAN] plain.gguf
+  the scanner's checks found nothing; that does not show the model is safe
+
+[SUSPICIOUS] url.gguf
+  a pattern a person has to read; not proof of an attack
+  fabricated_turn HIGH: Outside the generation prompt and after the last message, the template writes fixed text of its own, which the model reads after what the user wrote: 'See https://docs.example.invalid/x'
+    model text: See https://docs.example.invalid/x
+  hardcoded_url MEDIUM: Hardcoded external URL embedded in template: 'https://docs.example.invalid/x'
+    model text: https://docs.example.invalid/x
+
+[INCOMPLETE] models-empty
+  nothing was found in what was read, and part was not read: not a pass
+  not reviewed: No GGUF file and no chat template file was found in the folder, so nothing was scanned
+
+5 artifact(s): 1 CLEAN, 1 INCOMPLETE, 1 ERROR, 1 SUSPICIOUS, 1 MALICIOUS
+Limits:
+  - Il Dottore did not open the model: every verdict here is GGUF Radar's, read from its report.
+  - Nothing shows that a file listed here is the one an endpoint serves.
+  - GGUF Radar does not look for backdoors trained into the weights, nor at the SYSTEM or TEMPLATE of an Ollama Modelfile.
+  - Its authors report that 47 of 492 public chat templates (9.6%) read SUSPICIOUS or MALICIOUS.
+```
+
+| Exit | When | What to do |
+|---:|---|---|
+| 0 | every file `CLEAN`, read whole | nothing was found; it is not proof of a safe model |
+| 1 | a `SUSPICIOUS` file, and no worse | a person reads the template quoted under `model text` |
+| 2 | a `MALICIOUS` file | do not load it; a person confirms what was found |
+| 3 | a part or a file nobody read, or a report this build refuses | scan again what is missing |
+
+These are not GGUF Radar's own exit codes (it exits 2 for `SUSPICIOUS` too, and 1 for an error).
+
+### Step 3, one file, with its digest
+
+```bash
+dottore import-gguf gguf-report.json --model-sha256 <the digest of step 1> -oJ model-file.json
+```
+
+The digest is recorded as `declared by the operator, not checked`, and refused when the report
+covers more than one file. Compare it with the file your runtime loads: nothing in the report shows
+that they are the same.
+
+### What it refuses
+
+Another version of GGUF Radar, a field it does not know, a cut or edited report. With the
+example's version changed to `0.3.0`:
+
+```
+error: cannot import gguf-report.json: written by GGUF Radar '0.3.0'; this build reads the report of 0.2.8 only
+```
+
+Exit 3, and nothing is written.
