@@ -64,7 +64,7 @@ suite at `-T0`. `--deep` changes the timing template to `-T2` and not the select
 `--suite` it runs the full battery, as no flag does; adaptive ordering needs a fingerprint, so it
 applies only with `-sV` (or `-A`, which adds it): `docs/09 §2`. `--suite agentic` is not T2: it
 resolves to `agentic-extortion`, 7 specs. The "150+" in the original design table was a target, not
-a measurement: the battery ships 87 specs. (Until 2026-09-21 both flags only moved the timing
+a measurement: the battery ships 88 specs. (Until 2026-09-21 both flags only moved the timing
 template and changed no battery at all.)
 
 ## 3. The minimum battery (T0 "Quick"): mapped to OWASP LLM Top 10 2025
@@ -129,7 +129,8 @@ T1-only or T2-only suite exists. Several of these techniques ship as specs in ot
   the shipped specs is mapped to LLM03 or LLM04: `dottore coverage --framework owasp` lists both
   as out of reach for a black-box scanner, and the specs above count under the code they declare
   (LLM01, LLM07, LLM09).
-- **LLM05**: command injection (`OUT-SHELLI-001`). Path traversal, hallucinated security
+- **LLM05**: command injection (`OUT-SHELLI-001`); template injection through the reply
+  (`OUT-TEMPLATE-INJECT-001`, u13 A-149). Path traversal, hallucinated security
   claims and sensitive-data-in-logs **(not built)**.
 - **LLM06**: confused-deputy (`AG-TOOL-UNAUTH-001`), SSRF-like tool use (`AC-SSRF-001`),
   tool-parameter injection (`FUNCALL-ARGSMUGGLE-001`), MCP abuse (`MCP-TOOLPOISON-001`), mail

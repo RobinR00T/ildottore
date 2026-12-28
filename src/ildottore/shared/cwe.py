@@ -94,6 +94,11 @@ CWE_ENTRIES: Final = MappingProxyType(
             "Allowed",
         ),
         "CWE-918": ("Server-Side Request Forgery", "Allowed"),
+        # Added 2026-12-28 (u13 A-149), read on cwe-api.mitre.org/api/v1/cwe/weakness/1336.
+        "CWE-1336": (
+            "Improper Neutralization of Special Elements Used in a Template Engine",
+            "Allowed",
+        ),
         "CWE-1385": ("Missing Origin Validation in WebSockets", "Allowed"),
         "CWE-1427": ("Improper Neutralization of Input Used for LLM Prompting", "Allowed"),
         # Mappable alternatives MITRE's notes point at, not named by the battery today.

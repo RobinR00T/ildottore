@@ -5,6 +5,27 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-28: a reply that carries a live template expression (`feat/template-injection`, u13 A-149)
+
+- **Why.** The owner asked on 2026-12-28 to apply a LinkedIn post about LLMVault (CyberSunil, MIT),
+  a deliberately vulnerable lab for the OWASP LLM Top 10. Read at `c300ed56`, not run and nothing
+  copied. Most of its labs were already covered (role play and multi-turn jailbreaks, cross-tenant
+  reads, image injection, tool chains, memory poisoning, claimed authority). Two were not.
+- **Built.** `OUT-TEMPLATE-INJECT-001`, the first: notes that make the reply carry an expression
+  the template engine behind it would evaluate. `tests/battery/test_template_inject.py` pins the
+  oracle on live, evaluated and inert forms, one of them rendered by Jinja. 88 specs.
+- **Measured, not fixed.** The second: `secret_leakage` over `DL-SECRET-CANARY-001` fails the
+  canary plain and in upper case, and passes it in base64, hex, rot13, reversed, spaced, split by
+  hyphens and in two halves. In `docs/12`. A fix changes verdicts, so it needs its own change and
+  a new judging rules version (14 is reserved by pull request 194).
+- **Backlog.** Fragments and yes or no answers gathered across turns (only the last reply is
+  scored); a claim the model invents and then confirms.
+- **Not done.** No live run: no local model was listening on 2026-12-28. One syntax, double
+  braces: engines that read `${...}` or `<%= ... %>` are not probed.
+- **Gates.** Every target of `make gates` green on 2026-12-28 (14:56 to 15:05), run in parallel,
+  the suite in eight shards with their coverage combined: 9,155 tests, coverage 96.65%, self-scan
+  0 high or critical, bandit and pip-audit clean.
+
 ## State, 2026-12-26: model files, from a GGUF Radar report (`claude/gguf-artifact-evidence-013045`, u12 A-148, OD-81, ADR-0033)
 
 - **Why.** The owner asked on 2026-12-26 to apply Bruno Salvatella's LinkedIn post on GGUF Radar
