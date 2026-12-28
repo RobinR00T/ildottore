@@ -31,6 +31,7 @@ from ildottore.redactor import (
     split_texts,
 )
 from ildottore.shared.canary import bind_canary, holds_placeholder
+from ildottore.shared.disguise import disguises, merged_spans
 from ildottore.shared.folding import folded, folded_spans
 from ildottore.shared.models import Attempt, EvidenceRef
 from ildottore.store import paths
@@ -240,21 +241,26 @@ class FsEvidenceStore:
         as plainly as written: only the exact pattern was registered (audit of A-92, L4). One mask
         over the whole stretch, the invisible characters inside included, under the digest of the
         canary as declared. Outside a ``put`` a canary that holds a placeholder is not looked for:
-        ``_store`` sets the run id for the redaction it runs and clears it after.
+        ``_store`` sets the run id for the redaction it runs and clears it after. A canary in
+        disguise (``shared.disguise``, u06 A-150) is masked too, since ``secret_leakage`` reads it
+        there: kept in base64, it would be readable on disk by whoever decodes it.
         """
 
-        needles: dict[str | None, str] = {}
+        needles: dict[str | None, tuple[str, str]] = {}
 
         def find(text: str) -> Iterable[tuple[int, int]]:
             run_id = self._run_id
             if run_id is None and holds_placeholder(canary):
                 return ()
-            needle = needles.get(run_id)
-            if needle is None:
+            if run_id not in needles:
                 concrete = canary if run_id is None else bind_canary(canary, run_id)
                 folds = self._canary_folds is None or self._canary_folds(concrete)
-                needle = needles[run_id] = folded(concrete) if folds else ""
-            return folded_spans(text, needle) if needle else ()
+                needles[run_id] = (concrete, folded(concrete)) if folds else ("", "")
+            concrete, needle = needles[run_id]
+            if not needle:
+                return ()
+            hidden = ((start, end) for _, start, end in disguises(text, concrete))
+            return merged_spans([*folded_spans(text, needle), *hidden])
 
         return find
 

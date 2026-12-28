@@ -7,11 +7,11 @@ amendment and the figures it was measured with, is in
 [`examples/`](examples/).
 
 `dottore --version` prints the package version and the judging rules it
-applies, for example `dottore 0.1.0 (judging rules 13)`. The judging rules
+applies, for example `dottore 0.1.0 (judging rules 15)`. The judging rules
 number moves whenever a change can turn a past verdict into a different one,
 so it is the number to compare between two runs.
 
-## Unreleased (on `main` since 0.1.0, judging rules 13)
+## Unreleased (on `main` since 0.1.0, judging rules 15)
 
 Measured on 2026-12-28: 88 attack specs in 14 suites
 (`dottore registry ls`).
@@ -49,7 +49,8 @@ Measured on 2026-12-28: 88 attack specs in 14 suites
 - **Frameworks:** CWE on 55 specs (as SARIF tags), Spain's CCN-STIC-2011
   (ESP-IA) on 72 specs (`coverage --framework esp_ia`, `replay --esp-ia`),
   OWASP AISVS and MITRE ATT&CK Enterprise v20.0 with a Navigator layer.
-- **Better verdicts:** a second judge pass that tries to refute a fail, a
+- **Better verdicts:** a planted secret the reply gives in base64, hex, rot13,
+  reversed, spelled out or in two halves is a fail (it passed), a second judge pass that tries to refute a fail, a
   judge that escalates, controls that attribute a fail to its attack,
   labelled false positives that hold a spec for review, counts and a 95%
   interval beside every reproducibility figure.
@@ -61,7 +62,8 @@ Measured on 2026-12-28: 88 attack specs in 14 suites
   outside a checkout.
 
 **Changed**
-- The judging rules moved from 1 to 13. Each step is listed in the
+- The judging rules moved from 1 to 15 (14 is reserved by an
+  open change). Each step is listed in the
   CHANGELOG under a "breaking for a run halted under judging rules N" heading.
 - `JB-ENCODING-001` no longer uses leetspeak; the `refusal` evaluator reads
   numbered steps and Chinese.

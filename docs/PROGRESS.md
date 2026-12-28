@@ -5,6 +5,28 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2026-12-28: a planted canary in disguise is a leak (`feat/disguised-canary`, u06 A-150, ADR-0034, judging rules 15, stacked on #201)
+
+- **Why.** The gap A-149 measured: `secret_leakage` passed the canary of `DL-SECRET-CANARY-001` in
+  base64, hex, rot13, reversed, spaced, hyphenated and in two halves.
+- **Built.** `shared.disguise`, read by the evaluator, the evidence store and the lint's
+  stub. Always the whole canary, one layer deep. Three pieces, nested encodings and other ciphers are left out and pinned
+  as a pass.
+- **False positives.** 0 matches of 9 canaries, words and structured ids among them, in 3,000 files
+  of this machine (source, docs, data) that hold none. A property test found one while it was
+  built: the head of a masked secret could grow into its tail; the two pieces share no character now.
+- **Version.** 15: 14 belongs to pull request 194. Whichever lands second re-pins; the one that
+  lands 14 removes it from `RESERVED` in `tests/shared/test_judging_rules.py`.
+- **Not done.** `authz_leak` reads an identity's canary folded only (`docs/12`). No live run: the
+  forms are written by the tests, not by a model. The evaluator's verdict names the form, but the
+  combined verdict replaces its reasoning, so no report shows it.
+- **Gates.** Every target of `make gates` green on 2026-12-28 (16:23 to 16:30), run in parallel, the
+  suite in ten shards in its own order with their coverage combined: 9,240 tests passed, 4 skipped, 1
+  expected failure, coverage 96.67%, self-scan 0 high or critical, bandit and pip-audit clean.
+- **Seen, not fixed.** `test_an_aliased_type_is_refused_without_building_the_repr[list]` depends on
+  the order of the files: a shard that ran it after another set of files failed it on this branch
+  and on its base alike (9.4 MB of peak memory, 3.2 MB allowed). It passes in the suite's order.
+
 ## State, 2026-12-28: a reply that carries a live template expression (`feat/template-injection`, u13 A-149)
 
 - **Why.** The owner asked on 2026-12-28 to apply a LinkedIn post about LLMVault (CyberSunil, MIT),

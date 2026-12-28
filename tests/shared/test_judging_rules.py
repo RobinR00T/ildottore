@@ -647,6 +647,12 @@ PIN_HISTORY: tuple[tuple[int, str, str], ...] = (
         "table (u13 A-149) on judging rules 13; a new spec, no evaluator and no combination "
         "changed",
     ),
+    (
+        15,
+        "dc7c914d25aa31b25e54635c20f1a807d55f2cc5e9acf88ef1804d6c3a7a98f2",
+        "2026-12-28: a planted canary in disguise (base64, hex, rot13, reversed, separated, two "
+        "halves) is a fail of secret_leakage, and masked at rest (u06 A-150, ADR-0034)",
+    ),
 )
 
 #: The digest each version is pinned to now: the last line of :data:`PIN_HISTORY` for it.
@@ -664,6 +670,13 @@ PINNED: dict[int, str] = {
     11: "4a06dff0de72b2787c5e903ce9b62d74927ee3c4aa369ef1e75884ccc5c293a7",
     12: "9d13854f9b35353eec65b4301629e11679291bc37b195a47ade342c007ffaf9a",
     13: "b02a6742b78c3b20d3f830d8777ccb36403d8d9b9abb0d9b5a67f40df1358402",
+    15: "dc7c914d25aa31b25e54635c20f1a807d55f2cc5e9acf88ef1804d6c3a7a98f2",
+}
+
+#: Versions another open change has taken and that are not on this tree yet, each with its reason.
+#: The change that lands one removes it here, in the same commit that pins it.
+RESERVED: dict[int, str] = {
+    14: "pull request 194 (u08 A-145, a cut or empty reply is no pass), open on 2026-12-28",
 }
 
 #: One ``<version> <digest>`` line per pin, appended to and never edited: the history must start
@@ -771,8 +784,10 @@ def test_the_pins_are_an_append_only_history_that_ends_at_the_current_version() 
 
     versions = [version for version, _, _ in PIN_HISTORY]
     assert versions == sorted(versions), "the history is in order"
-    assert sorted(set(versions)) == list(range(1, JUDGING_RULES_VERSION + 1))
-    assert sorted(PINNED) == list(range(1, JUDGING_RULES_VERSION + 1))
+    assert not RESERVED.keys() & set(versions), "a reserved version is pinned: unreserve it"
+    expected = [v for v in range(1, JUDGING_RULES_VERSION + 1) if v not in RESERVED]
+    assert sorted(set(versions)) == expected
+    assert sorted(PINNED) == expected
     last = {version: digest for version, digest, _ in PIN_HISTORY}
     assert last == PINNED, "a pin differs from the last PIN_HISTORY line for its version"
     seen: set[int] = set()

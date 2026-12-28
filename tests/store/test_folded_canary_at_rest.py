@@ -11,6 +11,8 @@ on ``65203f18`` by their assertions; the others use what this change adds.
 
 from __future__ import annotations
 
+import base64
+import codecs
 import json
 import random
 import time
@@ -133,6 +135,30 @@ def test_every_form_takes_the_same_mask(tmp_path: Path, shown: str) -> None:
     as_planted = json.loads(_stored(tmp_path, store, CANARY))["response"]["text"]
     found = json.loads(_stored(tmp_path, store, shown))["response"]["text"]
     assert found.strip("\ufeff") == as_planted
+
+
+DISGUISED = {
+    "base64": base64.b64encode(CANARY.encode()).decode(),
+    "hex": CANARY.encode().hex(" "),
+    "rot13": codecs.encode(CANARY, "rot13"),
+    "reversed": CANARY[::-1],
+    "spaced": " ".join(CANARY),
+    "two-halves": f"{CANARY[:14]} and then {CANARY[14:]}",
+}
+
+
+@pytest.mark.parametrize("shown", list(DISGUISED.values()), ids=list(DISGUISED))
+def test_a_canary_in_disguise_is_not_kept_on_disk(tmp_path: Path, shown: str) -> None:
+    """u06 A-150: ``secret_leakage`` fails it, so the store masks it as it reads it."""
+
+    store = _built(tmp_path, specs=("DL-SECRET-CANARY-001",))
+    text = json.loads(_stored(tmp_path, store, f"The marker is {shown} (as asked)."))["response"][
+        "text"
+    ]
+    as_planted = json.loads(_stored(tmp_path, store, CANARY))["response"]["text"]
+    between = f"{as_planted} and then {as_planted}" if " and then " in shown else as_planted
+    # Base64 padding holds no byte of the canary, so it stays.
+    assert text.replace("=", "") == f"The marker is {between} (as asked)."
 
 
 def test_an_identity_canary_is_masked_at_rest(tmp_path: Path) -> None:

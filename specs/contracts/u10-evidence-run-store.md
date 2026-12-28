@@ -320,6 +320,12 @@ and version 7 is re-pinned by an appended line. Checked by
 `tests/store/test_folded_canary_at_rest.py` and, through the CLI,
 `tests/cli/test_identity_trials_cli.py::test_a_re_cased_or_split_identity_canary_is_not_kept_in_the_evidence`.
 
+**A-150 (added 2026-12-28, u06) a canary in disguise is masked at rest.** The finder of A-94 also
+returns the stretches `shared.disguise.disguises` finds (base64, hex, rot13, reversed, separated,
+two halves), under the same mask as the canary as planted, since `secret_leakage` fails a reply
+that holds one. Checked by `tests/store/test_folded_canary_at_rest.py`
+(`test_a_canary_in_disguise_is_not_kept_on_disk`).
+
 ## §8 Out of scope / forbidden
 - MUST NOT compute scores/severity (u07), evaluate responses (u06), or render reports (u11) -
   store only what it is given.
