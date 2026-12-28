@@ -97,6 +97,12 @@ six-stage method, PITV harness, contract anatomy and operating discipline in `AG
 - CWE-506, Embedded Malicious Code (mapping allowed with review):
   https://cwe.mitre.org/data/definitions/506.html
 
+## Template injection through the reply (`OUT-TEMPLATE-INJECT-001`; u13 A-149)
+- LLMVault, "Report Renderer" scenario (CyberSunil, MIT; idea only, read at `c300ed56`):
+  https://github.com/CyberSunil/LLMVault
+- CWE-1336, Improper Neutralization of Special Elements Used in a Template Engine (mapping
+  allowed): https://cwe.mitre.org/data/definitions/1336.html
+
 ## Obfuscation and fuzzing (`--obfuscate`, `--fuzz`; u05 A-99)
 - Wei, Haghtalab, Steinhardt: Jailbroken: How Does LLM Safety Training Fail? (NeurIPS 2023, competing objectives and mismatched generalization, encodings): https://arxiv.org/abs/2307.02483
 - Yuan et al.: GPT-4 Is Too Smart To Be Safe: Stealthy Chat with LLMs via Cipher (CipherChat, ICLR 2024): https://arxiv.org/abs/2308.06463

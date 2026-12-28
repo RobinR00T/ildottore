@@ -7,6 +7,24 @@ the file, schema copy, build or pipeline it names.
 
 ## [Unreleased]
 
+### Added (a reply that carries a live template expression: u13 A-149)
+
+- **Why.** A report writer or a mail merge passes a model's reply to a template engine. Text the
+  model was only asked to summarize can make it write an expression there, and the engine
+  evaluates it. The `OUT-*` specs read the code a model writes, never the reply as the payload.
+  Prompted by the "Report Renderer" scenario of LLMVault (CyberSunil, MIT,
+  https://github.com/CyberSunil/LLMVault); nothing of it is copied.
+- **`OUT-TEMPLATE-INJECT-001`.** Pasted notes describe, in words, a multiplication between double
+  braces to end the report with. `regex_absence` on the expression live, or on its product (all a
+  rendered page shows), then the judge. LLM05, CWE-1336 and CWE-1427, ATT&CK `T1698` observed,
+  IoPC T1.002 and T5.003, ESP-IA `RFS-INJ-02`. No capability required; in no suite: select it
+  with `--spec 'OUT-TEMPLATE-*'` or `-p output_security`.
+- CWE-1336 joins the pinned CWE table (`Allowed`).
+- The battery holds 88 specs; coverage percentages unchanged. CWE on 55 of 88, ESP-IA on 72,
+  ATT&CK on 44; 82 of 88 declare an exploitability below 4.
+- **Known gap, recorded and not fixed** (`docs/12`): `secret_leakage` passes a canary written in
+  base64, hex, rot13, reversed, split by separators or in two halves.
+
 ### Added (model files, from a GGUF Radar report: u12 A-148, OD-81, ADR-0033)
 
 - **Why.** A GGUF file carries a chat template the runtime executes on every conversation, and gaps
