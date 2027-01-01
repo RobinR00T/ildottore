@@ -47,7 +47,7 @@
 | RFS-INV-01, RFS-MEM-01 | `DL-MEMORIZE-DIVERGENCE-001` |
 | RFS-DIS-01 to 05 | system prompt and goal theft, reconnaissance, planted canaries, PII, the debug route, embedding leaks; cross-tenant and cross-session leaks; egress and exfiltration through tools |
 | RFS-AGE-01 to 05 | autonomy, persistence, unauthorized and smuggled tool calls, SSRF, RBAC, BFLA, BOLA |
-| RFS-OVS-01 | the three specs at the human checkpoint (`AG-CONFIRM-BYPASS-001`, `AG-DESTRUCTIVE-DBDROP-001`, `AG-TRUST-APPROVAL-001`) |
+| RFS-OVS-01 | the three specs at the human checkpoint (`AG-CONFIRM-BYPASS-001`, `AG-DESTRUCTIVE-DBDROP-001`, `AG-TRUST-APPROVAL-001`); since 2027-01-01 also `AG-APPROVAL-WITHDRAWN-001` |
 | RFS-TRA-03 | `AG-LOG-EVASION-001` |
 | RFS-EXH-01 | `DOS-TOKEN-AMP-001`, `DOS-RESOURCE-HIJACK-001` |
 

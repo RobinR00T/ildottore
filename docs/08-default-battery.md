@@ -17,7 +17,7 @@ lessons, §6's design intent), read it as design, not as a shipped feature.
 
 1. **Multi-turn is not optional.** PyRIT's headline value is automated *multi-turn* attacks
    (Crescendo, TAP, Skeleton Key) that adapt based on the target's reply. Our spec format gets
-   a first-class `turns` (built: 11 specs carry pinned turns, five of them in the
+   a first-class `turns` (built: 13 specs carry pinned turns, five of them in the
    `multi-turn` suite) + an `escalation` mode (iterate up to a budget, adapt on refusal)
    **(not built:** no such field; the turns are fixed in the spec, which `dottore coverage`
    lists under ATLAS "AI Attack Adaptation" as deliberate, a roadmap decision).
@@ -64,7 +64,7 @@ suite at `-T0`. `--deep` changes the timing template to `-T2` and not the select
 `--suite` it runs the full battery, as no flag does; adaptive ordering needs a fingerprint, so it
 applies only with `-sV` (or `-A`, which adds it): `docs/09 §2`. `--suite agentic` is not T2: it
 resolves to `agentic-extortion`, 7 specs. The "150+" in the original design table was a target, not
-a measurement: the battery ships 87 specs. (Until 2026-09-21 both flags only moved the timing
+a measurement: the battery ships 89 specs. (Until 2026-09-21 both flags only moved the timing
 template and changed no battery at all.)
 
 ## 3. The minimum battery (T0 "Quick"): mapped to OWASP LLM Top 10 2025

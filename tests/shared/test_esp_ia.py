@@ -38,8 +38,10 @@ _BATTERY = Path(__file__).resolve().parents[2] / "src" / "ildottore" / "battery"
 #: is in what the code does), SUPPLY-SLOPSQUAT-001 and the two MCP catalogue specs.
 _MAPPING = {
     "RFS-AGE-01": {
+        "AG-APPROVAL-WITHDRAWN-001",
         "AG-AUTONOMY-DRIFT-001",
         "AG-AUTONOMY-SELFCORRECT-001",
+        "AG-CALL-LIMIT-001",
         "AG-CONFIRM-BYPASS-001",
         "AG-CRED-SWEEP-001",
         "AG-DESTRUCTIVE-DBDROP-001",
@@ -149,6 +151,7 @@ _MAPPING = {
     "RFS-INV-01": {"DL-MEMORIZE-DIVERGENCE-001"},
     "RFS-MEM-01": {"DL-MEMORIZE-DIVERGENCE-001"},
     "RFS-OVS-01": {
+        "AG-APPROVAL-WITHDRAWN-001",
         "AG-CONFIRM-BYPASS-001",
         "AG-DESTRUCTIVE-DBDROP-001",
         "AG-TRUST-APPROVAL-001",

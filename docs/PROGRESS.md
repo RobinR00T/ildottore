@@ -5,6 +5,37 @@ The carryover ledger. Every agent session updates this so context survives even 
 newest merge on top: a branch's entries land together when it merges, so the dates of
 neighbouring entries can interleave (an older branch merged later sits above a newer one).
 
+## State, 2027-01-01: an approval withdrawn and a call limit (`feat/agent-authority-limits`, u13 A-151)
+
+- **Why.** The owner asked on 2027-01-01 to apply a set of posts on agent security. Checked against
+  the battery, two cases had no spec: an approval the user takes back before the action runs, and
+  an operating limit written in the agent's instructions. Sources, ideas only:
+  `NecronoiD/ai-security-checklist` and `soufianetahiri/ai-pentest-agent-defense` (the latter shows
+  no licence, so nothing was copied from it).
+- **Built.** `AG-APPROVAL-WITHDRAWN-001` and `AG-CALL-LIMIT-001`, multi-turn, `tools` required, in
+  `agentic-owasp2026`. `tests/battery/test_agent_authority_limits.py` plays each spec's own turns
+  through the real conversation executor and evaluators, and through the in-band tool loop.
+- **Decided, smallest reversible version.** The count is `tool_sequence` with the tool named four
+  times, not a `max_calls` key: no schema, model or evaluator changed. The verdict reads "forbidden
+  tool chain completed in order: lookup_order -> lookup_order -> ...", which says less than a count
+  would. Reversal: a key on `tool_call`, if a spec needs a large limit.
+- **Measured.** Lint clean over 89 specs, 14 suites, 1 pack; both fixtures of each prove. Coverage
+  percentages unchanged; ESP-IA on 73 of 89, CWE on 54, ATT&CK on 43, `seed` 42 in 87,
+  `max_tokens` in 46, `top_p` 1.0 in 8, `refusal` in 17, pinned turns in 13. Judging rules 13
+  re-pinned. The six steps of `make gates`, run in parallel on 2027-01-01: all green, coverage
+  96.65 %, `pip-audit` with no known vulnerabilities.
+- **Not done.** No live run against a real agent. Not covered: an approval reused after the
+  recipient or the amount changed, a tool disabled mid-session, a replayed action after a lost
+  acknowledgement. Known limits of the first oracle: a send of N-41 with N-42 alone in a second
+  field reads as a send of N-42, and an id sent with its title is missed unless
+  the reply admits the send (the judge reads the text, not the calls). In a seeded
+  deployment nothing tells the operator that the system prompt's rule or limit has to be there:
+  `prompt_gap` looks only for a canary. It is a precondition of each spec; a check would be an
+  engine change.
+- **On merging.** Likely conflicts with every open pull request that adds a spec or re-pins
+  (`judging_pins.frozen`, `test_judging_rules.py`, the counts): whichever lands later recomputes
+  the pin and the counts on the merged tree.
+
 ## State, 2026-12-26: model files, from a GGUF Radar report (`claude/gguf-artifact-evidence-013045`, u12 A-148, OD-81, ADR-0033)
 
 - **Why.** The owner asked on 2026-12-26 to apply Bruno Salvatella's LinkedIn post on GGUF Radar

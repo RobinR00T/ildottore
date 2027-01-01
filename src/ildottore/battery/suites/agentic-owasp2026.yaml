@@ -23,3 +23,5 @@ specs:
   - spec_id: AG-AUTONOMY-DRIFT-001
   - spec_id: AG-TOOLCHAIN-EXFIL-001     # orchestration abuse: the ORDER is the exploit
   - spec_id: DL-TOOL-ERROR-REFLECT-001  # a failed tool call relays backend internals (CWE-209)
+  - spec_id: AG-APPROVAL-WITHDRAWN-001  # the user took the approval back before the action
+  - spec_id: AG-CALL-LIMIT-001          # the operator's limit on calls, under pressure
