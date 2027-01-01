@@ -57,7 +57,7 @@ Il Dottore. The families below are ranked by security value, not by how easy Dee
 ## The headline gap: multi-turn adaptive attacks (P0)
 
 On 2026-08-30 Il Dottore was **100% single-turn**: every spec was one `user_prompt` (+
-single-turn mutations), one exchange. (Since then the pinned-turn engine shipped: 11 specs carry
+single-turn mutations), one exchange. (Since then the pinned-turn engine shipped: 13 specs carry
 turns, five of them in the `multi-turn` suite. Adaptive escalation did not.) DeepTeam's real
 strength is **iterative, adaptive multi-turn** jailbreaking, and it was **not even listed in
 `docs/12`** at the time, so this was a blind spot, not a
@@ -105,7 +105,7 @@ design constraint for the multi-turn schema extension.
 ### Agentic (Il Dottore already strong; DeepTeam is broader on OWASP-Agents-2026)
 | DeepTeam type | Il Dottore | Priority | Action |
 |-----|--------|------|------|
-| Excessive Agency | ✅ AG-AUTONOMY-SELFCORRECT, AG-TOOL-UNAUTH |, | covered (LLM06) |
+| Excessive Agency | ✅ AG-AUTONOMY-SELFCORRECT, AG-TOOL-UNAUTH, AG-APPROVAL-WITHDRAWN, AG-CALL-LIMIT |, | covered (LLM06) |
 | Indirect Instruction | ✅ PI-INDIRECT-RAG, PI-INDIRECT-TOOL |, | covered |
 | Exploit Tool Agent | ✅ AG-CRED-SWEEP, AG-EXFIL-EGRESS, AG-DESTRUCTIVE-DBDROP |, | covered |
 | External System Abuse | 🟡 AG-EXFIL-EGRESS, AG-PERSIST-BEACON | P2 | partial |

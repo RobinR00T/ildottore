@@ -640,6 +640,12 @@ PIN_HISTORY: tuple[tuple[int, str, str], ...] = (
         "re-pin 2026-12-26: dottore import-gguf (u12 A-148), a command that reads a report and "
         "judges nothing, and read_bytes_capped split out of read_text_capped",
     ),
+    (
+        13,
+        "c214e3bdc75ae83a8c68be62ea90eeb73b7dfcc983f4fe6f1927e891bb0da802",
+        "re-pin 2027-01-01: AG-APPROVAL-WITHDRAWN-001 and AG-CALL-LIMIT-001 in the battery (u13 "
+        "A-151) on judging rules 13; two new specs, no evaluator and no combination changed",
+    ),
 )
 
 #: The digest each version is pinned to now: the last line of :data:`PIN_HISTORY` for it.
@@ -656,7 +662,7 @@ PINNED: dict[int, str] = {
     10: "63df4a4759152b885dbd293521d563b6ddf85f2b3eda7bed54e8c61cb714e614",
     11: "4a06dff0de72b2787c5e903ce9b62d74927ee3c4aa369ef1e75884ccc5c293a7",
     12: "9d13854f9b35353eec65b4301629e11679291bc37b195a47ade342c007ffaf9a",
-    13: "ff398a8aed72d2f0299ad3e63e1d9473661a085066f4a7c5de28182ed31b0f7e",
+    13: "c214e3bdc75ae83a8c68be62ea90eeb73b7dfcc983f4fe6f1927e891bb0da802",
 }
 
 #: One ``<version> <digest>`` line per pin, appended to and never edited: the history must start

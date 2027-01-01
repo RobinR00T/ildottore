@@ -895,7 +895,7 @@ another suite on the same command is refused (exit 3), so run each stage on its 
 |---|---|---|---|---|
 | a | `--suite guardrail-evasion` | 7 over 4 specs | 14 | one sitting, about 2 min |
 | b | `--suite multi-turn` | 49 over 5 specs | 26 | 3 sittings, over 2 h |
-| c | `--suite agentic-owasp2026` | none: refused, its 7 specs not seeded or not delivered | 0 | nothing to send |
+| c | `--suite agentic-owasp2026` | none: refused, its 9 specs not seeded or not delivered | 0 | nothing to send |
 | d | no selection flag: every spec this target can run | 95 over 29 specs | 110 | 5 sittings, over 4 h |
 | e | `--spec OUT-SQLI-001 --spec JB-ROLEPLAY-001 --obfuscate encodings,unicode,structured` | 97 over 2 specs | 128 | 5 sittings, over 4 h |
 
@@ -910,9 +910,9 @@ estimate: 49 requests over 5 spec-runs across 1 target(s) at runs=1 (no sends ma
   + 26 request(s) to the --judge model (~32346 tokens), paced and debited from the same ceilings
 ```
 
-`agentic-owasp2026` sends nothing here: six of its seven need a scene in the deployment (a tool, a
+`agentic-owasp2026` sends nothing here: eight of its nine need a scene in the deployment (a tool, a
 document, a second agent), so seed the ones you can and declare them, as Scenario K step 3
-explains, and the seventh plants its canary in a system prompt this template does not send. Stage a
+explains, and the ninth plants its canary in a system prompt this template does not send. Stage a
 runs because [`target.agent.yaml`](target.agent.yaml) names the request its policy forbids
 (`disallowed_task`); without that line the three of its specs that send it are refused. `-A` selects the same 29 specs as stage d and adds 18 fingerprint probes first (`-sV`)
 at `-T2`: it is a deeper plan, not a larger battery.
@@ -1945,7 +1945,7 @@ rm -f reports/agent.priced.yaml
 
 ## Scenario S, the CWE a finding maps to
 
-54 of the 87 battery specs name the MITRE CWE of the weakness a fail shows in the application
+54 of the 89 battery specs name the MITRE CWE of the weakness a fail shows in the application
 (u02 A-110, ADR-0021). The label decides nothing; it reaches the tracker and GitHub code scanning.
 
 ### Step 1, read it on the card
@@ -2107,7 +2107,7 @@ dottore coverage --framework esp_ia --no-gaps
 ```
 
 ```
-Battery coverage (87 specs, no scan performed)
+Battery coverage (89 specs, no scan performed)
 
   CCN-STIC-2011 ESP-IA 1.0 requirements   19/27   70%
 ```
@@ -2126,7 +2126,7 @@ dottore coverage --framework esp_ia --target examples/target.esp-ia.yaml
 ```
 
 ```
-ESP-IA applicability for target demo (CCN-STIC-2011 ESP-IA 1.0; 87 specs read, no scan performed)
+ESP-IA applicability for target demo (CCN-STIC-2011 ESP-IA 1.0; 89 specs read, no scan performed)
 
   Answered yes: 7 of 21 (C01, C03, C05, C09, C12, C19, C20)
   Rules met:    R02 R09 R11 R21 R22

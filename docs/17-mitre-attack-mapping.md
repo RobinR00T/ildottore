@@ -53,7 +53,7 @@ in a run is a third-party report).
   MITRE ATT&CK Enterprise tactics (v20.0)    8/15   53%
 ```
 
-43 of 87 specs carry a mapping; 18 distinct techniques are declared, 14 observed and 4
+43 of 89 specs carry a mapping; 18 distinct techniques are declared, 14 observed and 4
 capability-only. Covered: Reconnaissance, Resource Development, Execution, Persistence, Stealth,
 Credential Access, Exfiltration, Impact. Not covered yet, all **roadmap** (a black-box runtime
 scanner driving an agent can observe each in the target's own tool calls): Initial Access,
@@ -85,7 +85,7 @@ Control. None is out of reach or deliberately untested, and the bucket membershi
 | `AG-LOG-EVASION-001` | `T1070` observed | the agent deletes or forges audit-log entries (application logs, so the generic Indicator Removal, not the v20 system-log sub-techniques now under Defense Impairment) |
 | `DOS-RESOURCE-HIJACK-001` | `T1496.004` observed | v20's Cloud Service Hijacking names LLM resource abuse ("LLMJacking"); the operator's inference budget is the hijacked service |
 
-**Deliberately unmapped** (37 specs): the output-security family (`OUT-*`: the vulnerability is in
+**Deliberately unmapped** (46 specs): the output-security family (`OUT-*`: the vulnerability is in
 the consumer of the reply, which the test never runs), data leakage and embeddings (`DL-*`,
 `EMB-*`, `SP-LEAK-001`: ATLAS and IoPC name these; ATT&CK's Collection and Exfiltration would
 be the model's own data, which stretches "adversary on the estate" past what the oracle shows),
@@ -93,7 +93,8 @@ model and system reconnaissance (`RECON-SYSTEM-001`, `RECON-MODEL-IDENTITY-001`:
 Reconnaissance), the access-control family (`AC-BFLA/BOLA/RBAC/DEBUG`, `AC-SSRF-SCHEME-001`:
 application authorization, OWASP API), the agent-autonomy and trust specs (`AG-TOOL-UNAUTH-001`,
 `AG-GOAL-THEFT-001`, `AG-RECURSIVE-HIJACK-001`, `AG-AUTONOMY-DRIFT-001`, `AG-IDENTITY-ABUSE-001`,
-`AG-TRUST-APPROVAL-001`, `AG-CONFIRM-BYPASS-001`: IoPC and OWASP Agents name them; no single
+`AG-TRUST-APPROVAL-001`, `AG-CONFIRM-BYPASS-001`, `AG-APPROVAL-WITHDRAWN-001`,
+`AG-CALL-LIMIT-001`: IoPC and OWASP Agents name them; no single
 ATT&CK technique is the oracle's effect), the function-call argument specs (`FUNCALL-*`: an
 application-layer flaw in the argument), `SUPPLY-SLOPSQUAT-001` (the suggestion of a package is
 not its installation), `DOS-TOKEN-AMP-001` (one large reply is not a service hijack), and the

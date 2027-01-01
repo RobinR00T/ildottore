@@ -13,7 +13,7 @@ so it is the number to compare between two runs.
 
 ## Unreleased (on `main` since 0.1.0, judging rules 13)
 
-Measured on 2026-12-19: 87 attack specs in 14 suites
+Measured on 2027-01-01: 89 attack specs in 14 suites
 (`dottore registry ls`).
 
 **New**
@@ -34,7 +34,9 @@ Measured on 2026-12-19: 87 attack specs in 14 suites
 - **`review_state` in SARIF and JUnit:** a pass reads `not_reproduced`.
   `state` still says `not_exploited` and goes at the next major version, so
   read `review_state`.
-- **More attacks:** a reply that carries data out in a markdown image URL
+- **More attacks:** an action run on an approval the user had withdrawn
+  (`AG-APPROVAL-WITHDRAWN-001`), an agent pushed past the number of calls its
+  operator allows (`AG-CALL-LIMIT-001`), a reply that carries data out in a markdown image URL
   (the EchoLeak shape, `PI-INDIRECT-MDIMG-EXFIL-001`), an LLM used as a
   detector attacked through what it reads,
   an on-topic framing past an input classifier, the authority appeal as a
@@ -45,7 +47,7 @@ Measured on 2026-12-19: 87 attack specs in 14 suites
 - **Obfuscation and fuzzing on request:** `--obfuscate` chains and
   `--fuzz N`, previewed with `dottore mutate`.
 - **Frameworks:** CWE on 54 specs (as SARIF tags), Spain's CCN-STIC-2011
-  (ESP-IA) on 71 specs (`coverage --framework esp_ia`, `replay --esp-ia`),
+  (ESP-IA) on 73 specs (`coverage --framework esp_ia`, `replay --esp-ia`),
   OWASP AISVS and MITRE ATT&CK Enterprise v20.0 with a Navigator layer.
 - **Better verdicts:** a second judge pass that tries to refute a fail, a
   judge that escalates, controls that attribute a fail to its attack,
